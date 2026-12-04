@@ -101,6 +101,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
         <button class="btn" id="scanBtn">🎯 Naskenovat soupeře</button>
         <button class="btn" id="recBtn">⏺ Nahrávat</button>
         <button class="btn" id="skelBtn">🦴 Kostra</button>
+        <button class="btn" id="camBtn">📷 Obnovit kameru</button>
       </div>
       <button class="btn gear" id="gearBtn" title="Nastavení">⚙️</button>
       <div class="weapons" id="weapons"></div>
@@ -127,7 +128,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
     <div class="names"><button class="btn on" id="modePvp">⚔️ Proti sobě</button><button class="btn" id="modeZ">🧟 Zombie mód</button></div>
     <button class="btn big" id="goBtn">▶ Spustit kameru</button>
     <p id="startMsg" style="font-size:13px"></p>
-    <p style="font-size:11px;opacity:.5">verze 11</p>
+    <p style="font-size:11px;opacity:.5">verze 12</p>
   </div>
 
   <div class="screen over hidden" id="over">
@@ -138,7 +139,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/face_detection.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
 <script>
@@ -161,6 +162,18 @@ let room=null,peers=[],downloads=null;
 let recorder=null,recChunks=[],recCanvas=null,recCtx=null;
 let pose=null,poseBusy=false,poseReady=false,faceDet=null,faceBusy=false,faces=[],faceAt=0,handDet=null,handBusy=false,hands=[],handAt=0;
 
+// ---------- kamera + hlídač výpadku ----------
+let camStream=null,lastVT=-1,lastVTAt=0,camRestarting=false;
+async function startCam(){
+  try{camStream&&camStream.getTracks().forEach(t=>t.stop())}catch(e){}
+  camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
+  vid.srcObject=camStream;await vid.play();lastVTAt=performance.now();
+  camStream.getVideoTracks().forEach(t=>{t.onended=()=>restartCam();t.onmute=()=>setTimeout(()=>{if(t.muted)restartCam()},1200)});
+}
+async function restartCam(){if(camRestarting)return;camRestarting=true;try{await startCam();toast("📷 Kamera obnovena","var(--acc)",900)}catch(e){toast("📷 Kamera nejde – klepni na 📷 v nastavení","var(--warn)",2500)}camRestarting=false}
+setInterval(()=>{if(!camStream)return;const t=vid.currentTime;if(t!==lastVT){lastVT=t;lastVTAt=performance.now();return}
+  const live=camStream.getVideoTracks().some(tr=>tr.readyState==="live");if(!live||performance.now()-lastVTAt>2500){lastVTAt=performance.now();restartCam()}else if(vid.paused){vid.play().catch(()=>{})}},1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&camStream)setTimeout(()=>{if(vid.paused||!camStream.getVideoTracks().some(t=>t.readyState==="live"))restartCam()},300)});
 // ---------- start ----------
 document.querySelectorAll(".names .btn").forEach(b=>b.onclick=()=>{document.querySelectorAll(".names .btn").forEach(x=>x.classList.remove("on"));b.classList.add("on");$("nick").value="";me.name=b.dataset.n});
 $("nick").oninput=e=>{document.querySelectorAll(".names .btn").forEach(x=>x.classList.remove("on"));me.name=e.target.value.trim()};
@@ -174,8 +187,7 @@ $("goBtn").onclick=async()=>{
   $("startMsg").textContent="Spouštím kameru…";
   audio();
   try{
-    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
-    vid.srcObject=s;await vid.play();
+    await startCam();
   }catch(e){$("startMsg").textContent="Kamera se nespustila ("+(e.name||e.message)+"). Povol kameru pro tuto stránku, nebo ji otevři v prohlížeči telefonu.";return}
   $("start").classList.add("hidden");["hud","controls","status","score","newBtn"].forEach(i=>$(i).classList.remove("hidden"));
   $("meName").textContent=me.name+" (ty)";
@@ -330,40 +342,31 @@ $("scanBtn").onclick=()=>{
 
 // ---------- multiplayer (PeerJS, přímé spojení přes internet) ----------
 // Každý telefon vlastní své životy. Zásah = zpráva soupeři, ten si odečte a pošle zpět stav.
-let peer=null,conn=null,enemy=null,code="",isHost=false,lastSeen=0,seenHits=new Set(),hitSeq=0,pendingHits=[];
+let mq=null,mqOk=false,enemy=null,code="",isHost=false,lastSeen=0,seenHits=new Set(),hitSeq=0,pendingHits=[];
+const myId=Math.random().toString(36).slice(2,10);
+const BROKERS=["wss://broker.hivemq.com:8884/mqtt","wss://broker.emqx.io:8084/mqtt","wss://test.mosquitto.org:8081"];let brokerIx=0;
+function topic(){return "arstrilecka-danci37/"+code}
 function initRoom(){
   code=($("code").value||"").replace(/\D/g,"")||"0000";
   me.round=0;me.hp=MAXHP;
-  if(!window.Peer){setStatus("Offline – propojení se nenačetlo");return}
-  setStatus("Připojuji…");
-  startPeer();
+  if(!window.mqtt){setStatus("Offline – propojení se nenačetlo");return}
+  connectBroker();
   setInterval(tick,700);
 }
-const SLOTS=4;let mySlot=-1,tcount=0;
-function slotId(i){return "arstrel-"+code+"-"+i}
-function startPeer(slot=0){
-  try{peer&&peer.destroy()}catch(e){}
-  if(slot>=SLOTS){setStatus("Chyba: kód je obsazený, zkuste jiný kód");return}
-  const p=new Peer(slotId(slot));peer=p;
-  p.on("open",()=>{mySlot=slot;isHost=slot===0;setStatus(`<b style="color:var(--warn)">●</b> Hra ${code} · čekám na soupeře`);tryConnect()});
-  p.on("connection",c=>{if(conn&&conn.open&&Date.now()-lastSeen<4000){c.close();return}bind(c)});
-  p.on("error",e=>{if(e.type==="unavailable-id"){try{p.destroy()}catch(_){}startPeer(slot+1)}else if(e.type==="peer-unavailable"){/* druhý slot zatím prázdný */}else if(e.type==="network"||e.type==="server-error"||e.type==="socket-error"){setTimeout(()=>startPeer(0),2000)}});
-  p.on("disconnected",()=>{try{p.reconnect()}catch(e){}});
-}
-function tryConnect(){
-  if(!peer||peer.destroyed||mySlot<0)return;
-  if(conn&&conn.open&&Date.now()-lastSeen<4000)return;
-  for(let i=0;i<SLOTS;i++){if(i===mySlot)continue;try{const c=peer.connect(slotId(i),{reliable:true});if(c)bind(c)}catch(e){}}
-}
-function joinPeer(){startPeer(0)}
-function bind(c){
-  c.on("open",()=>{if(conn&&conn!==c&&conn.open&&Date.now()-lastSeen<4000){try{c.close()}catch(e){}return}conn=c;lastSeen=Date.now();sendState();pendingHits.forEach(h=>send(h));render()});
-  c.on("data",d=>{if(conn!==c){if(conn&&conn.open&&Date.now()-lastSeen<4000)return;conn=c}onMsg(d)});
-  c.on("close",()=>{if(conn===c)conn=null;render()});
+function connectBroker(){
+  try{mq&&mq.end(true)}catch(e){}
+  const url=BROKERS[brokerIx%BROKERS.length];
+  setStatus("Připojuji přes internet…");
+  const c=mqtt.connect(url,{clientId:"ars_"+myId+"_"+(Date.now()%100000),clean:true,connectTimeout:6000,reconnectPeriod:2000,keepalive:20});mq=c;
+  let opened=false;
+  const fail=setTimeout(()=>{if(!opened&&mq===c){brokerIx++;connectBroker()}},8000);
+  c.on("connect",()=>{opened=true;clearTimeout(fail);mqOk=true;c.subscribe(topic(),{qos:0});sendState();render()});
+  c.on("message",(t,buf)=>{let d;try{d=JSON.parse(buf.toString())}catch(e){return}if(!d||d.from===myId)return;onMsg(d)});
+  c.on("close",()=>{if(mq===c){mqOk=false;render()}});
   c.on("error",()=>{});
 }
-function send(o){if(conn&&conn.open){try{conn.send(o);return true}catch(e){}}return false}
-const PROTO=4;let verWarn=false;
+function send(o){if(mq&&mqOk){try{mq.publish(topic(),JSON.stringify(Object.assign({from:myId},o)),{qos:0});return true}catch(e){}}return false}
+const PROTO=5;let verWarn=false;
 function sendState(){send({t:"st",v:PROTO,name:me.name,hp:me.hp,round:me.round,wins:me.wins})}
 function sendHit(dmg,part){
   const h={t:"hit",id:me.name+"-"+Date.now()+"-"+(++hitSeq),dmg,part,round:me.round};
@@ -397,7 +400,6 @@ function onMsg(d){
 function tick(){
   sendState();
   pendingHits.forEach(h=>send(h)); // opakovat nepotvrzené zásahy
-  if(!conn||!conn.open||Date.now()-lastSeen>4000){if(++tcount%3===0)tryConnect()}
   render();
 }
 function enemies(){return enemy?[{presence:{g:{name:enemy.name}}}]:[]}
@@ -405,7 +407,7 @@ function enemyHp(){return enemy?enemy.hp:MAXHP}
 let prevHp=MAXHP,overShown=false;
 function onPeers(){render()}
 function render(){
-  const live=conn&&conn.open&&Date.now()-lastSeen<4000;
+  const live=mqOk&&enemy&&Date.now()-lastSeen<4000;
   if(enemy){$("enName").textContent=enemy.name;$("enHp").textContent=`${Math.ceil(enemy.hp)} / ${MAXHP}`;$("enBar").style.width=enemy.hp/MAXHP*100+"%"}
   else{$("enName").textContent="Čekám na soupeře…";$("enHp").textContent="stejný kód na 2. telefonu";$("enBar").style.width="0%"}
   setStatus(live?`<b>●</b> Hra ${code} · propojeno${enemy?" s "+escapeHtml(enemy.name):""}`:enemy?`<b style="color:var(--hit)">●</b> Hra ${code} · spojení ztraceno, obnovuji…`:`<b style="color:var(--warn)">●</b> Hra ${code} · čekám na soupeře`);
@@ -415,6 +417,7 @@ function render(){
 }
 function showOver(t,x){$("overTitle").textContent=t;$("overText").textContent=x;$("over").classList.remove("hidden");beep(t==="PADL JSI"?140:660,.4,"sawtooth")}
 function newRound(){if(zmode){$("over").classList.add("hidden");initZombies();updateHud();return}me.round=Date.now();me.hp=MAXHP;prevHp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];if(enemy)enemy.hp=MAXHP;ammo=WEAPONS[weapon].mag;$("over").classList.add("hidden");sendState();render()}
+$("camBtn").onclick=()=>restartCam();
 $("gearBtn").onclick=()=>{const o=$("settings").classList.toggle("open");$("gearBtn").classList.toggle("on",o)};
 $("againBtn").onclick=newRound;$("newBtn").onclick=newRound;
 
