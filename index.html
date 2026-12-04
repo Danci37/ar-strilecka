@@ -100,7 +100,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
       <div class="settings" id="settings">
         <button class="btn" id="scanBtn">🎯 Naskenovat soupeře</button>
         <button class="btn" id="recBtn">⏺ Nahrávat</button>
-        <button class="btn" id="skelBtn">🦴 Kostra</button>
+        <button class="btn" id="skelBtn">👤 Obrys těla</button>
         <button class="btn" id="camBtn">📷 Obnovit kameru</button>
       </div>
       <button class="btn gear" id="gearBtn" title="Nastavení">⚙️</button>
@@ -128,7 +128,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
     <div class="names"><button class="btn on" id="modePvp">⚔️ Proti sobě</button><button class="btn" id="modeZ">🧟 Zombie mód</button></div>
     <button class="btn big" id="goBtn">▶ Spustit kameru</button>
     <p id="startMsg" style="font-size:13px"></p>
-    <p style="font-size:11px;opacity:.5">verze 12</p>
+    <p style="font-size:11px;opacity:.5">verze 13</p>
   </div>
 
   <div class="screen over hidden" id="over">
@@ -199,8 +199,8 @@ $("goBtn").onclick=async()=>{
 function initPose(){
   try{
     pose=new Pose({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/"+f});
-    pose.setOptions({modelComplexity:1,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:.5,minTrackingConfidence:.5});
-    pose.onResults(r=>{lm=r.poseLandmarks||null;lmAt=performance.now();poseBusy=false;poseReady=true});
+    pose.setOptions({modelComplexity:1,smoothLandmarks:true,enableSegmentation:true,smoothSegmentation:true,minDetectionConfidence:.5,minTrackingConfidence:.5});
+    pose.onResults(r=>{lm=r.poseLandmarks||null;lmAt=performance.now();poseBusy=false;poseReady=true;if(r.segmentationMask&&lm)updateMask(r.segmentationMask);else maskOk=false});
     if(window.FaceDetection){faceDet=new FaceDetection({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/"+f});faceDet.setOptions({model:"full",minDetectionConfidence:.35});faceDet.onResults(r=>{faces=(r.detections||[]).map(d=>d.boundingBox).filter(Boolean);faceAt=performance.now();faceBusy=false})}
     if(window.Hands){handDet=new Hands({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+f});handDet.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.4,minTrackingConfidence:.4});handDet.onResults(r=>{hands=r.multiHandLandmarks||[];handAt=performance.now();handBusy=false})}
     status();
@@ -229,13 +229,14 @@ function unmap(p){const W=ov.width,H=ov.height,vw=vid.videoWidth||1,vh=vid.video
 const sampC=document.createElement("canvas");sampC.width=96;sampC.height=54;const sampX=sampC.getContext("2d",{willReadFrequently:true});
 function colorAtN(x,y,r=3){if(x<0||x>1||y<0||y>1)return null;sampX.drawImage(vid,0,0,96,54);const px=Math.round(x*96),py=Math.round(y*54);const d=sampX.getImageData(Math.max(0,px-r),Math.max(0,py-r),r*2,r*2).data;let a=0,b=0,c=0,n=0;for(let i=0;i<d.length;i+=4){a+=d[i];b+=d[i+1];c+=d[i+2];n++}return n?[a/n,b/n,c/n]:null}
 let enemyPants=null;
-const V=i=>lm&&lm[i]&&(lm[i].visibility??1)>.3?lm[i]:null;
+const V=i=>lm&&lm[i]&&(lm[i].visibility??1)>(i>=25?.65:i>=23?.5:.3)?lm[i]:null; // schované nohy se nekreslí ani nepočítají
 function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;let t=l?((p.x-a.x)*dx+(p.y-a.y)*dy)/l:0;t=Math.max(0,Math.min(1,t));const x=a.x+t*dx-p.x,y=a.y+t*dy-p.y;return Math.hypot(x,y)}
 function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c}return c}
 function handHit(c,k){if(!hands.length||performance.now()-handAt>700)return null;const m=mapper();for(const h of hands){const pts=h.map(m);let x1=Math.min(...pts.map(p=>p.x)),x2=Math.max(...pts.map(p=>p.x)),y1=Math.min(...pts.map(p=>p.y)),y2=Math.max(...pts.map(p=>p.y));const cx=(x1+x2)/2,cy=(y1+y2)/2,hw=(x2-x1)/2*1.7*k+10,hh=(y2-y1)/2*1.7*k+10;if(Math.abs(c.x-cx)<hw&&Math.abs(c.y-cy)<hh)return"limb"}return null}
 function faceHit(c,k){if(!faces.length||performance.now()-faceAt>700)return null;const m=mapper();for(const b of faces){const p1=m({x:b.xCenter-b.width/2,y:b.yCenter-b.height/2}),p2=m({x:b.xCenter+b.width/2,y:b.yCenter+b.height/2});const fh=Math.abs(p2.y-p1.y),cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2-fh*.2,hw=Math.abs(p2.x-p1.x)/2*1.55*k,hh=fh/2*1.9*k;if(Math.abs(c.x-cx)<hw&&Math.abs(c.y-cy)<hh)return"head"}return null}
 function hitTest(pt){
   const c0=pt||{x:ov.width/2,y:ov.height/2};
+  if(lm&&performance.now()-lmAt<600){const n=unmap(c0);if(maskHas(n.x,n.y))return classifyBody(c0)}
   if(!lm||performance.now()-lmAt>600)return faceHit(c0,WEAPONS[weapon].hit)||handHit(c0,WEAPONS[weapon].hit);
   const m=mapper(),c=pt||{x:ov.width/2,y:ov.height/2},P=i=>V(i)?m(V(i)):null;
   const ls=P(11),rs=P(12),lh=P(23),rh=P(24),nose=P(0);
@@ -253,6 +254,28 @@ function hitTest(pt){
   for(const[a,b]of segs){const A=P(a),B=P(b);if(A&&B&&segDist(c,A,B)<sw*.2*k)return"limb"}
   return (nose?null:faceHit(c,k))||(poseHasBody()?null:handHit(c,k));
 }
+// ---- obrys těla (segmentační maska) ----
+const maskC=document.createElement("canvas");maskC.width=128;maskC.height=72;const maskX=maskC.getContext("2d",{willReadFrequently:true});
+const tintC=document.createElement("canvas");tintC.width=256;tintC.height=144;const tintX=tintC.getContext("2d");
+let maskData=null,maskOk=false,maskAt=0;
+function updateMask(m){try{const vw=vid.videoWidth||16,vh=vid.videoHeight||9;if(maskC.height!==Math.round(128*vh/vw)){maskC.height=Math.round(128*vh/vw);tintC.height=Math.round(256*vh/vw)}
+  maskX.clearRect(0,0,maskC.width,maskC.height);maskX.drawImage(m,0,0,maskC.width,maskC.height);maskData=maskX.getImageData(0,0,maskC.width,maskC.height).data;maskOk=true;maskAt=performance.now();
+  tintX.globalCompositeOperation="source-over";tintX.clearRect(0,0,tintC.width,tintC.height);tintX.drawImage(m,0,0,tintC.width,tintC.height);tintX.globalCompositeOperation="source-in";tintX.fillStyle="rgba(54,240,195,1)";tintX.fillRect(0,0,tintC.width,tintC.height)}catch(e){maskOk=false}}
+function maskHas(nx,ny){if(!maskOk||!maskData||performance.now()-maskAt>600)return false;const x=Math.round(nx*(maskC.width-1)),y=Math.round(ny*(maskC.height-1));if(x<0||y<0||x>=maskC.width||y>=maskC.height)return false;
+  let hit=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=Math.min(maskC.width-1,Math.max(0,x+dx)),yy=Math.min(maskC.height-1,Math.max(0,y+dy)),i=(yy*maskC.width+xx)*4;if(Math.max(maskData[i],maskData[i+3])>110)hit++}return hit>=3}
+function classifyBody(c){ // který díl těla je v daném bodě obrysu
+  const m=mapper(),P=i=>V(i)?m(V(i)):null,ls=P(11),rs=P(12),nose=P(0),lh=P(23),rh=P(24);
+  let sw=ls&&rs?Math.hypot(ls.x-rs.x,ls.y-rs.y):ov.width*.12;sw=Math.max(sw,24);
+  const shY=ls&&rs?Math.min(ls.y,rs.y):(nose?nose.y+sw*.5:null);
+  if(shY!=null&&c.y<shY-sw*.08&&(!nose||Math.abs(c.x-nose.x)<sw*.9))return"head";
+  const segs=[[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28]];let best=1e9;
+  for(const[a,b]of segs){const A=P(a),B=P(b);if(A&&B)best=Math.min(best,segDist(c,A,B))}
+  const tx=ls&&rs&&lh&&rh?[ls,rs,rh,lh]:null;
+  if(tx&&inPoly(c,tx))return"torso";
+  if(best<sw*.45)return"limb";
+  return"torso"}
+function drawSilhouette(){if(!maskOk||performance.now()-maskAt>600)return;const W=ov.width,H=ov.height,vw=vid.videoWidth||1,vh=vid.videoHeight||1,sc=Math.max(W/vw,H/vh),dw=vw*sc*zoom,dh=vh*sc*zoom;
+  ctx.save();ctx.globalAlpha=.32;ctx.drawImage(tintC,(W-dw)/2,(H-dh)/2,dw,dh);ctx.restore()}
 function bodyScale(){const ls=V(11),rs=V(12);if(!ls||!rs)return 0;const m=mapper(),a=m(ls),b=m(rs);return Math.hypot(a.x-b.x,a.y-b.y)/ov.width}
 let recoil=0,dmgPops=[];
 function torsoColor(){
@@ -497,7 +520,8 @@ function loop(){
   if(zmode){const n=performance.now();zombieUpdate(Math.min(.1,(n-zLast)/1000));zLast=n}else feed();if(!zmode&&!poseHasBody()){if(frame%4===1)feedFace();else if(frame%4===3)feedHands()}
   ctx.clearRect(0,0,ov.width,ov.height);
   const fresh=lm&&performance.now()-lmAt<600;
-  if(fresh&&showSkel){const m=mapper();ctx.lineWidth=3*(devicePixelRatio||1);ctx.strokeStyle="rgba(54,240,195,.7)";ctx.fillStyle="rgba(54,240,195,.9)";
+  if(fresh&&showSkel)drawSilhouette();
+  if(fresh&&showSkel&&!maskOk){const m=mapper();ctx.lineWidth=3*(devicePixelRatio||1);ctx.strokeStyle="rgba(54,240,195,.7)";ctx.fillStyle="rgba(54,240,195,.9)";
     for(const[a,b]of BONES){const A=V(a),B=V(b);if(A&&B){const p=m(A),q=m(B);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}}
     const n=V(0);if(n){const p=m(n);ctx.beginPath();ctx.arc(p.x,p.y,10*(devicePixelRatio||1),0,7);ctx.stroke()}}
   if(zmode)zombieDraw();
