@@ -186,6 +186,10 @@ function mapper(){
   const s=Math.max(W/vw,H/vh),dw=vw*s,dh=vh*s,ox=(W-dw)/2,oy=(H-dh)/2;
   return (p)=>{const x=ox+p.x*dw,y=oy+p.y*dh;return{x:W/2+(x-W/2)*zoom,y:H/2+(y-H/2)*zoom}};
 }
+function unmap(p){const W=ov.width,H=ov.height,vw=vid.videoWidth||1,vh=vid.videoHeight||1;const sc=Math.max(W/vw,H/vh),dw=vw*sc,dh=vh*sc,ox=(W-dw)/2,oy=(H-dh)/2;const x=W/2+(p.x-W/2)/zoom,y=H/2+(p.y-H/2)/zoom;return{x:(x-ox)/dw,y:(y-oy)/dh}}
+const sampC=document.createElement("canvas");sampC.width=96;sampC.height=54;const sampX=sampC.getContext("2d",{willReadFrequently:true});
+function colorAtN(x,y,r=3){if(x<0||x>1||y<0||y>1)return null;sampX.drawImage(vid,0,0,96,54);const px=Math.round(x*96),py=Math.round(y*54);const d=sampX.getImageData(Math.max(0,px-r),Math.max(0,py-r),r*2,r*2).data;let a=0,b=0,c=0,n=0;for(let i=0;i<d.length;i+=4){a+=d[i];b+=d[i+1];c+=d[i+2];n++}return n?[a/n,b/n,c/n]:null}
+let enemyPants=null;
 const V=i=>lm&&lm[i]&&(lm[i].visibility??1)>.3?lm[i]:null;
 function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;let t=l?((p.x-a.x)*dx+(p.y-a.y)*dy)/l:0;t=Math.max(0,Math.min(1,t));const x=a.x+t*dx-p.x,y=a.y+t*dy-p.y;return Math.hypot(x,y)}
 function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c}return c}
@@ -216,6 +220,7 @@ function torsoColor(){
   return n?[r/n,g/n,b/n]:null;
 }
 function hue(c){const[r,g,b]=c.map(v=>v/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4}return{h:h*60,s:mx?d/mx:0,v:mx}}
+function strictMatch(a,b){const A=hue(a),B=hue(b);if(A.s<.25||B.s<.25)return false;let dh=Math.abs(A.h-B.h);dh=Math.min(dh,360-dh);return dh<16&&Math.abs(A.s-B.s)<.25&&Math.abs(A.v-B.v)<.3}
 function colorMatch(a,b){const A=hue(a),B=hue(b);if(A.s<.22&&B.s<.22)return Math.abs(A.v-B.v)<.28;let dh=Math.abs(A.h-B.h);dh=Math.min(dh,360-dh);return dh<35&&Math.abs(A.s-B.s)<.45}
 
 // ---------- shooting ----------
@@ -233,10 +238,11 @@ function fire(){
   if(ammo===0)setTimeout(reload,300);
 }
 function resolveHit(pt,W){
-  const part=hitTest(pt);
+  let part=hitTest(pt);
+  if(!part&&enemyColor){const n=unmap(pt),c=colorAtN(n.x,n.y,2);if(c){if(strictMatch(c,enemyColor))part="torso";else if(enemyPants&&strictMatch(c,enemyPants))part="limb"}}
   addShotFx(!!part,part,pt);
   if(!part){if(!W.auto)toast("vedle","var(--muted)",400);return}
-  if(enemyColor){const c=torsoColor();if(c&&!colorMatch(c,enemyColor)){toast("CIVILISTA! nepočítá se","var(--warn)");return}}
+  if(enemyColor&&lm&&performance.now()-lmAt<600){const c=torsoColor();if(c&&!colorMatch(c,enemyColor)&&!strictMatch(colorAtN(unmap(pt).x,unmap(pt).y,2)||[0,0,0],enemyColor)){toast("CIVILISTA! nepočítá se","var(--warn)");return}}
   let dmg=Math.round(PARTS[part].d*W.mult*10)/10;
   let note="";
   if(weapon==="shotgun"&&bodyScale()<.13){dmg=Math.round(dmg/2*10)/10;note=" (zdálky)"}
@@ -275,10 +281,14 @@ function renderWeapons(){
 }
 $("skelBtn").onclick=()=>{showSkel=!showSkel;$("skelBtn").classList.toggle("on",showSkel)};$("skelBtn").classList.add("on");
 $("scanBtn").onclick=()=>{
-  if(enemyColor){enemyColor=null;$("scanBtn").innerHTML="🎯 Naskenovat soupeře";toast("Barva soupeře zrušena","var(--muted)");return}
+  if(enemyColor){enemyColor=null;enemyPants=null;$("scanBtn").innerHTML="🎯 Naskenovat soupeře";toast("Barva soupeře zrušena","var(--muted)");return}
   const c=torsoColor();
   if(!c){toast("Dostaň soupeře celého do záběru","var(--warn)");return}
-  enemyColor=c;$("scanBtn").innerHTML=`🎯 Soupeř<span class="swatch" style="background:rgb(${c.map(Math.round).join(",")})"></span>`;toast("SOUPEŘ NASKENOVÁN","var(--acc)");
+  enemyColor=c;
+  const lh=V(23),rh=V(24),lk=V(25),rk=V(26);enemyPants=null;
+  if(lh&&lk)enemyPants=colorAtN((lh.x+lk.x)/2,(lh.y+lk.y)/2);else if(rh&&rk)enemyPants=colorAtN((rh.x+rk.x)/2,(rh.y+rk.y)/2);
+  $("scanBtn").innerHTML=`🎯 Soupeř<span class="swatch" style="background:rgb(${c.map(Math.round).join(",")})"></span>`+(enemyPants?`<span class="swatch" style="background:rgb(${enemyPants.map(Math.round).join(",")})"></span>`:"");
+  toast(enemyPants?"SOUPEŘ NASKENOVÁN – tričko i kalhoty":"SOUPEŘ NASKENOVÁN – tričko (pro kalhoty ať je vidět celý)","var(--acc)",1600);
 };
 
 // ---------- multiplayer (PeerJS, přímé spojení přes internet) ----------
@@ -378,7 +388,7 @@ function loop(){
     for(const f of dmgPops){const k=(performance.now()-f.t)/900;if(k<1){ctx.globalAlpha=1-k;ctx.fillStyle="#ff3b4e";ctx.font=`800 ${26*d}px Rajdhani, sans-serif`;ctx.textAlign="center";ctx.fillText("−"+f.v,p.x+f.dx*d,y-24*d-k*40*d);ctx.textAlign="left";ctx.globalAlpha=1}}}}
   recoil=Math.max(0,recoil-(autoT?0:4));
   const cs={pistol:64,shotgun:120,sniper:34,auto:64+recoil,crossbow:52}[weapon]||64;$("cross").style.width=$("cross").style.height=cs+"px";
-  $("cross").classList.toggle("lock",!!hitTest());
+  let lockNow=!!hitTest();if(!lockNow&&enemyColor&&frame%3===0){const n=unmap({x:ov.width/2,y:ov.height/2}),c=colorAtN(n.x,n.y,2);lockNow=!!(c&&(strictMatch(c,enemyColor)||(enemyPants&&strictMatch(c,enemyPants))))}if(frame%3===0||lockNow)$("cross").classList.toggle("lock",lockNow);
   if(recorder&&recCtx){const W=recCanvas.width,H=recCanvas.height,vw=vid.videoWidth||1,vh=vid.videoHeight||1,s=Math.max(W/vw,H/vh);
     const zs=s*zoom;recCtx.drawImage(vid,(W-vw*zs)/2,(H-vh*zs)/2,vw*zs,vh*zs);recCtx.drawImage(ov,0,0);drawRecHud()}
   requestAnimationFrame(loop);
