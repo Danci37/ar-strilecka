@@ -127,6 +127,8 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/face_detection.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
 <script>
 const MAXHP=10;
 const WEAPONS={
@@ -136,16 +138,16 @@ const WEAPONS={
   auto:{n:"⚡ Automat",mag:30,mult:.5,cd:110,reload:2200,hit:.9,auto:true,info:"Drž spoušť – ale zbraň cuká a rozptyl roste"},
   crossbow:{n:"🏹 Kuše",mag:1,mult:2.5,cd:600,reload:1800,hit:.8,info:"Tichá, šíp letí půl vteřiny – miř tam, kam soupeř poběží"}
 };
-const PARTS={head:{n:"HLAVA",d:3},torso:{n:"TRUP",d:2},limb:{n:"KONČETINA",d:1}};
+const PARTS={head:{n:"HLAVA",d:3},torso:{n:"TRUP",d:2},limb:{n:"RUKA/NOHA",d:1}};
 const $=id=>document.getElementById(id);
 const vid=$("vid"),ov=$("ov"),ctx=ov.getContext("2d");
-let me={name:"",dealt:0,round:0,hp:MAXHP,last:""};
+let me={name:"",round:0,hp:MAXHP};
 let weapon="pistol",ammo=WEAPONS.pistol.mag,reloading=false,lastShot=0;
 let zoom=1;
 let lm=null,lmAt=0,showSkel=true,enemyColor=null;
 let room=null,peers=[],downloads=null;
 let recorder=null,recChunks=[],recCanvas=null,recCtx=null;
-let pose=null,poseBusy=false,poseReady=false;
+let pose=null,poseBusy=false,poseReady=false,faceDet=null,faceBusy=false,faces=[],faceAt=0,handDet=null,handBusy=false,hands=[],handAt=0;
 
 // ---------- start ----------
 document.querySelectorAll(".names .btn").forEach(b=>b.onclick=()=>{document.querySelectorAll(".names .btn").forEach(x=>x.classList.remove("on"));b.classList.add("on");$("nick").value="";me.name=b.dataset.n});
@@ -170,9 +172,17 @@ function initPose(){
     pose=new Pose({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/"+f});
     pose.setOptions({modelComplexity:1,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:.5,minTrackingConfidence:.5});
     pose.onResults(r=>{lm=r.poseLandmarks||null;lmAt=performance.now();poseBusy=false;poseReady=true});
+    if(window.FaceDetection){faceDet=new FaceDetection({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/"+f});faceDet.setOptions({model:"full",minDetectionConfidence:.5});faceDet.onResults(r=>{faces=(r.detections||[]).map(d=>d.boundingBox).filter(Boolean);faceAt=performance.now();faceBusy=false})}
+    if(window.Hands){handDet=new Hands({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+f});handDet.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.5,minTrackingConfidence:.5});handDet.onResults(r=>{hands=r.multiHandLandmarks||[];handAt=performance.now();handBusy=false})}
     status();
   }catch(e){setStatus("Rozpoznávání postavy se nenačetlo")}
 }
+async function feedHands(){if(!handDet||handBusy||vid.readyState<2)return;handBusy=true;try{await handDet.send({image:vid})}catch(e){handBusy=false}}
+async function feedFace(){
+  if(!faceDet||faceBusy||vid.readyState<2)return;
+  faceBusy=true;try{await faceDet.send({image:vid})}catch(e){faceBusy=false}
+}
+function poseHasBody(){return lm&&performance.now()-lmAt<500&&V(11)&&V(12)}
 async function feed(){
   if(!pose||poseBusy||vid.readyState<2)return;
   poseBusy=true;
@@ -193,8 +203,11 @@ let enemyPants=null;
 const V=i=>lm&&lm[i]&&(lm[i].visibility??1)>.3?lm[i]:null;
 function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;let t=l?((p.x-a.x)*dx+(p.y-a.y)*dy)/l:0;t=Math.max(0,Math.min(1,t));const x=a.x+t*dx-p.x,y=a.y+t*dy-p.y;return Math.hypot(x,y)}
 function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c}return c}
+function handHit(c,k){if(!hands.length||performance.now()-handAt>700)return null;const m=mapper();for(const h of hands){const pts=h.map(m);let x1=Math.min(...pts.map(p=>p.x)),x2=Math.max(...pts.map(p=>p.x)),y1=Math.min(...pts.map(p=>p.y)),y2=Math.max(...pts.map(p=>p.y));const cx=(x1+x2)/2,cy=(y1+y2)/2,hw=(x2-x1)/2*1.7*k+10,hh=(y2-y1)/2*1.7*k+10;if(Math.abs(c.x-cx)<hw&&Math.abs(c.y-cy)<hh)return"limb"}return null}
+function faceHit(c,k){if(!faces.length||performance.now()-faceAt>700)return null;const m=mapper();for(const b of faces){const p1=m({x:b.xCenter-b.width/2,y:b.yCenter-b.height/2}),p2=m({x:b.xCenter+b.width/2,y:b.yCenter+b.height/2});const cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2,hw=Math.abs(p2.x-p1.x)/2*1.35*k,hh=Math.abs(p2.y-p1.y)/2*1.5*k;if(Math.abs(c.x-cx)<hw&&Math.abs(c.y-cy)<hh)return"head"}return null}
 function hitTest(pt){
-  if(!lm||performance.now()-lmAt>600)return null;
+  const c0=pt||{x:ov.width/2,y:ov.height/2};
+  if(!lm||performance.now()-lmAt>600)return faceHit(c0,WEAPONS[weapon].hit)||handHit(c0,WEAPONS[weapon].hit);
   const m=mapper(),c=pt||{x:ov.width/2,y:ov.height/2},P=i=>V(i)?m(V(i)):null;
   const ls=P(11),rs=P(12),lh=P(23),rh=P(24),nose=P(0);
   let sw=ls&&rs?Math.hypot(ls.x-rs.x,ls.y-rs.y):ov.width*.12;sw=Math.max(sw,24);
@@ -206,7 +219,7 @@ function hitTest(pt){
     if(inPoly(c,poly))return"torso"}
   const segs=[[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28]];
   for(const[a,b]of segs){const A=P(a),B=P(b);if(A&&B&&segDist(c,A,B)<sw*.2*k)return"limb"}
-  return null;
+  return (nose?null:faceHit(c,k))||(poseHasBody()?null:handHit(c,k));
 }
 function bodyScale(){const ls=V(11),rs=V(12);if(!ls||!rs)return 0;const m=mapper(),a=m(ls),b=m(rs);return Math.hypot(a.x-b.x,a.y-b.y)/ov.width}
 let recoil=0,dmgPops=[];
@@ -247,10 +260,9 @@ function resolveHit(pt,W){
   let note="";
   if(weapon==="shotgun"&&bodyScale()<.13){dmg=Math.round(dmg/2*10)/10;note=" (zdálky)"}
   if(weapon==="sniper"&&part==="head")note=" HEADSHOT";
-  me.dealt=Math.round((me.dealt+dmg)*10)/10;me.last=PARTS[part].n;
-  syncPresence();
-  if(!W.auto||frame%1===0)hitFx(PARTS[part].n,dmg);
-  if(ammo===0)setTimeout(reload,300);
+  sendHit(dmg,PARTS[part].n+note);
+  dmgPops.push({t:performance.now(),v:dmg,dx:(Math.random()-.5)*60});dmgPops=dmgPops.slice(-6);
+  hitFx(PARTS[part].n+note,dmg);
 }
 function grenadeBoom(){
   fx.push({t:performance.now(),type:"boom"});shake();beep(70,.6,"sawtooth");navigator.vibrate&&navigator.vibrate([80,40,160]);
@@ -260,7 +272,7 @@ function grenadeBoom(){
   const d=pts.length?Math.min(...pts.map(p=>Math.hypot(p.x-c.x,p.y-c.y))):1e9;
   const dmg=d<sw*1.2?4:d<sw*3?2:0;
   if(enemyColor&&dmg){const col=torsoColor();if(col&&!colorMatch(col,enemyColor)){toast("💥 BUM – civilista","var(--warn)");return}}
-  if(!dmg){toast("💥 BUM – vedle","var(--muted)");}else{me.dealt+=dmg;me.last="GRANÁT";syncPresence();hitFx("💥 GRANÁT",dmg)}
+  if(!dmg){toast("💥 BUM – vedle","var(--muted)");}else{sendHit(dmg,"GRANÁT");hitFx("💥 GRANÁT",dmg)}
   if(ammo===0)setTimeout(reload,300);
 }
 function shake(){const a=$("app");a.animate([{transform:"translate(0,0)"},{transform:"translate(-8px,6px)"},{transform:"translate(7px,-5px)"},{transform:"translate(0,0)"}],{duration:300})}
@@ -292,46 +304,84 @@ $("scanBtn").onclick=()=>{
 };
 
 // ---------- multiplayer (PeerJS, přímé spojení přes internet) ----------
-let peer=null,conn=null,enemy=null,code="";
+// Každý telefon vlastní své životy. Zásah = zpráva soupeři, ten si odečte a pošle zpět stav.
+let peer=null,conn=null,enemy=null,code="",isHost=false,lastSeen=0,seenHits=new Set(),hitSeq=0,pendingHits=[];
 function initRoom(){
   code=($("code").value||"").replace(/\D/g,"")||"0000";
-  me.round=0;
+  me.round=0;me.hp=MAXHP;
   if(!window.Peer){setStatus("Offline – propojení se nenačetlo");return}
   setStatus("Připojuji…");
-  const hostId="arstrel-"+code;
-  const tryHost=()=>{peer=new Peer(hostId);peer.on("open",()=>{setStatus(`<b style="color:var(--warn)">●</b> Hra ${code} založena, čekám na soupeře`)});
-    peer.on("connection",c=>{if(conn&&conn.open){c.close();return}bind(c)});
-    peer.on("error",e=>{if(e.type==="unavailable-id"){peer.destroy();join()}else setStatus("Chyba spojení: "+e.type)})};
-  const join=()=>{peer=new Peer();peer.on("open",()=>{bind(peer.connect(hostId,{reliable:true}))});peer.on("error",e=>setStatus("Chyba spojení: "+e.type))};
-  tryHost();
-  setInterval(()=>{syncPresence();onPeers()},1000);
+  startPeer();
+  setInterval(tick,700);
 }
-function bind(c){conn=c;c.on("open",()=>{syncPresence();onPeers()});c.on("data",d=>{if(d&&d.g){enemy=d.g;onPeers()}});c.on("close",()=>{conn=null;enemy=null;onPeers()})}
-function syncPresence(){if(conn&&conn.open)try{conn.send({g:{name:me.name,dealt:me.dealt,round:me.round,hp:me.hp,last:me.last}})}catch(e){}}
-function enemies(){return enemy&&typeof enemy.name==="string"?[{presence:{g:enemy}}]:[]}
+function hostId(){return "arstrel-"+code}
+function startPeer(){
+  try{peer&&peer.destroy()}catch(e){}
+  peer=new Peer(hostId());
+  peer.on("open",()=>{isHost=true;setStatus(`<b style="color:var(--warn)">●</b> Hra ${code} · čekám na soupeře`)});
+  peer.on("connection",c=>{if(conn&&conn.open&&Date.now()-lastSeen<4000){c.close();return}bind(c)});
+  peer.on("error",e=>{if(e.type==="unavailable-id"){isHost=false;try{peer.destroy()}catch(_){}joinPeer()}else if(e.type==="peer-unavailable"){setTimeout(()=>{if(!conn||!conn.open)startPeer()},1500)}else setStatus("Chyba spojení: "+e.type)});
+  peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}});
+}
+function joinPeer(){
+  peer=new Peer();
+  peer.on("open",()=>bind(peer.connect(hostId(),{reliable:true})));
+  peer.on("error",e=>{if(e.type==="peer-unavailable")setTimeout(startPeer,1200);else setStatus("Chyba spojení: "+e.type)});
+  peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}});
+}
+function bind(c){
+  conn=c;
+  c.on("open",()=>{lastSeen=Date.now();sendState();pendingHits.forEach(h=>send(h))});
+  c.on("data",onMsg);
+  c.on("close",()=>{if(conn===c)conn=null;render()});
+  c.on("error",()=>{});
+}
+function send(o){if(conn&&conn.open){try{conn.send(o);return true}catch(e){}}return false}
+function sendState(){send({t:"st",name:me.name,hp:me.hp,round:me.round})}
+function sendHit(dmg,part){
+  const h={t:"hit",id:me.name+"-"+Date.now()+"-"+(++hitSeq),dmg,part,round:me.round};
+  if(enemy)enemy.hp=Math.max(0,Math.round((enemy.hp-dmg)*10)/10); // okamžitě na mém displeji
+  pendingHits.push(h);if(pendingHits.length>30)pendingHits.shift();
+  send(h);render();
+}
+function onMsg(d){
+  if(!d||typeof d!=="object")return;
+  lastSeen=Date.now();
+  if(d.t==="st"){
+    const r=+d.round||0;
+    if(r>me.round){me.round=r;me.hp=MAXHP;prevHp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];$("over").classList.add("hidden");sendState()}
+    if(r===me.round){const pend=pendingHits.filter(h=>h.round===r).reduce((a,h)=>a+h.dmg,0);enemy={name:String(d.name||"Soupeř").slice(0,16),hp:Math.max(0,Math.min(MAXHP,(+d.hp)-pend))}}
+    render();
+  }else if(d.t==="hit"){
+    send({t:"ack",id:d.id});
+    if(seenHits.has(d.id))return;seenHits.add(d.id);
+    if((+d.round||0)!==me.round||me.hp<=0)return;
+    const dmg=Math.max(0,Math.min(9,+d.dmg||0));
+    me.hp=Math.max(0,Math.round((me.hp-dmg)*10)/10);
+    hurtFx(dmg,String(d.part||"").slice(0,20));prevHp=me.hp;
+    sendState();render();
+  }else if(d.t==="ack"){pendingHits=pendingHits.filter(h=>h.id!==d.id)}
+}
+function tick(){
+  sendState();
+  pendingHits.forEach(h=>send(h)); // opakovat nepotvrzené zásahy
+  if(Date.now()-lastSeen>5000&&(!conn||!conn.open)){if(!isHost)startPeer()}
+  render();
+}
+function enemies(){return enemy?[{presence:{g:{name:enemy.name}}}]:[]}
+function enemyHp(){return enemy?enemy.hp:MAXHP}
 let prevHp=MAXHP,overShown=false;
-function onPeers(){
-  const en=enemies();
-  // adopt newest round
-  const maxRound=Math.max(me.round,...en.map(p=>+p.presence.g.round||0));
-  if(maxRound>me.round){me.round=maxRound;me.dealt=0;me.last="";overShown=false;$("over").classList.add("hidden");syncPresence()}
-  const cur=en.filter(p=>+p.presence.g.round===me.round);
-  const taken=cur.reduce((s,p)=>s+Math.max(0,+p.presence.g.dealt||0),0);
-  me.hp=Math.max(0,MAXHP-taken);
-  if(me.hp<prevHp){const who=cur.find(p=>p.presence.g.dealt>0);hurtFx(prevHp-me.hp,who?String(who.presence.g.last||""):"")}
-  prevHp=me.hp;
-  syncPresenceThrottled();
-  const e=cur[0];
-  if(e){const g=e.presence.g,ehp=Math.max(0,MAXHP-me.dealt);$("enName").textContent=String(g.name).slice(0,16);$("enHp").textContent=`${Math.ceil(ehp)} / ${MAXHP}`;$("enBar").style.width=ehp/MAXHP*100+"%"}
-  else{$("enName").textContent="Čekám na soupeře…";$("enHp").textContent="otevři stejnou stránku na 2. telefonu";$("enBar").style.width="0%"}
-  setStatus(e?`<b>●</b> Hra ${code} · soupeř: ${escapeHtml(String(e.presence.g.name).slice(0,16))}`:`<b style="color:var(--warn)">●</b> Hra ${code} · čekám na soupeře`);
+function onPeers(){render()}
+function render(){
+  const live=conn&&conn.open&&Date.now()-lastSeen<4000;
+  if(enemy){$("enName").textContent=enemy.name;$("enHp").textContent=`${Math.ceil(enemy.hp)} / ${MAXHP}`;$("enBar").style.width=enemy.hp/MAXHP*100+"%"}
+  else{$("enName").textContent="Čekám na soupeře…";$("enHp").textContent="stejný kód na 2. telefonu";$("enBar").style.width="0%"}
+  setStatus(live?`<b>●</b> Hra ${code} · propojeno${enemy?" s "+escapeHtml(enemy.name):""}`:enemy?`<b style="color:var(--hit)">●</b> Hra ${code} · spojení ztraceno, obnovuji…`:`<b style="color:var(--warn)">●</b> Hra ${code} · čekám na soupeře`);
   updateHud();
-  const ehp=Math.max(0,MAXHP-me.dealt);
-  if(!overShown&&(me.hp<=0||(e&&ehp<=0))){overShown=true;showOver(me.hp<=0?"PADL JSI":"VÍTĚZSTVÍ!",me.hp<=0?`${e?String(e.presence.g.name).slice(0,16):"Soupeř"} tě sejmul.`:`Sejmul jsi ${String(e.presence.g.name).slice(0,16)}!`)}
+  if(!overShown&&(me.hp<=0||(enemy&&enemy.hp<=0))){overShown=true;showOver(me.hp<=0?"PADL JSI":"VÍTĚZSTVÍ!",me.hp<=0?`${enemy?enemy.name:"Soupeř"} tě sejmul.`:`Sejmul jsi ${enemy.name}!`)}
 }
-let lastSync=0;function syncPresenceThrottled(){const n=Date.now();if(n-lastSync>800){lastSync=n;syncPresence()}}
 function showOver(t,x){$("overTitle").textContent=t;$("overText").textContent=x;$("over").classList.remove("hidden");beep(t==="PADL JSI"?140:660,.4,"sawtooth")}
-function newRound(){me.round=Date.now();me.dealt=0;me.last="";me.hp=MAXHP;prevHp=MAXHP;overShown=false;ammo=WEAPONS[weapon].mag;$("over").classList.add("hidden");syncPresence();updateHud()}
+function newRound(){me.round=Date.now();me.hp=MAXHP;prevHp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];if(enemy)enemy.hp=MAXHP;ammo=WEAPONS[weapon].mag;$("over").classList.add("hidden");sendState();render()}
 $("againBtn").onclick=newRound;$("newBtn").onclick=newRound;
 
 // ---------- recording ----------
@@ -373,15 +423,17 @@ function drawFx(){const now=performance.now(),d=devicePixelRatio||1,W=ov.width,H
     else if(f.type==="boom"){ctx.fillStyle=`rgba(255,${120+100*k|0},40,${k*.7})`;ctx.beginPath();ctx.arc(W/2,H/2,(1-k)*W*.5+20*d,0,7);ctx.fill()}}}
 let frame=0;
 function loop(){
-  frame++;feed();
+  frame++;feed();if(!poseHasBody()){if(frame%4===1)feedFace();else if(frame%4===3)feedHands()}
   ctx.clearRect(0,0,ov.width,ov.height);
   const fresh=lm&&performance.now()-lmAt<600;
   if(fresh&&showSkel){const m=mapper();ctx.lineWidth=3*(devicePixelRatio||1);ctx.strokeStyle="rgba(54,240,195,.7)";ctx.fillStyle="rgba(54,240,195,.9)";
     for(const[a,b]of BONES){const A=V(a),B=V(b);if(A&&B){const p=m(A),q=m(B);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}}
     const n=V(0);if(n){const p=m(n);ctx.beginPath();ctx.arc(p.x,p.y,10*(devicePixelRatio||1),0,7);ctx.stroke()}}
   drawFx();
+  if(!poseHasBody()&&faces.length&&performance.now()-faceAt<700&&showSkel){const m=mapper(),d=devicePixelRatio||1;ctx.strokeStyle="rgba(255,197,49,.9)";ctx.lineWidth=3*d;for(const b of faces){const p1=m({x:b.xCenter-b.width/2,y:b.yCenter-b.height/2}),p2=m({x:b.xCenter+b.width/2,y:b.yCenter+b.height/2});const w=p2.x-p1.x,h=p2.y-p1.y,l=Math.min(w,h)*.25;ctx.beginPath();[[p1.x,p1.y,1,1],[p2.x,p1.y,-1,1],[p1.x,p2.y,1,-1],[p2.x,p2.y,-1,-1]].forEach(([x,y,sx,sy])=>{ctx.moveTo(x,y+sy*l);ctx.lineTo(x,y);ctx.lineTo(x+sx*l,y)});ctx.stroke()}}
+  if(!poseHasBody()&&hands.length&&performance.now()-handAt<700&&showSkel){const m=mapper(),d=devicePixelRatio||1;ctx.strokeStyle="rgba(54,240,195,.9)";ctx.lineWidth=2*d;for(const h of hands){const pts=h.map(m);ctx.beginPath();[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]].forEach(ch=>ch.forEach((i,j)=>j?ctx.lineTo(pts[i].x,pts[i].y):ctx.moveTo(pts[i].x,pts[i].y)));ctx.stroke()}}
   if(fresh){const m=mapper(),n=V(0),ls=V(11),rs=V(12);if(n){const d=devicePixelRatio||1,p=m(n);let sw=ls&&rs?Math.hypot(m(ls).x-m(rs).x,m(ls).y-m(rs).y):80*d;
-    const w=Math.max(90*d,Math.min(220*d,sw*1.4)),x=p.x-w/2,y=p.y-sw*.9-26*d,ehp=Math.max(0,MAXHP-me.dealt),en=enemies()[0];
+    const w=Math.max(90*d,Math.min(220*d,sw*1.4)),x=p.x-w/2,y=p.y-sw*.9-26*d,ehp=Math.max(0,enemyHp()),en=enemies()[0];
     ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(x-3*d,y-18*d,w+6*d,30*d);
     ctx.fillStyle="#fff";ctx.font=`700 ${13*d}px Rajdhani, sans-serif`;ctx.textAlign="center";ctx.fillText((en?String(en.presence.g.name).slice(0,14):"SOUPEŘ")+"  "+Math.ceil(ehp)+" ♥",p.x,y-5*d);ctx.textAlign="left";
     ctx.fillStyle="rgba(255,255,255,.18)";ctx.fillRect(x,y,w,8*d);ctx.fillStyle=ehp>5?"#36f0c3":ehp>2?"#ffc531":"#ff3b4e";ctx.fillRect(x,y,w*ehp/MAXHP,8*d);
