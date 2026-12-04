@@ -128,7 +128,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
     <div class="names"><button class="btn on" id="modePvp">⚔️ Proti sobě</button><button class="btn" id="modeZ">🧟 Zombie mód</button></div>
     <button class="btn big" id="goBtn">▶ Spustit kameru</button>
     <p id="startMsg" style="font-size:13px"></p>
-    <p style="font-size:11px;opacity:.5">verze 13</p>
+    <p style="font-size:11px;opacity:.5">verze 14</p>
   </div>
 
   <div class="screen over hidden" id="over">
@@ -140,6 +140,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/selfie_segmentation.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/face_detection.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
 <script>
@@ -160,7 +161,7 @@ let zoom=1;
 let lm=null,lmAt=0,showSkel=true,enemyColor=null;
 let room=null,peers=[],downloads=null;
 let recorder=null,recChunks=[],recCanvas=null,recCtx=null;
-let pose=null,poseBusy=false,poseReady=false,faceDet=null,faceBusy=false,faces=[],faceAt=0,handDet=null,handBusy=false,hands=[],handAt=0;
+let pose=null,poseBusy=false,poseReady=false,faceDet=null,faceBusy=false,faces=[],faceAt=0,handDet=null,handBusy=false,hands=[],handAt=0,selfSeg=null,selfBusy=false;
 
 // ---------- kamera + hlídač výpadku ----------
 let camStream=null,lastVT=-1,lastVTAt=0,camRestarting=false;
@@ -202,11 +203,13 @@ function initPose(){
     pose.setOptions({modelComplexity:1,smoothLandmarks:true,enableSegmentation:true,smoothSegmentation:true,minDetectionConfidence:.5,minTrackingConfidence:.5});
     pose.onResults(r=>{lm=r.poseLandmarks||null;lmAt=performance.now();poseBusy=false;poseReady=true;if(r.segmentationMask&&lm)updateMask(r.segmentationMask);else maskOk=false});
     if(window.FaceDetection){faceDet=new FaceDetection({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/"+f});faceDet.setOptions({model:"full",minDetectionConfidence:.35});faceDet.onResults(r=>{faces=(r.detections||[]).map(d=>d.boundingBox).filter(Boolean);faceAt=performance.now();faceBusy=false})}
+    if(window.SelfieSegmentation){selfSeg=new SelfieSegmentation({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/"+f});selfSeg.setOptions({modelSelection:1,selfieMode:false});selfSeg.onResults(r=>{selfBusy=false;if(r.segmentationMask)updateSelfMask(r.segmentationMask)})}
     if(window.Hands){handDet=new Hands({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+f});handDet.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.4,minTrackingConfidence:.4});handDet.onResults(r=>{hands=r.multiHandLandmarks||[];handAt=performance.now();handBusy=false})}
     status();
   }catch(e){setStatus("Rozpoznávání postavy se nenačetlo")}
 }
 async function feedHands(){if(!handDet||handBusy||vid.readyState<2)return;handBusy=true;try{await handDet.send({image:vid})}catch(e){handBusy=false}}
+async function feedSelf(){if(!selfSeg||selfBusy||vid.readyState<2)return;selfBusy=true;try{await selfSeg.send({image:vid})}catch(e){selfBusy=false}}
 async function feedFace(){
   if(!faceDet||faceBusy||vid.readyState<2)return;
   faceBusy=true;try{await faceDet.send({image:vid})}catch(e){faceBusy=false}
@@ -237,7 +240,7 @@ function faceHit(c,k){if(!faces.length||performance.now()-faceAt>700)return null
 function hitTest(pt){
   const c0=pt||{x:ov.width/2,y:ov.height/2};
   if(lm&&performance.now()-lmAt<600){const n=unmap(c0);if(maskHas(n.x,n.y))return classifyBody(c0)}
-  if(!lm||performance.now()-lmAt>600)return faceHit(c0,WEAPONS[weapon].hit)||handHit(c0,WEAPONS[weapon].hit);
+  if(!lm||performance.now()-lmAt>600)return faceHit(c0,WEAPONS[weapon].hit)||handHit(c0,WEAPONS[weapon].hit)||selfHit(c0);
   const m=mapper(),c=pt||{x:ov.width/2,y:ov.height/2},P=i=>V(i)?m(V(i)):null;
   const ls=P(11),rs=P(12),lh=P(23),rh=P(24),nose=P(0);
   let sw=ls&&rs?Math.hypot(ls.x-rs.x,ls.y-rs.y):ov.width*.12;sw=Math.max(sw,24);
@@ -252,7 +255,7 @@ function hitTest(pt){
   const segs=[[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28]];
   for(const[e,w]of[[13,15],[14,16]]){const E=P(e),W2=P(w);if(E&&W2){const H={x:W2.x+(W2.x-E.x)*.5,y:W2.y+(W2.y-E.y)*.5};if(segDist(c,W2,H)<sw*.28*k)return"limb"}} // dlaň + telefon v ruce
   for(const[a,b]of segs){const A=P(a),B=P(b);if(A&&B&&segDist(c,A,B)<sw*.2*k)return"limb"}
-  return (nose?null:faceHit(c,k))||(poseHasBody()?null:handHit(c,k));
+  return (nose?null:faceHit(c,k))||(poseHasBody()?null:handHit(c,k))||(poseHasBody()?null:selfHit(c));
 }
 // ---- obrys těla (segmentační maska) ----
 const maskC=document.createElement("canvas");maskC.width=128;maskC.height=72;const maskX=maskC.getContext("2d",{willReadFrequently:true});
@@ -261,6 +264,18 @@ let maskData=null,maskOk=false,maskAt=0;
 function updateMask(m){try{const vw=vid.videoWidth||16,vh=vid.videoHeight||9;if(maskC.height!==Math.round(128*vh/vw)){maskC.height=Math.round(128*vh/vw);tintC.height=Math.round(256*vh/vw)}
   maskX.clearRect(0,0,maskC.width,maskC.height);maskX.drawImage(m,0,0,maskC.width,maskC.height);maskData=maskX.getImageData(0,0,maskC.width,maskC.height).data;maskOk=true;maskAt=performance.now();
   tintX.globalCompositeOperation="source-over";tintX.clearRect(0,0,tintC.width,tintC.height);tintX.drawImage(m,0,0,tintC.width,tintC.height);tintX.globalCompositeOperation="source-in";tintX.fillStyle="rgba(54,240,195,1)";tintX.fillRect(0,0,tintC.width,tintC.height)}catch(e){maskOk=false}}
+const smC=document.createElement("canvas");smC.width=128;smC.height=72;const smX=smC.getContext("2d",{willReadFrequently:true});
+let smData=null,smOk=false,smAt=0;
+function updateSelfMask(m){try{const vw=vid.videoWidth||16,vh=vid.videoHeight||9;const h=Math.round(128*vh/vw);if(smC.height!==h)smC.height=h;smX.clearRect(0,0,128,smC.height);smX.drawImage(m,0,0,128,smC.height);smData=smX.getImageData(0,0,128,smC.height).data;smOk=true;smAt=performance.now();
+  if(!poseHasBody()){if(tintC.height!==Math.round(256*vh/vw))tintC.height=Math.round(256*vh/vw);tintX.globalCompositeOperation="source-over";tintX.clearRect(0,0,tintC.width,tintC.height);tintX.drawImage(m,0,0,tintC.width,tintC.height);tintX.globalCompositeOperation="source-in";tintX.fillStyle="rgba(54,240,195,1)";tintX.fillRect(0,0,tintC.width,tintC.height);maskOk=true;maskAt=smAt}}catch(e){smOk=false}}
+function smVal(x,y){const i=(y*128+x)*4;return Math.max(smData[i],smData[i+3])}
+function selfHit(c){ // silueta i jen kousku těla (vykouknutá hlava, rameno)
+  if(!smOk||!smData||performance.now()-smAt>700)return null;const n=unmap(c);const W=128,H=smC.height;const x=Math.round(n.x*(W-1)),y=Math.round(n.y*(H-1));if(x<0||y<0||x>=W||y>=H)return null;
+  let hit=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=Math.min(W-1,Math.max(0,x+dx)),yy=Math.min(H-1,Math.max(0,y+dy));if(smVal(xx,yy)>140)hit++}if(hit<4)return null;
+  if(faceHit(c,1.25))return"head";if(handHit(c,1))return"limb";
+  // tvar výběžku: najdi vrchol siluety v tomto sloupci a šířku v místě zásahu
+  let top=y;while(top>0&&smVal(x,top-1)>140)top--;let l=x,r=x;while(l>0&&smVal(l-1,y)>140)l--;while(r<W-1&&smVal(r+1,y)>140)r++;const width=r-l+1;
+  if(y-top<=width*1.25&&width<W*.35)return"head";return"torso"}
 function maskHas(nx,ny){if(!maskOk||!maskData||performance.now()-maskAt>600)return false;const x=Math.round(nx*(maskC.width-1)),y=Math.round(ny*(maskC.height-1));if(x<0||y<0||x>=maskC.width||y>=maskC.height)return false;
   let hit=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=Math.min(maskC.width-1,Math.max(0,x+dx)),yy=Math.min(maskC.height-1,Math.max(0,y+dy)),i=(yy*maskC.width+xx)*4;if(Math.max(maskData[i],maskData[i+3])>110)hit++}return hit>=3}
 function classifyBody(c){ // který díl těla je v daném bodě obrysu
@@ -517,10 +532,10 @@ function drawFx(){const now=performance.now(),d=devicePixelRatio||1,W=ov.width,H
 let frame=0;
 function loop(){
   frame++;
-  if(zmode){const n=performance.now();zombieUpdate(Math.min(.1,(n-zLast)/1000));zLast=n}else feed();if(!zmode&&!poseHasBody()){if(frame%4===1)feedFace();else if(frame%4===3)feedHands()}
+  if(zmode){const n=performance.now();zombieUpdate(Math.min(.1,(n-zLast)/1000));zLast=n}else feed();if(!zmode&&!poseHasBody()){const f=frame%6;if(f===1||f===4)feedSelf();else if(f===2)feedFace();else if(f===5)feedHands()}
   ctx.clearRect(0,0,ov.width,ov.height);
   const fresh=lm&&performance.now()-lmAt<600;
-  if(fresh&&showSkel)drawSilhouette();
+  if(showSkel&&(fresh||(!poseHasBody()&&smOk&&performance.now()-smAt<700)))drawSilhouette();
   if(fresh&&showSkel&&!maskOk){const m=mapper();ctx.lineWidth=3*(devicePixelRatio||1);ctx.strokeStyle="rgba(54,240,195,.7)";ctx.fillStyle="rgba(54,240,195,.9)";
     for(const[a,b]of BONES){const A=V(a),B=V(b);if(A&&B){const p=m(A),q=m(B);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}}
     const n=V(0);if(n){const p=m(n);ctx.beginPath();ctx.arc(p.x,p.y,10*(devicePixelRatio||1),0,7);ctx.stroke()}}
