@@ -172,8 +172,8 @@ function initPose(){
     pose=new Pose({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/"+f});
     pose.setOptions({modelComplexity:1,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:.5,minTrackingConfidence:.5});
     pose.onResults(r=>{lm=r.poseLandmarks||null;lmAt=performance.now();poseBusy=false;poseReady=true});
-    if(window.FaceDetection){faceDet=new FaceDetection({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/"+f});faceDet.setOptions({model:"full",minDetectionConfidence:.5});faceDet.onResults(r=>{faces=(r.detections||[]).map(d=>d.boundingBox).filter(Boolean);faceAt=performance.now();faceBusy=false})}
-    if(window.Hands){handDet=new Hands({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+f});handDet.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.5,minTrackingConfidence:.5});handDet.onResults(r=>{hands=r.multiHandLandmarks||[];handAt=performance.now();handBusy=false})}
+    if(window.FaceDetection){faceDet=new FaceDetection({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/"+f});faceDet.setOptions({model:"full",minDetectionConfidence:.35});faceDet.onResults(r=>{faces=(r.detections||[]).map(d=>d.boundingBox).filter(Boolean);faceAt=performance.now();faceBusy=false})}
+    if(window.Hands){handDet=new Hands({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+f});handDet.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.4,minTrackingConfidence:.4});handDet.onResults(r=>{hands=r.multiHandLandmarks||[];handAt=performance.now();handBusy=false})}
     status();
   }catch(e){setStatus("Rozpoznávání postavy se nenačetlo")}
 }
@@ -204,7 +204,7 @@ const V=i=>lm&&lm[i]&&(lm[i].visibility??1)>.3?lm[i]:null;
 function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;let t=l?((p.x-a.x)*dx+(p.y-a.y)*dy)/l:0;t=Math.max(0,Math.min(1,t));const x=a.x+t*dx-p.x,y=a.y+t*dy-p.y;return Math.hypot(x,y)}
 function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c}return c}
 function handHit(c,k){if(!hands.length||performance.now()-handAt>700)return null;const m=mapper();for(const h of hands){const pts=h.map(m);let x1=Math.min(...pts.map(p=>p.x)),x2=Math.max(...pts.map(p=>p.x)),y1=Math.min(...pts.map(p=>p.y)),y2=Math.max(...pts.map(p=>p.y));const cx=(x1+x2)/2,cy=(y1+y2)/2,hw=(x2-x1)/2*1.7*k+10,hh=(y2-y1)/2*1.7*k+10;if(Math.abs(c.x-cx)<hw&&Math.abs(c.y-cy)<hh)return"limb"}return null}
-function faceHit(c,k){if(!faces.length||performance.now()-faceAt>700)return null;const m=mapper();for(const b of faces){const p1=m({x:b.xCenter-b.width/2,y:b.yCenter-b.height/2}),p2=m({x:b.xCenter+b.width/2,y:b.yCenter+b.height/2});const cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2,hw=Math.abs(p2.x-p1.x)/2*1.35*k,hh=Math.abs(p2.y-p1.y)/2*1.5*k;if(Math.abs(c.x-cx)<hw&&Math.abs(c.y-cy)<hh)return"head"}return null}
+function faceHit(c,k){if(!faces.length||performance.now()-faceAt>700)return null;const m=mapper();for(const b of faces){const p1=m({x:b.xCenter-b.width/2,y:b.yCenter-b.height/2}),p2=m({x:b.xCenter+b.width/2,y:b.yCenter+b.height/2});const fh=Math.abs(p2.y-p1.y),cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2-fh*.2,hw=Math.abs(p2.x-p1.x)/2*1.55*k,hh=fh/2*1.9*k;if(Math.abs(c.x-cx)<hw&&Math.abs(c.y-cy)<hh)return"head"}return null}
 function hitTest(pt){
   const c0=pt||{x:ov.width/2,y:ov.height/2};
   if(!lm||performance.now()-lmAt>600)return faceHit(c0,WEAPONS[weapon].hit)||handHit(c0,WEAPONS[weapon].hit);
@@ -212,12 +212,15 @@ function hitTest(pt){
   const ls=P(11),rs=P(12),lh=P(23),rh=P(24),nose=P(0);
   let sw=ls&&rs?Math.hypot(ls.x-rs.x,ls.y-rs.y):ov.width*.12;sw=Math.max(sw,24);
   const k=WEAPONS[weapon].hit;
-  if(nose){const er=P(8),el=P(7);let r=sw*.42;if(er&&el)r=Math.max(r,Math.hypot(er.x-el.x,er.y-el.y)*.85);if(Math.hypot(c.x-nose.x,c.y-nose.y)<r*k)return"head"}
+  if(nose){const er=P(8),el=P(7),ey=P(2)||P(5);let r=sw*.5;if(er&&el)r=Math.max(r,Math.hypot(er.x-el.x,er.y-el.y)*1.1);
+    const up=ey?Math.max(0,nose.y-ey.y)*2+r*.25:r*.3,cx=nose.x,cy=nose.y-up*.6,rx=r*1.05*k,ry=r*1.45*k; // celá hlava: uši, vlasy, brada
+    if(((c.x-cx)/rx)**2+((c.y-cy)/ry)**2<=1)return"head"}
   if(ls&&rs&&!(lh&&rh)){const dx=0,dy=sw*1.35;const L2={x:ls.x,y:ls.y+dy},R2={x:rs.x,y:rs.y+dy};if(inPoly(c,[{x:ls.x-sw*.15*k,y:ls.y-sw*.1},{x:rs.x+sw*.15*k*(rs.x>ls.x?1:-1),y:rs.y-sw*.1},R2,L2])||inPoly(c,[ls,rs,R2,L2]))return"torso"}
   if(ls&&rs&&lh&&rh){const pad=sw*.22*k,cx=(ls.x+rs.x+lh.x+rh.x)/4,cy=(ls.y+rs.y+lh.y+rh.y)/4;
     const poly=[ls,rs,rh,lh].map(p=>({x:p.x+(p.x-cx)/Math.max(1,Math.hypot(p.x-cx,p.y-cy))*pad,y:p.y+(p.y-cy)/Math.max(1,Math.hypot(p.x-cx,p.y-cy))*pad}));
     if(inPoly(c,poly))return"torso"}
   const segs=[[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28]];
+  for(const[e,w]of[[13,15],[14,16]]){const E=P(e),W2=P(w);if(E&&W2){const H={x:W2.x+(W2.x-E.x)*.5,y:W2.y+(W2.y-E.y)*.5};if(segDist(c,W2,H)<sw*.28*k)return"limb"}} // dlaň + telefon v ruce
   for(const[a,b]of segs){const A=P(a),B=P(b);if(A&&B&&segDist(c,A,B)<sw*.2*k)return"limb"}
   return (nose?null:faceHit(c,k))||(poseHasBody()?null:handHit(c,k));
 }
