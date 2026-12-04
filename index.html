@@ -27,11 +27,13 @@ video,#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .top{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;display:flex;gap:8px;justify-content:space-between;pointer-events:none}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 10px;backdrop-filter:blur(6px);min-width:0}
 .nm{font:700 15px Rajdhani,sans-serif;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px;width:min(38vw,170px)}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px;width:min(30vw,170px)}
 .bar i{display:block;height:100%;background:var(--acc);transition:width .25s}
 .card.enemy .bar i{background:var(--hit)}
 .hpn{font:700 12px Rajdhani;color:var(--muted)}
-.status{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);font:600 11px Inter;color:var(--muted);background:var(--panel);border-radius:99px;padding:3px 9px;border:1px solid var(--line);white-space:nowrap}
+.score{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 6px);transform:translateX(-50%);font:700 22px Rajdhani,sans-serif;letter-spacing:1px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:2px 12px;white-space:nowrap;pointer-events:none}
+.score small{font-size:11px;color:var(--muted);display:block;text-align:center;letter-spacing:.5px;margin-top:-3px}
+.status{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translateX(-50%);font:600 11px Inter;color:var(--muted);background:var(--panel);border-radius:99px;padding:3px 9px;border:1px solid var(--line);white-space:nowrap}
 .status b{color:var(--acc)}
 .bottom{position:absolute;left:0;right:0;bottom:0;padding:8px 12px calc(env(safe-area-inset-bottom) + 12px);display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
 .left,.right{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
@@ -39,7 +41,9 @@ video,#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .btn{font:700 14px Rajdhani,sans-serif;letter-spacing:.5px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;backdrop-filter:blur(6px);cursor:pointer}
 .btn.on{border-color:var(--acc);color:var(--acc)}
 .btn.rec{border-color:var(--hit);color:var(--hit)}
-.weapons{display:flex;gap:6px;flex-wrap:wrap;max-width:62vw}
+.weapons{display:flex;gap:6px;flex-wrap:nowrap}
+.btn.wpn{font-size:24px;padding:6px 9px;line-height:1;min-width:46px}
+.btn.wpn.on{background:rgba(54,240,195,.18);box-shadow:0 0 10px rgba(54,240,195,.5)}
 .fire{width:96px;height:96px;border-radius:50%;border:3px solid var(--hit);background:radial-gradient(circle at 40% 35%,#ff6b78,#c3132a);color:#fff;font:700 18px Rajdhani;box-shadow:0 0 24px rgba(255,59,78,.55);cursor:pointer}
 .fire:active{transform:scale(.94)}
 .fire:disabled{filter:grayscale(1);opacity:.5}
@@ -81,11 +85,11 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
     <div class="card"><div class="nm" id="meName">Ty</div><div class="bar"><i id="meBar" style="width:100%"></i></div><div class="hpn" id="meHp">10 / 10</div></div>
     <div class="card enemy" style="text-align:right"><div class="nm" id="enName">Čekám na soupeře…</div><div class="bar" style="margin-left:auto"><i id="enBar" style="width:100%"></i></div><div class="hpn" id="enHp">–</div></div>
   </div>
+  <div class="score hidden" id="score">0 : 0</div>
   <div class="status hidden" id="status">…</div>
 
   <div class="bottom hidden" id="controls">
     <div class="left">
-      <div class="weapons" id="weapons"></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button class="btn" id="scanBtn">🎯 Naskenovat soupeře</button>
         <button class="btn" id="recBtn">⏺ Nahrávat</button>
@@ -94,6 +98,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
         <button class="btn" id="skelBtn">🦴 Kostra</button>
         <button class="btn" id="newBtn">↻ Nová hra</button>
       </div>
+      <div class="weapons" id="weapons"></div>
     </div>
     <div class="right">
       <div class="ammo" id="ammo">12<small> / 12</small></div>
@@ -141,7 +146,7 @@ const WEAPONS={
 const PARTS={head:{n:"HLAVA",d:3},torso:{n:"TRUP",d:2},limb:{n:"RUKA/NOHA",d:1}};
 const $=id=>document.getElementById(id);
 const vid=$("vid"),ov=$("ov"),ctx=ov.getContext("2d");
-let me={name:"",round:0,hp:MAXHP};
+let me={name:"",round:0,hp:MAXHP,wins:0};
 let weapon="pistol",ammo=WEAPONS.pistol.mag,reloading=false,lastShot=0;
 let zoom=1;
 let lm=null,lmAt=0,showSkel=true,enemyColor=null;
@@ -161,7 +166,7 @@ $("goBtn").onclick=async()=>{
     const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
     vid.srcObject=s;await vid.play();
   }catch(e){$("startMsg").textContent="Kamera se nespustila ("+(e.name||e.message)+"). Povol kameru pro tuto stránku, nebo ji otevři v prohlížeči telefonu.";return}
-  $("start").classList.add("hidden");["hud","controls","status"].forEach(i=>$(i).classList.remove("hidden"));
+  $("start").classList.add("hidden");["hud","controls","status","score"].forEach(i=>$(i).classList.remove("hidden"));
   $("meName").textContent=me.name+" (ty)";
   initPose();initRoom();renderWeapons();updateHud();loop();
 };
@@ -292,7 +297,7 @@ $("fireBtn").addEventListener("pointerdown",e=>{e.preventDefault();fire();if(WEA
 $("reloadBtn").addEventListener("pointerdown",e=>{e.preventDefault();reload()});
 function renderWeapons(){
   $("weapons").innerHTML="";
-  for(const k in WEAPONS){const b=document.createElement("button");b.className="btn"+(k===weapon?" on":"");b.textContent=WEAPONS[k].n;b.onclick=()=>{if(reloading)return;weapon=k;ammo=WEAPONS[k].mag;setZoom(k==="sniper"?4:1);renderWeapons();updateHud();toast(WEAPONS[k].info,"var(--acc)",1800)};$("weapons").appendChild(b)}
+  for(const k in WEAPONS){const b=document.createElement("button");b.className="btn wpn"+(k===weapon?" on":"");b.textContent=WEAPONS[k].n.split(" ")[0];b.title=WEAPONS[k].n;b.onclick=()=>{if(reloading)return;weapon=k;ammo=WEAPONS[k].mag;setZoom(k==="sniper"?4:1);renderWeapons();updateHud();toast(WEAPONS[k].info,"var(--acc)",1800)};$("weapons").appendChild(b)}
 }
 $("skelBtn").onclick=()=>{showSkel=!showSkel;$("skelBtn").classList.toggle("on",showSkel)};$("skelBtn").classList.add("on");
 $("scanBtn").onclick=()=>{
@@ -340,7 +345,7 @@ function bind(c){
   c.on("error",()=>{});
 }
 function send(o){if(conn&&conn.open){try{conn.send(o);return true}catch(e){}}return false}
-function sendState(){send({t:"st",name:me.name,hp:me.hp,round:me.round})}
+function sendState(){send({t:"st",name:me.name,hp:me.hp,round:me.round,wins:me.wins})}
 function sendHit(dmg,part){
   const h={t:"hit",id:me.name+"-"+Date.now()+"-"+(++hitSeq),dmg,part,round:me.round};
   if(enemy)enemy.hp=Math.max(0,Math.round((enemy.hp-dmg)*10)/10); // okamžitě na mém displeji
@@ -353,7 +358,8 @@ function onMsg(d){
   if(d.t==="st"){
     const r=+d.round||0;
     if(r>me.round){me.round=r;me.hp=MAXHP;prevHp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];$("over").classList.add("hidden");sendState()}
-    if(r===me.round){const pend=pendingHits.filter(h=>h.round===r).reduce((a,h)=>a+h.dmg,0);enemy={name:String(d.name||"Soupeř").slice(0,16),hp:Math.max(0,Math.min(MAXHP,(+d.hp)-pend))}}
+    if(r===me.round){const pend=pendingHits.filter(h=>h.round===r).reduce((a,h)=>a+h.dmg,0);enemy={name:String(d.name||"Soupeř").slice(0,16),hp:Math.max(0,Math.min(MAXHP,(+d.hp)-pend)),wins:Math.max(0,Math.min(999,+d.wins||0))}}
+    if(enemy)enemy.wins=Math.max(0,Math.min(999,+d.wins||0));
     render();
   }else if(d.t==="hit"){
     send({t:"ack",id:d.id});
@@ -380,8 +386,9 @@ function render(){
   if(enemy){$("enName").textContent=enemy.name;$("enHp").textContent=`${Math.ceil(enemy.hp)} / ${MAXHP}`;$("enBar").style.width=enemy.hp/MAXHP*100+"%"}
   else{$("enName").textContent="Čekám na soupeře…";$("enHp").textContent="stejný kód na 2. telefonu";$("enBar").style.width="0%"}
   setStatus(live?`<b>●</b> Hra ${code} · propojeno${enemy?" s "+escapeHtml(enemy.name):""}`:enemy?`<b style="color:var(--hit)">●</b> Hra ${code} · spojení ztraceno, obnovuji…`:`<b style="color:var(--warn)">●</b> Hra ${code} · čekám na soupeře`);
+  $("score").innerHTML=`<span style="color:var(--acc)">${me.wins}</span> : <span style="color:var(--hit)">${enemy?enemy.wins||0:0}</span><small>SÉRIE</small>`;
   updateHud();
-  if(!overShown&&(me.hp<=0||(enemy&&enemy.hp<=0))){overShown=true;showOver(me.hp<=0?"PADL JSI":"VÍTĚZSTVÍ!",me.hp<=0?`${enemy?enemy.name:"Soupeř"} tě sejmul.`:`Sejmul jsi ${enemy.name}!`)}
+  if(!overShown&&(me.hp<=0||(enemy&&enemy.hp<=0))){overShown=true;if(me.hp>0){me.wins++;sendState()}showOver(me.hp<=0?"PADL JSI":"VÍTĚZSTVÍ!",me.hp<=0?`${enemy?enemy.name:"Soupeř"} tě sejmul.`:`Sejmul jsi ${enemy.name}!`)}
 }
 function showOver(t,x){$("overTitle").textContent=t;$("overText").textContent=x;$("over").classList.remove("hidden");beep(t==="PADL JSI"?140:660,.4,"sawtooth")}
 function newRound(){me.round=Date.now();me.hp=MAXHP;prevHp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];if(enemy)enemy.hp=MAXHP;ammo=WEAPONS[weapon].mag;$("over").classList.add("hidden");sendState();render()}
