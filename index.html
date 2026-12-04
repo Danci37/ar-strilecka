@@ -124,8 +124,10 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
     <input class="nick" id="nick" placeholder="nebo jiné jméno" maxlength="16">
     <p style="font-size:13px">Kód hry (oba stejný, např. 4 čísla):</p>
     <input class="nick" id="code" inputmode="numeric" maxlength="8" placeholder="např. 4721">
+    <div class="names"><button class="btn on" id="modePvp">⚔️ Proti sobě</button><button class="btn" id="modeZ">🧟 Zombie mód</button></div>
     <button class="btn big" id="goBtn">▶ Spustit kameru</button>
     <p id="startMsg" style="font-size:13px"></p>
+    <p style="font-size:11px;opacity:.5">verze 11</p>
   </div>
 
   <div class="screen over hidden" id="over">
@@ -162,9 +164,13 @@ let pose=null,poseBusy=false,poseReady=false,faceDet=null,faceBusy=false,faces=[
 // ---------- start ----------
 document.querySelectorAll(".names .btn").forEach(b=>b.onclick=()=>{document.querySelectorAll(".names .btn").forEach(x=>x.classList.remove("on"));b.classList.add("on");$("nick").value="";me.name=b.dataset.n});
 $("nick").oninput=e=>{document.querySelectorAll(".names .btn").forEach(x=>x.classList.remove("on"));me.name=e.target.value.trim()};
+let zmode=false;
+$("modePvp").onclick=()=>{zmode=false;$("modePvp").classList.add("on");$("modeZ").classList.remove("on")};
+$("modeZ").onclick=()=>{zmode=true;$("modeZ").classList.add("on");$("modePvp").classList.remove("on")};
 $("goBtn").onclick=async()=>{
   if(!me.name){$("startMsg").textContent="Nejdřív vyber jméno.";return}
-  if(!$("code").value.trim()){$("startMsg").textContent="Zadej kód hry (oba stejný).";return}
+  if(!zmode&&!$("code").value.trim()){$("startMsg").textContent="Zadej kód hry (oba stejný).";return}
+  if(zmode)await askGyro();
   $("startMsg").textContent="Spouštím kameru…";
   audio();
   try{
@@ -173,7 +179,8 @@ $("goBtn").onclick=async()=>{
   }catch(e){$("startMsg").textContent="Kamera se nespustila ("+(e.name||e.message)+"). Povol kameru pro tuto stránku, nebo ji otevři v prohlížeči telefonu.";return}
   $("start").classList.add("hidden");["hud","controls","status","score","newBtn"].forEach(i=>$(i).classList.remove("hidden"));
   $("meName").textContent=me.name+" (ty)";
-  initPose();initRoom();renderWeapons();updateHud();loop();
+  if(zmode){initZombies()}else{initPose();initRoom()}
+  renderWeapons();updateHud();loop();
 };
 
 // ---------- pose ----------
@@ -264,6 +271,11 @@ function fire(){
   if(ammo===0)setTimeout(reload,300);
 }
 function resolveHit(pt,W){
+  if(zmode){const zh=zombieHitAt(pt);addShotFx(!!zh,null,pt);if(!zh){if(!W.auto)toast("vedle","var(--muted)",400);return}
+    let dmg=(zh.head?2:1)*W.mult;if(weapon==="shotgun"&&zh.z.dist>5)dmg/=2;zh.z.hp-=dmg;zh.z.hit=performance.now();zh.z.dist+=weapon==="shotgun"?1.2:.3;
+    dmgPops.push({t:performance.now(),v:Math.round(dmg*10)/10,dx:0});hitFx(zh.head?"ZOMBÍK – HLAVA":"ZOMBÍK",Math.round(dmg*10)/10);
+    if(zh.z.hp<=0){zombies=zombies.filter(q=>q!==zh.z);kills++;toast("💀 ZABIT","var(--acc)",700);$("score").innerHTML=`<span style="color:var(--acc)">${kills}</span><small>ZABITO · VLNA ${wave}</small>`;if(!zombies.length)zNextWave=performance.now()+3000}
+    return}
   let part=hitTest(pt);
   if(!part&&enemyColor){const n=unmap(pt),c=colorAtN(n.x,n.y,2);if(c){if(strictMatch(c,enemyColor))part="torso";else if(enemyPants&&strictMatch(c,enemyPants))part="limb"}}
   addShotFx(!!part,part,pt);
@@ -327,30 +339,32 @@ function initRoom(){
   startPeer();
   setInterval(tick,700);
 }
-function hostId(){return "arstrel-"+code}
-function startPeer(){
+const SLOTS=4;let mySlot=-1,tcount=0;
+function slotId(i){return "arstrel-"+code+"-"+i}
+function startPeer(slot=0){
   try{peer&&peer.destroy()}catch(e){}
-  peer=new Peer(hostId());
-  peer.on("open",()=>{isHost=true;setStatus(`<b style="color:var(--warn)">●</b> Hra ${code} · čekám na soupeře`)});
-  peer.on("connection",c=>{if(conn&&conn.open&&Date.now()-lastSeen<4000){c.close();return}bind(c)});
-  peer.on("error",e=>{if(e.type==="unavailable-id"){isHost=false;try{peer.destroy()}catch(_){}joinPeer()}else if(e.type==="peer-unavailable"){setTimeout(()=>{if(!conn||!conn.open)startPeer()},1500)}else setStatus("Chyba spojení: "+e.type)});
-  peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}});
+  if(slot>=SLOTS){setStatus("Chyba: kód je obsazený, zkuste jiný kód");return}
+  const p=new Peer(slotId(slot));peer=p;
+  p.on("open",()=>{mySlot=slot;isHost=slot===0;setStatus(`<b style="color:var(--warn)">●</b> Hra ${code} · čekám na soupeře`);tryConnect()});
+  p.on("connection",c=>{if(conn&&conn.open&&Date.now()-lastSeen<4000){c.close();return}bind(c)});
+  p.on("error",e=>{if(e.type==="unavailable-id"){try{p.destroy()}catch(_){}startPeer(slot+1)}else if(e.type==="peer-unavailable"){/* druhý slot zatím prázdný */}else if(e.type==="network"||e.type==="server-error"||e.type==="socket-error"){setTimeout(()=>startPeer(0),2000)}});
+  p.on("disconnected",()=>{try{p.reconnect()}catch(e){}});
 }
-function joinPeer(){
-  peer=new Peer();
-  peer.on("open",()=>bind(peer.connect(hostId(),{reliable:true})));
-  peer.on("error",e=>{if(e.type==="peer-unavailable")setTimeout(startPeer,1200);else setStatus("Chyba spojení: "+e.type)});
-  peer.on("disconnected",()=>{try{peer.reconnect()}catch(e){}});
+function tryConnect(){
+  if(!peer||peer.destroyed||mySlot<0)return;
+  if(conn&&conn.open&&Date.now()-lastSeen<4000)return;
+  for(let i=0;i<SLOTS;i++){if(i===mySlot)continue;try{const c=peer.connect(slotId(i),{reliable:true});if(c)bind(c)}catch(e){}}
 }
+function joinPeer(){startPeer(0)}
 function bind(c){
-  conn=c;
-  c.on("open",()=>{lastSeen=Date.now();sendState();pendingHits.forEach(h=>send(h))});
-  c.on("data",onMsg);
+  c.on("open",()=>{if(conn&&conn!==c&&conn.open&&Date.now()-lastSeen<4000){try{c.close()}catch(e){}return}conn=c;lastSeen=Date.now();sendState();pendingHits.forEach(h=>send(h));render()});
+  c.on("data",d=>{if(conn!==c){if(conn&&conn.open&&Date.now()-lastSeen<4000)return;conn=c}onMsg(d)});
   c.on("close",()=>{if(conn===c)conn=null;render()});
   c.on("error",()=>{});
 }
 function send(o){if(conn&&conn.open){try{conn.send(o);return true}catch(e){}}return false}
-function sendState(){send({t:"st",name:me.name,hp:me.hp,round:me.round,wins:me.wins})}
+const PROTO=4;let verWarn=false;
+function sendState(){send({t:"st",v:PROTO,name:me.name,hp:me.hp,round:me.round,wins:me.wins})}
 function sendHit(dmg,part){
   const h={t:"hit",id:me.name+"-"+Date.now()+"-"+(++hitSeq),dmg,part,round:me.round};
   if(enemy)enemy.hp=Math.max(0,Math.round((enemy.hp-dmg)*10)/10); // okamžitě na mém displeji
@@ -360,6 +374,8 @@ function sendHit(dmg,part){
 function onMsg(d){
   if(!d||typeof d!=="object")return;
   lastSeen=Date.now();
+  if(d.g||(d.t==="st"&&d.v!==PROTO)){if(!verWarn){verWarn=true;toast("⚠ Soupeř má starou verzi – oba zavřete a znovu otevřete stránku","var(--warn)",4000)}setStatus("<b style='color:var(--hit)'>●</b> Soupeř má jinou verzi hry – obnovte stránku");return}
+  verWarn=false;
   if(d.t==="st"){
     const r=+d.round||0;
     if(r>me.round){me.round=r;me.hp=MAXHP;prevHp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];$("over").classList.add("hidden");sendState()}
@@ -369,7 +385,9 @@ function onMsg(d){
   }else if(d.t==="hit"){
     send({t:"ack",id:d.id});
     if(seenHits.has(d.id))return;seenHits.add(d.id);
-    if((+d.round||0)!==me.round||me.hp<=0)return;
+    const hr=+d.round||0;
+    if(hr<me.round||me.hp<=0)return; // zásah z minulé hry
+    if(hr>me.round){me.round=hr;me.hp=MAXHP;overShown=false;$("over").classList.add("hidden")}
     const dmg=Math.max(0,Math.min(9,+d.dmg||0));
     me.hp=Math.max(0,Math.round((me.hp-dmg)*10)/10);
     hurtFx(dmg,String(d.part||"").slice(0,20));prevHp=me.hp;
@@ -379,7 +397,7 @@ function onMsg(d){
 function tick(){
   sendState();
   pendingHits.forEach(h=>send(h)); // opakovat nepotvrzené zásahy
-  if(Date.now()-lastSeen>5000&&(!conn||!conn.open)){if(!isHost)startPeer()}
+  if(!conn||!conn.open||Date.now()-lastSeen>4000){if(++tcount%3===0)tryConnect()}
   render();
 }
 function enemies(){return enemy?[{presence:{g:{name:enemy.name}}}]:[]}
@@ -396,9 +414,42 @@ function render(){
   if(!overShown&&(me.hp<=0||(enemy&&enemy.hp<=0))){overShown=true;if(me.hp>0){me.wins++;sendState()}showOver(me.hp<=0?"PADL JSI":"VÍTĚZSTVÍ!",me.hp<=0?`${enemy?enemy.name:"Soupeř"} tě sejmul.`:`Sejmul jsi ${enemy.name}!`)}
 }
 function showOver(t,x){$("overTitle").textContent=t;$("overText").textContent=x;$("over").classList.remove("hidden");beep(t==="PADL JSI"?140:660,.4,"sawtooth")}
-function newRound(){me.round=Date.now();me.hp=MAXHP;prevHp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];if(enemy)enemy.hp=MAXHP;ammo=WEAPONS[weapon].mag;$("over").classList.add("hidden");sendState();render()}
+function newRound(){if(zmode){$("over").classList.add("hidden");initZombies();updateHud();return}me.round=Date.now();me.hp=MAXHP;prevHp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];if(enemy)enemy.hp=MAXHP;ammo=WEAPONS[weapon].mag;$("over").classList.add("hidden");sendState();render()}
 $("gearBtn").onclick=()=>{const o=$("settings").classList.toggle("open");$("gearBtn").classList.toggle("on",o)};
 $("againBtn").onclick=newRound;$("newBtn").onclick=newRound;
+
+
+// ---------- ZOMBIE MÓD (gyroskop: zombíci drží místo v prostoru a chodí po podlaze) ----------
+let gyro={yaw:0,pitch:0,ok:false},zombies=[],wave=0,kills=0,zNextWave=0,zLastHurt=0;
+async function askGyro(){try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
+  addEventListener("deviceorientation",e=>{if(e.alpha==null)return;let yaw=e.webkitCompassHeading!=null?e.webkitCompassHeading:(360-e.alpha);gyro.yaw=yaw;gyro.pitch=(e.beta||90)-90;gyro.ok=true})}
+const HFOV=55,EYE=1.45; // zorný úhel kamery a výška telefonu nad podlahou (m)
+function angDiff(a,b){let d=a-b;while(d>180)d-=360;while(d<-180)d+=360;return d}
+function initZombies(){me.round=1;me.hp=MAXHP;wave=0;kills=0;zombies=[];zNextWave=performance.now()+1500;
+  $("enName").textContent="🧟 ZOMBÍCI";$("enHp").textContent="vlna 1";$("enBar").style.width="100%";$("score").innerHTML='<span style="color:var(--acc)">0</span><small>ZABITO</small>';
+  setStatus(gyro.ok?"<b>●</b> Zombie mód · otáčej se kolem":"<b style='color:var(--warn)'>●</b> Zombie mód · bez gyroskopu");}
+function spawnWave(){wave++;const n=2+wave;for(let i=0;i<n;i++){zombies.push({yaw:(gyro.yaw+(Math.random()*300-150)+360)%360,dist:9+Math.random()*6,speed:.35+wave*.06+Math.random()*.2,hp:3+Math.floor(wave/2),max:3+Math.floor(wave/2),wob:Math.random()*6,hit:0,delay:i*900})}
+  toast(`🧟 VLNA ${wave}`,"var(--warn)",1500);$("enHp").textContent=`vlna ${wave}`;beep(90,.5,"sawtooth")}
+function zProject(z){const W=ov.width,H=ov.height,vf=2*Math.atan(Math.tan(HFOV*Math.PI/360)*H/W)*180/Math.PI;
+  const dx=gyro.ok?angDiff(z.yaw,gyro.yaw):((z.yaw%60)-30);const x=W/2+dx/HFOV*W;
+  const footAng=-Math.atan(EYE/Math.max(.3,z.dist))*180/Math.PI; // nohy na podlaze
+  const y=H/2-(footAng-(gyro.ok?gyro.pitch:-10))/vf*H;const hpx=(1.75/Math.max(.3,z.dist))/(2*Math.tan(vf*Math.PI/360))*H;
+  return{x,y,h:hpx,w:hpx*.55,vis:Math.abs(dx)<HFOV}}
+function zombieHitAt(pt){let best=null;for(const z of zombies){if(z.delay>0)continue;const p=zProject(z);if(!p.vis)continue;if(Math.abs(pt.x-p.x)<p.w/2&&pt.y<p.y&&pt.y>p.y-p.h){const head=pt.y<p.y-p.h*.8;if(!best||z.dist<best.z.dist)best={z,head}}}return best}
+function zombieUpdate(dt){
+  const now=performance.now();
+  if(me.hp<=0)return;
+  if(!zombies.length&&now>zNextWave)spawnWave();
+  for(const z of zombies){if(z.delay>0){z.delay-=dt*1000;continue}z.dist=Math.max(.6,z.dist-z.speed*dt);z.wob+=dt*4;
+    if(z.dist<=.6&&now-zLastHurt>900){zLastHurt=now;me.hp=Math.max(0,me.hp-1);hurtFx(1,"ZOMBÍK");updateHud();if(me.hp<=0)showOver("SEŽRALI TĚ",`Přežil jsi do ${wave}. vlny a zabil ${kills} zombíků.`)}}
+  if(!zombies.length&&!zNextWave)zNextWave=now+3000;
+}
+function zombieDraw(){const d=devicePixelRatio||1;const list=zombies.filter(z=>z.delay<=0).sort((a,b)=>b.dist-a.dist);
+  for(const z of list){const p=zProject(z);if(!p.vis){const side=angDiff(z.yaw,gyro.yaw)>0?1:-1;ctx.fillStyle="rgba(255,59,78,.85)";ctx.font=`700 ${22*d}px sans-serif`;ctx.textAlign="center";ctx.fillText(side>0?"🧟▶":"◀🧟",side>0?ov.width-30*d:30*d,ov.height*.45);ctx.textAlign="left";continue}
+    ctx.save();ctx.globalAlpha=.25;ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(p.x,p.y,p.w*.45,p.w*.12,0,0,7);ctx.fill();ctx.restore();
+    ctx.font=`${p.h*.95}px serif`;ctx.textAlign="center";ctx.textBaseline="bottom";ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.sin(z.wob)*.06);if(performance.now()-z.hit<120)ctx.filter="brightness(2) saturate(3)";ctx.fillText("🧟",0,p.h*.08);ctx.restore();ctx.textBaseline="alphabetic";
+    const bw=p.w*.8;ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(p.x-bw/2,p.y-p.h-10*d,bw,6*d);ctx.fillStyle="#ff3b4e";ctx.fillRect(p.x-bw/2,p.y-p.h-10*d,bw*z.hp/z.max,6*d);ctx.textAlign="left"}}
+let zLast=performance.now();
 
 // ---------- recording ----------
 $("recBtn").onclick=async()=>{
@@ -439,12 +490,14 @@ function drawFx(){const now=performance.now(),d=devicePixelRatio||1,W=ov.width,H
     else if(f.type==="boom"){ctx.fillStyle=`rgba(255,${120+100*k|0},40,${k*.7})`;ctx.beginPath();ctx.arc(W/2,H/2,(1-k)*W*.5+20*d,0,7);ctx.fill()}}}
 let frame=0;
 function loop(){
-  frame++;feed();if(!poseHasBody()){if(frame%4===1)feedFace();else if(frame%4===3)feedHands()}
+  frame++;
+  if(zmode){const n=performance.now();zombieUpdate(Math.min(.1,(n-zLast)/1000));zLast=n}else feed();if(!zmode&&!poseHasBody()){if(frame%4===1)feedFace();else if(frame%4===3)feedHands()}
   ctx.clearRect(0,0,ov.width,ov.height);
   const fresh=lm&&performance.now()-lmAt<600;
   if(fresh&&showSkel){const m=mapper();ctx.lineWidth=3*(devicePixelRatio||1);ctx.strokeStyle="rgba(54,240,195,.7)";ctx.fillStyle="rgba(54,240,195,.9)";
     for(const[a,b]of BONES){const A=V(a),B=V(b);if(A&&B){const p=m(A),q=m(B);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}}
     const n=V(0);if(n){const p=m(n);ctx.beginPath();ctx.arc(p.x,p.y,10*(devicePixelRatio||1),0,7);ctx.stroke()}}
+  if(zmode)zombieDraw();
   drawFx();
   if(!poseHasBody()&&faces.length&&performance.now()-faceAt<700&&showSkel){const m=mapper(),d=devicePixelRatio||1;ctx.strokeStyle="rgba(255,197,49,.9)";ctx.lineWidth=3*d;for(const b of faces){const p1=m({x:b.xCenter-b.width/2,y:b.yCenter-b.height/2}),p2=m({x:b.xCenter+b.width/2,y:b.yCenter+b.height/2});const w=p2.x-p1.x,h=p2.y-p1.y,l=Math.min(w,h)*.25;ctx.beginPath();[[p1.x,p1.y,1,1],[p2.x,p1.y,-1,1],[p1.x,p2.y,1,-1],[p2.x,p2.y,-1,-1]].forEach(([x,y,sx,sy])=>{ctx.moveTo(x,y+sy*l);ctx.lineTo(x,y);ctx.lineTo(x+sx*l,y)});ctx.stroke()}}
   if(!poseHasBody()&&hands.length&&performance.now()-handAt<700&&showSkel){const m=mapper(),d=devicePixelRatio||1;ctx.strokeStyle="rgba(54,240,195,.9)";ctx.lineWidth=2*d;for(const h of hands){const pts=h.map(m);ctx.beginPath();[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]].forEach(ch=>ch.forEach((i,j)=>j?ctx.lineTo(pts[i].x,pts[i].y):ctx.moveTo(pts[i].x,pts[i].y)));ctx.stroke()}}
@@ -456,7 +509,7 @@ function loop(){
     for(const f of dmgPops){const k=(performance.now()-f.t)/900;if(k<1){ctx.globalAlpha=1-k;ctx.fillStyle="#ff3b4e";ctx.font=`800 ${26*d}px Rajdhani, sans-serif`;ctx.textAlign="center";ctx.fillText("−"+f.v,p.x+f.dx*d,y-24*d-k*40*d);ctx.textAlign="left";ctx.globalAlpha=1}}}}
   recoil=Math.max(0,recoil-(autoT?0:4));
   const cs={pistol:64,shotgun:120,sniper:34,auto:64+recoil,crossbow:52}[weapon]||64;$("cross").style.width=$("cross").style.height=cs+"px";
-  let lockNow=!!hitTest();if(!lockNow&&enemyColor&&frame%3===0){const n=unmap({x:ov.width/2,y:ov.height/2}),c=colorAtN(n.x,n.y,2);lockNow=!!(c&&(strictMatch(c,enemyColor)||(enemyPants&&strictMatch(c,enemyPants))))}if(frame%3===0||lockNow)$("cross").classList.toggle("lock",lockNow);
+  let lockNow=zmode?!!zombieHitAt({x:ov.width/2,y:ov.height/2}):!!hitTest();if(!lockNow&&enemyColor&&frame%3===0){const n=unmap({x:ov.width/2,y:ov.height/2}),c=colorAtN(n.x,n.y,2);lockNow=!!(c&&(strictMatch(c,enemyColor)||(enemyPants&&strictMatch(c,enemyPants))))}if(frame%3===0||lockNow)$("cross").classList.toggle("lock",lockNow);
   if(recorder&&recCtx){const W=recCanvas.width,H=recCanvas.height,vw=vid.videoWidth||1,vh=vid.videoHeight||1,s=Math.max(W/vw,H/vh);
     const zs=s*zoom;recCtx.drawImage(vid,(W-vw*zs)/2,(H-vh*zs)/2,vw*zs,vh*zs);recCtx.drawImage(ov,0,0);drawRecHud()}
   requestAnimationFrame(loop);
