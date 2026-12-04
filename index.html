@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>AR Střílečka</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07090c;--panel:rgba(10,14,18,.72);--ink:#eaf2f7;--muted:#8fa3b1;--acc:#36f0c3;--hit:#ff3b4e;--warn:#ffc531;--line:rgba(255,255,255,.14)}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#07090c}}
+:root[data-theme="light"]{--bg:#07090c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#app{position:fixed;inset:0}
+video,#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#ov{pointer-events:none}
+.cross{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);pointer-events:none}
+.cross::before,.cross::after{content:"";position:absolute;background:var(--acc);box-shadow:0 0 6px var(--acc)}
+.cross::before{left:50%;top:0;bottom:0;width:2px;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,100% 38%,0 38%,0 62%,100% 62%,100% 100%,0 100%)}
+.cross::after{top:50%;left:0;right:0;height:2px;transform:translateY(-50%);clip-path:polygon(0 0,38% 0,38% 100%,0 100%,62% 0,100% 0,100% 100%,62% 100%)}
+.cross .dot{position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:50%;background:var(--acc);transform:translate(-50%,-50%)}
+.cross.lock::before,.cross.lock::after,.cross.lock .dot{background:var(--hit);box-shadow:0 0 8px var(--hit)}
+.cross .ring{position:absolute;inset:-14px;border:2px solid transparent;border-radius:50%}
+.cross.lock .ring{border-color:var(--hit);animation:spin 1.2s linear infinite;border-style:dashed}
+@keyframes spin{to{transform:rotate(360deg)}}
+.top{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;display:flex;gap:8px;justify-content:space-between;pointer-events:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 10px;backdrop-filter:blur(6px);min-width:0}
+.nm{font:700 15px Rajdhani,sans-serif;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px;width:min(38vw,170px)}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .25s}
+.card.enemy .bar i{background:var(--hit)}
+.hpn{font:700 12px Rajdhani;color:var(--muted)}
+.status{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);font:600 11px Inter;color:var(--muted);background:var(--panel);border-radius:99px;padding:3px 9px;border:1px solid var(--line);white-space:nowrap}
+.status b{color:var(--acc)}
+.bottom{position:absolute;left:0;right:0;bottom:0;padding:8px 12px calc(env(safe-area-inset-bottom) + 12px);display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.left,.right{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.right{align-items:flex-end}
+.btn{font:700 14px Rajdhani,sans-serif;letter-spacing:.5px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;backdrop-filter:blur(6px);cursor:pointer}
+.btn.on{border-color:var(--acc);color:var(--acc)}
+.btn.rec{border-color:var(--hit);color:var(--hit)}
+.weapons{display:flex;gap:6px;flex-wrap:wrap;max-width:62vw}
+.fire{width:96px;height:96px;border-radius:50%;border:3px solid var(--hit);background:radial-gradient(circle at 40% 35%,#ff6b78,#c3132a);color:#fff;font:700 18px Rajdhani;box-shadow:0 0 24px rgba(255,59,78,.55);cursor:pointer}
+.fire:active{transform:scale(.94)}
+.fire:disabled{filter:grayscale(1);opacity:.5}
+.ammo{font:700 26px Rajdhani;line-height:1}
+.ammo small{font-size:13px;color:var(--muted)}
+.toast{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font:700 34px Rajdhani;letter-spacing:1px;color:var(--hit);text-shadow:0 0 12px rgba(0,0,0,.8);pointer-events:none;opacity:0;transition:opacity .15s;white-space:nowrap}
+.toast.show{opacity:1}
+.flash{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,rgba(255,30,50,.65));opacity:0;pointer-events:none;transition:opacity .35s}
+.flash.show{opacity:1;transition:none}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 30%,#0f2a2a,#05070a 70%)}
+.screen h1{font:700 44px Rajdhani;margin:0;letter-spacing:2px;color:var(--acc)}
+.screen p{color:var(--muted);max-width:420px;line-height:1.5;margin:0}
+.names{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.names .btn{font-size:20px;padding:12px 22px}
+.big{font-size:20px;padding:14px 26px;border-color:var(--acc);color:#04140f;background:var(--acc)}
+.hidden{display:none!important}
+.swatch{width:18px;height:18px;border-radius:5px;border:1px solid #fff;display:inline-block;vertical-align:middle;margin-left:6px}
+.over h1{color:var(--warn)}
+.peers{font-size:12px;color:var(--muted)}
+input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0c1217;color:var(--ink);width:180px;text-align:center}
+</style>
+</head>
+<body>
+<div id="app">
+  <video id="vid" playsinline muted autoplay></video>
+  <canvas id="ov"></canvas>
+  <div class="flash" id="flash"></div>
+  <div class="cross" id="cross"><span class="ring"></span><span class="dot"></span></div>
+  <div class="toast" id="toast"></div>
+
+  <div class="top hidden" id="hud">
+    <div class="card"><div class="nm" id="meName">Ty</div><div class="bar"><i id="meBar" style="width:100%"></i></div><div class="hpn" id="meHp">10 / 10</div></div>
+    <div class="card enemy" style="text-align:right"><div class="nm" id="enName">Čekám na soupeře…</div><div class="bar" style="margin-left:auto"><i id="enBar" style="width:100%"></i></div><div class="hpn" id="enHp">–</div></div>
+  </div>
+  <div class="status hidden" id="status">…</div>
+
+  <div class="bottom hidden" id="controls">
+    <div class="left">
+      <div class="weapons" id="weapons"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn" id="scanBtn">🎯 Naskenovat soupeře</button>
+        <button class="btn" id="recBtn">⏺ Nahrávat</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn" id="skelBtn">🦴 Kostra</button>
+        <button class="btn" id="newBtn">↻ Nová hra</button>
+      </div>
+    </div>
+    <div class="right">
+      <div class="ammo" id="ammo">12<small> / 12</small></div>
+      <button class="btn" id="reloadBtn">⟳ Přebít</button>
+      <button class="fire" id="fireBtn">PAL</button>
+    </div>
+  </div>
+
+  <div class="screen" id="start">
+    <h1>AR STŘÍLEČKA</h1>
+    <p>Namiř telefon na soupeře, dostaň ho do zaměřovače a pal. Zásah se okamžitě zapíše na oba telefony přes internet. Oba zadejte stejný kód hry.</p>
+    <p style="font-size:13px">Kdo jsi?</p>
+    <div class="names">
+      <button class="btn" data-n="Daniel">Daniel</button>
+      <button class="btn" data-n="Jakub">Jakub</button>
+    </div>
+    <input class="nick" id="nick" placeholder="nebo jiné jméno" maxlength="16">
+    <p style="font-size:13px">Kód hry (oba stejný, např. 4 čísla):</p>
+    <input class="nick" id="code" inputmode="numeric" maxlength="8" placeholder="např. 4721">
+    <button class="btn big" id="goBtn">▶ Spustit kameru</button>
+    <p id="startMsg" style="font-size:13px"></p>
+  </div>
+
+  <div class="screen over hidden" id="over">
+    <h1 id="overTitle">KONEC</h1>
+    <p id="overText"></p>
+    <button class="btn big" id="againBtn">↻ Odveta</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>
+const MAXHP=10;
+const WEAPONS={
+  pistol:{n:"🔫 Pistole",mag:12,mult:1,cd:280,reload:1300,hit:1},
+  shotgun:{n:"💥 Brokovnice",mag:4,mult:2,cd:850,reload:2000,hit:1.7},
+  sniper:{n:"🎯 Sniper",mag:3,mult:3,cd:1400,reload:2400,hit:.55},
+  auto:{n:"⚡ Automat",mag:30,mult:.5,cd:110,reload:2200,hit:.9,auto:true},
+  crossbow:{n:"🏹 Kuše",mag:1,mult:2.5,cd:600,reload:1800,hit:.8}
+};
+const PARTS={head:{n:"HLAVA",d:3},torso:{n:"TRUP",d:2},limb:{n:"KONČETINA",d:1}};
+const $=id=>document.getElementById(id);
+const vid=$("vid"),ov=$("ov"),ctx=ov.getContext("2d");
+let me={name:"",dealt:0,round:0,hp:MAXHP,last:""};
+let weapon="pistol",ammo=WEAPONS.pistol.mag,reloading=false,lastShot=0;
+let lm=null,lmAt=0,showSkel=true,enemyColor=null;
+let room=null,peers=[],downloads=null;
+let recorder=null,recChunks=[],recCanvas=null,recCtx=null;
+let pose=null,poseBusy=false,poseReady=false;
+
+// ---------- start ----------
+document.querySelectorAll(".names .btn").forEach(b=>b.onclick=()=>{document.querySelectorAll(".names .btn").forEach(x=>x.classList.remove("on"));b.classList.add("on");$("nick").value="";me.name=b.dataset.n});
+$("nick").oninput=e=>{document.querySelectorAll(".names .btn").forEach(x=>x.classList.remove("on"));me.name=e.target.value.trim()};
+$("goBtn").onclick=async()=>{
+  if(!me.name){$("startMsg").textContent="Nejdřív vyber jméno.";return}
+  if(!$("code").value.trim()){$("startMsg").textContent="Zadej kód hry (oba stejný).";return}
+  $("startMsg").textContent="Spouštím kameru…";
+  audio();
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
+    vid.srcObject=s;await vid.play();
+  }catch(e){$("startMsg").textContent="Kamera se nespustila ("+(e.name||e.message)+"). Povol kameru pro tuto stránku, nebo ji otevři v prohlížeči telefonu.";return}
+  $("start").classList.add("hidden");["hud","controls","status"].forEach(i=>$(i).classList.remove("hidden"));
+  $("meName").textContent=me.name+" (ty)";
+  initPose();initRoom();renderWeapons();updateHud();loop();
+};
+
+// ---------- pose ----------
+function initPose(){
+  try{
+    pose=new Pose({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/"+f});
+    pose.setOptions({modelComplexity:0,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:.5,minTrackingConfidence:.5});
+    pose.onResults(r=>{lm=r.poseLandmarks||null;lmAt=performance.now();poseBusy=false;poseReady=true});
+    status();
+  }catch(e){setStatus("Rozpoznávání postavy se nenačetlo")}
+}
+async function feed(){
+  if(!pose||poseBusy||vid.readyState<2)return;
+  poseBusy=true;
+  try{await pose.send({image:vid})}catch(e){poseBusy=false}
+}
+
+// ---------- geometry ----------
+// map normalized video coords -> screen px (object-fit: cover)
+function mapper(){
+  const W=ov.width,H=ov.height,vw=vid.videoWidth||1,vh=vid.videoHeight||1;
+  const s=Math.max(W/vw,H/vh),dw=vw*s,dh=vh*s,ox=(W-dw)/2,oy=(H-dh)/2;
+  return (p)=>({x:ox+p.x*dw,y:oy+p.y*dh});
+}
+const V=i=>lm&&lm[i]&&(lm[i].visibility??1)>.45?lm[i]:null;
+function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;let t=l?((p.x-a.x)*dx+(p.y-a.y)*dy)/l:0;t=Math.max(0,Math.min(1,t));const x=a.x+t*dx-p.x,y=a.y+t*dy-p.y;return Math.hypot(x,y)}
+function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c}return c}
+function hitTest(){
+  if(!lm||performance.now()-lmAt>600)return null;
+  const m=mapper(),c={x:ov.width/2,y:ov.height/2},P=i=>V(i)?m(V(i)):null;
+  const ls=P(11),rs=P(12),lh=P(23),rh=P(24),nose=P(0);
+  let sw=ls&&rs?Math.hypot(ls.x-rs.x,ls.y-rs.y):ov.width*.12;sw=Math.max(sw,24);
+  const k=WEAPONS[weapon].hit;
+  if(nose){const er=P(8),el=P(7);let r=sw*.42;if(er&&el)r=Math.max(r,Math.hypot(er.x-el.x,er.y-el.y)*.85);if(Math.hypot(c.x-nose.x,c.y-nose.y)<r*k)return"head"}
+  if(ls&&rs&&lh&&rh){const pad=sw*.12*k,cx=(ls.x+rs.x+lh.x+rh.x)/4,cy=(ls.y+rs.y+lh.y+rh.y)/4;
+    const poly=[ls,rs,rh,lh].map(p=>({x:p.x+(p.x-cx)/Math.max(1,Math.hypot(p.x-cx,p.y-cy))*pad,y:p.y+(p.y-cy)/Math.max(1,Math.hypot(p.x-cx,p.y-cy))*pad}));
+    if(inPoly(c,poly))return"torso"}
+  const segs=[[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28]];
+  for(const[a,b]of segs){const A=P(a),B=P(b);if(A&&B&&segDist(c,A,B)<sw*.2*k)return"limb"}
+  return null;
+}
+function torsoColor(){
+  const ls=V(11),rs=V(12),lh=V(23),rh=V(24);if(!ls||!rs)return null;
+  const x=(ls.x+rs.x+(lh?lh.x:ls.x)+(rh?rh.x:rs.x))/4,y=lh&&rh?(ls.y+rs.y)*.35+(lh.y+rh.y)*.15:(ls.y+rs.y)/2+.06;
+  const t=document.createElement("canvas"),w=t.width=64,h=t.height=36,c=t.getContext("2d",{willReadFrequently:true});
+  c.drawImage(vid,0,0,w,h);const px=Math.round(x*w),py=Math.round(y*h);
+  const d=c.getImageData(Math.max(0,px-3),Math.max(0,py-3),6,6).data;let r=0,g=0,b=0,n=0;
+  for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];n++}
+  return n?[r/n,g/n,b/n]:null;
+}
+function hue(c){const[r,g,b]=c.map(v=>v/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4}return{h:h*60,s:mx?d/mx:0,v:mx}}
+function colorMatch(a,b){const A=hue(a),B=hue(b);if(A.s<.22&&B.s<.22)return Math.abs(A.v-B.v)<.28;let dh=Math.abs(A.h-B.h);dh=Math.min(dh,360-dh);return dh<35&&Math.abs(A.s-B.s)<.45}
+
+// ---------- shooting ----------
+function fire(){
+  if(me.hp<=0||reloading)return;
+  const W=WEAPONS[weapon],now=performance.now();
+  if(now-lastShot<W.cd)return;
+  if(ammo<=0){beep(180,.08,"square");toast("PRÁZDNO – PŘEBIJ","var(--warn)");return}
+  lastShot=now;ammo--;updateHud();shotFx();
+  if(W.grenade){toast("💣 GRANÁT LETÍ…","var(--warn)",1100);beep(600,.1);setTimeout(()=>grenadeBoom(),1200);return}
+  const part=hitTest();
+  addShotFx(!!part,part);
+  if(!part){if(!W.auto)toast("vedle","var(--muted)",400);return}
+  if(enemyColor){const c=torsoColor();if(c&&!colorMatch(c,enemyColor)){toast("CIVILISTA! nepočítá se","var(--warn)");return}}
+  const dmg=Math.round(PARTS[part].d*W.mult*10)/10;
+  me.dealt=Math.round((me.dealt+dmg)*10)/10;me.last=PARTS[part].n;
+  syncPresence();
+  if(!W.auto||frame%1===0)hitFx(PARTS[part].n,dmg);
+  if(ammo===0)setTimeout(reload,300);
+}
+function grenadeBoom(){
+  fx.push({t:performance.now(),type:"boom"});shake();beep(70,.6,"sawtooth");navigator.vibrate&&navigator.vibrate([80,40,160]);
+  if(!lm||performance.now()-lmAt>800){toast("💥 BUM – nikdo v dosahu","var(--muted)");if(ammo===0)setTimeout(reload,300);return}
+  const m=mapper(),c={x:ov.width/2,y:ov.height/2},pts=[0,11,12,23,24].map(V).filter(Boolean).map(m);
+  const ls=V(11),rs=V(12);const sw=ls&&rs?Math.hypot(m(ls).x-m(rs).x,m(ls).y-m(rs).y):ov.width*.12;
+  const d=pts.length?Math.min(...pts.map(p=>Math.hypot(p.x-c.x,p.y-c.y))):1e9;
+  const dmg=d<sw*1.2?4:d<sw*3?2:0;
+  if(enemyColor&&dmg){const col=torsoColor();if(col&&!colorMatch(col,enemyColor)){toast("💥 BUM – civilista","var(--warn)");return}}
+  if(!dmg){toast("💥 BUM – vedle","var(--muted)");}else{me.dealt+=dmg;me.last="GRANÁT";syncPresence();hitFx("💥 GRANÁT",dmg)}
+  if(ammo===0)setTimeout(reload,300);
+}
+function shake(){const a=$("app");a.animate([{transform:"translate(0,0)"},{transform:"translate(-8px,6px)"},{transform:"translate(7px,-5px)"},{transform:"translate(0,0)"}],{duration:300})}
+let autoT=null;
+function reload(){
+  if(reloading||ammo===WEAPONS[weapon].mag)return;
+  reloading=true;$("reloadBtn").textContent="⟳ Přebíjím…";beep(320,.05);
+  setTimeout(()=>{ammo=WEAPONS[weapon].mag;reloading=false;$("reloadBtn").textContent="⟳ Přebít";beep(520,.06);updateHud()},WEAPONS[weapon].reload);
+}
+$("fireBtn").addEventListener("pointerdown",e=>{e.preventDefault();fire();if(WEAPONS[weapon].auto){clearInterval(autoT);autoT=setInterval(fire,WEAPONS.auto.cd)}});
+["pointerup","pointerleave","pointercancel"].forEach(ev=>$("fireBtn").addEventListener(ev,()=>{clearInterval(autoT);autoT=null}));
+$("reloadBtn").onclick=reload;
+function renderWeapons(){
+  $("weapons").innerHTML="";
+  for(const k in WEAPONS){const b=document.createElement("button");b.className="btn"+(k===weapon?" on":"");b.textContent=WEAPONS[k].n;b.onclick=()=>{if(reloading)return;weapon=k;ammo=WEAPONS[k].mag;renderWeapons();updateHud()};$("weapons").appendChild(b)}
+}
+$("skelBtn").onclick=()=>{showSkel=!showSkel;$("skelBtn").classList.toggle("on",showSkel)};$("skelBtn").classList.add("on");
+$("scanBtn").onclick=()=>{
+  if(enemyColor){enemyColor=null;$("scanBtn").innerHTML="🎯 Naskenovat soupeře";toast("Barva soupeře zrušena","var(--muted)");return}
+  const c=torsoColor();
+  if(!c){toast("Dostaň soupeře celého do záběru","var(--warn)");return}
+  enemyColor=c;$("scanBtn").innerHTML=`🎯 Soupeř<span class="swatch" style="background:rgb(${c.map(Math.round).join(",")})"></span>`;toast("SOUPEŘ NASKENOVÁN","var(--acc)");
+};
+
+// ---------- multiplayer (PeerJS, přímé spojení přes internet) ----------
+let peer=null,conn=null,enemy=null,code="";
+function initRoom(){
+  code=($("code").value||"").replace(/\D/g,"")||"0000";
+  me.round=0;
+  if(!window.Peer){setStatus("Offline – propojení se nenačetlo");return}
+  setStatus("Připojuji…");
+  const hostId="arstrel-"+code;
+  const tryHost=()=>{peer=new Peer(hostId);peer.on("open",()=>{setStatus(`<b style="color:var(--warn)">●</b> Hra ${code} založena, čekám na soupeře`)});
+    peer.on("connection",c=>{if(conn&&conn.open){c.close();return}bind(c)});
+    peer.on("error",e=>{if(e.type==="unavailable-id"){peer.destroy();join()}else setStatus("Chyba spojení: "+e.type)})};
+  const join=()=>{peer=new Peer();peer.on("open",()=>{bind(peer.connect(hostId,{reliable:true}))});peer.on("error",e=>setStatus("Chyba spojení: "+e.type))};
+  tryHost();
+  setInterval(()=>{syncPresence();onPeers()},1000);
+}
+function bind(c){conn=c;c.on("open",()=>{syncPresence();onPeers()});c.on("data",d=>{if(d&&d.g){enemy=d.g;onPeers()}});c.on("close",()=>{conn=null;enemy=null;onPeers()})}
+function syncPresence(){if(conn&&conn.open)try{conn.send({g:{name:me.name,dealt:me.dealt,round:me.round,hp:me.hp,last:me.last}})}catch(e){}}
+function enemies(){return enemy&&typeof enemy.name==="string"?[{presence:{g:enemy}}]:[]}
+let prevHp=MAXHP,overShown=false;
+function onPeers(){
+  const en=enemies();
+  // adopt newest round
+  const maxRound=Math.max(me.round,...en.map(p=>+p.presence.g.round||0));
+  if(maxRound>me.round){me.round=maxRound;me.dealt=0;me.last="";overShown=false;$("over").classList.add("hidden");syncPresence()}
+  const cur=en.filter(p=>+p.presence.g.round===me.round);
+  const taken=cur.reduce((s,p)=>s+Math.max(0,+p.presence.g.dealt||0),0);
+  me.hp=Math.max(0,MAXHP-taken);
+  if(me.hp<prevHp){const who=cur.find(p=>p.presence.g.dealt>0);hurtFx(prevHp-me.hp,who?String(who.presence.g.last||""):"")}
+  prevHp=me.hp;
+  syncPresenceThrottled();
+  const e=cur[0];
+  if(e){const g=e.presence.g,ehp=Math.max(0,MAXHP-me.dealt);$("enName").textContent=String(g.name).slice(0,16);$("enHp").textContent=`${Math.ceil(ehp)} / ${MAXHP}`;$("enBar").style.width=ehp/MAXHP*100+"%"}
+  else{$("enName").textContent="Čekám na soupeře…";$("enHp").textContent="otevři stejnou stránku na 2. telefonu";$("enBar").style.width="0%"}
+  setStatus(e?`<b>●</b> Hra ${code} · soupeř: ${escapeHtml(String(e.presence.g.name).slice(0,16))}`:`<b style="color:var(--warn)">●</b> Hra ${code} · čekám na soupeře`);
+  updateHud();
+  const ehp=Math.max(0,MAXHP-me.dealt);
+  if(!overShown&&(me.hp<=0||(e&&ehp<=0))){overShown=true;showOver(me.hp<=0?"PADL JSI":"VÍTĚZSTVÍ!",me.hp<=0?`${e?String(e.presence.g.name).slice(0,16):"Soupeř"} tě sejmul.`:`Sejmul jsi ${String(e.presence.g.name).slice(0,16)}!`)}
+}
+let lastSync=0;function syncPresenceThrottled(){const n=Date.now();if(n-lastSync>800){lastSync=n;syncPresence()}}
+function showOver(t,x){$("overTitle").textContent=t;$("overText").textContent=x;$("over").classList.remove("hidden");beep(t==="PADL JSI"?140:660,.4,"sawtooth")}
+function newRound(){me.round=Date.now();me.dealt=0;me.last="";me.hp=MAXHP;prevHp=MAXHP;overShown=false;ammo=WEAPONS[weapon].mag;$("over").classList.add("hidden");syncPresence();updateHud()}
+$("againBtn").onclick=newRound;$("newBtn").onclick=newRound;
+
+// ---------- recording ----------
+$("recBtn").onclick=async()=>{
+  if(recorder){recorder.stop();return}
+  if(!window.MediaRecorder){toast("Nahrávání tu nejde","var(--warn)");return}
+  recCanvas=document.createElement("canvas");recCanvas.width=ov.width;recCanvas.height=ov.height;recCtx=recCanvas.getContext("2d");
+  const types=["video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm"];const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||"";
+  recChunks=[];recorder=new MediaRecorder(recCanvas.captureStream(30),mime?{mimeType:mime}:{});
+  recorder.ondataavailable=e=>e.data.size&&recChunks.push(e.data);
+  recorder.onstop=async()=>{const blob=new Blob(recChunks,{type:recorder.mimeType||"video/webm"});const ext=blob.type.includes("mp4")?"mp4":"webm";recorder=null;$("recBtn").classList.remove("rec");$("recBtn").textContent="⏺ Nahrávat";
+    try{const f=new File([blob],`strilecka.${ext}`,{type:blob.type});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){}
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`strilecka.${ext}`;a.click()};
+  recorder.start(500);$("recBtn").classList.add("rec");$("recBtn").textContent="⏹ Stop";
+};
+
+// ---------- render loop ----------
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[0,11],[0,12]];
+function resize(){const d=Math.min(2,devicePixelRatio||1);ov.width=innerWidth*d;ov.height=innerHeight*d}
+addEventListener("resize",resize);resize();
+let fx=[];
+function addShotFx(hit,part){const d=devicePixelRatio||1,W=ov.width,H=ov.height,j=WEAPONS[weapon].auto?(Math.random()-.5)*14*d:0;
+  fx.push({t:performance.now(),type:"tracer",x:W/2+j,y:H/2+j,hit});
+  const n=hit?14:6;for(let i=0;i<n;i++){const a=Math.random()*6.283,v=(hit?3:1.6)*d*(1+Math.random()*2);fx.push({t:performance.now(),type:"spark",x:W/2+j,y:H/2+j,vx:Math.cos(a)*v,vy:Math.sin(a)*v,hit})}
+  if(hit)fx.push({t:performance.now(),type:"part",part});}
+function drawFx(){const now=performance.now(),d=devicePixelRatio||1,W=ov.width,H=ov.height;
+  fx=fx.filter(f=>now-f.t<(f.type==="part"?450:f.type==="boom"?700:380));
+  for(const f of fx){const k=1-(now-f.t)/(f.type==="part"?450:f.type==="boom"?700:380);
+    if(f.type==="tracer"){const g=ctx.createLinearGradient(W/2,H,f.x,f.y);g.addColorStop(0,"rgba(255,220,120,0)");g.addColorStop(1,`rgba(255,240,180,${k})`);ctx.strokeStyle=g;ctx.lineWidth=4*d*k+1;ctx.beginPath();ctx.moveTo(W/2+40*d,H);ctx.lineTo(f.x,f.y);ctx.stroke();
+      ctx.fillStyle=`rgba(255,200,80,${k*.9})`;ctx.beginPath();ctx.arc(W/2+40*d,H-6*d,22*d*k,0,7);ctx.fill();
+      ctx.strokeStyle=f.hit?`rgba(255,59,78,${k})`:`rgba(200,200,200,${k*.8})`;ctx.lineWidth=3*d;ctx.beginPath();ctx.arc(f.x,f.y,(1-k)*36*d+6*d,0,7);ctx.stroke();
+      if(f.hit){ctx.lineWidth=4*d;const s=16*d;ctx.beginPath();ctx.moveTo(f.x-s,f.y-s);ctx.lineTo(f.x-s/3,f.y-s/3);ctx.moveTo(f.x+s,f.y-s);ctx.lineTo(f.x+s/3,f.y-s/3);ctx.moveTo(f.x-s,f.y+s);ctx.lineTo(f.x-s/3,f.y+s/3);ctx.moveTo(f.x+s,f.y+s);ctx.lineTo(f.x+s/3,f.y+s/3);ctx.stroke()}}
+    else if(f.type==="spark"){const t=(now-f.t)/16;ctx.fillStyle=f.hit?`rgba(255,80,60,${k})`:`rgba(220,220,220,${k*.7})`;ctx.beginPath();ctx.arc(f.x+f.vx*t,f.y+f.vy*t+.04*t*t*d,3*d*k+1,0,7);ctx.fill()}
+    else if(f.type==="part"&&lm){const m=mapper();ctx.strokeStyle=`rgba(255,40,60,${k})`;ctx.fillStyle=`rgba(255,40,60,${k*.35})`;ctx.lineWidth=10*d;
+      if(f.part==="head"){const n=V(0);if(n){const p=m(n);ctx.beginPath();ctx.arc(p.x,p.y,34*d,0,7);ctx.fill();ctx.stroke()}}
+      else if(f.part==="torso"){const q=[11,12,24,23].map(V);if(q.every(Boolean)){ctx.beginPath();q.map(m).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fill();ctx.stroke()}}
+      else{for(const[a,b]of [[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28]]){const A=V(a),B=V(b);if(A&&B){const p=m(A),q=m(B);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}}}}
+    else if(f.type==="boom"){ctx.fillStyle=`rgba(255,${120+100*k|0},40,${k*.7})`;ctx.beginPath();ctx.arc(W/2,H/2,(1-k)*W*.5+20*d,0,7);ctx.fill()}}}
+let frame=0;
+function loop(){
+  frame++;if(frame%2===0)feed();
+  ctx.clearRect(0,0,ov.width,ov.height);
+  const fresh=lm&&performance.now()-lmAt<600;
+  if(fresh&&showSkel){const m=mapper();ctx.lineWidth=3*(devicePixelRatio||1);ctx.strokeStyle="rgba(54,240,195,.7)";ctx.fillStyle="rgba(54,240,195,.9)";
+    for(const[a,b]of BONES){const A=V(a),B=V(b);if(A&&B){const p=m(A),q=m(B);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}}
+    const n=V(0);if(n){const p=m(n);ctx.beginPath();ctx.arc(p.x,p.y,10*(devicePixelRatio||1),0,7);ctx.stroke()}}
+  drawFx();
+  $("cross").classList.toggle("lock",!!hitTest());
+  if(recorder&&recCtx){const W=recCanvas.width,H=recCanvas.height,vw=vid.videoWidth||1,vh=vid.videoHeight||1,s=Math.max(W/vw,H/vh);
+    recCtx.drawImage(vid,(W-vw*s)/2,(H-vh*s)/2,vw*s,vh*s);recCtx.drawImage(ov,0,0);drawRecHud()}
+  requestAnimationFrame(loop);
+}
+let toastText="",toastUntil=0,toastCol="#fff";
+function drawRecHud(){const c=recCtx,W=recCanvas.width,H=recCanvas.height,d=devicePixelRatio||1;
+  c.strokeStyle=$("cross").classList.contains("lock")?"#ff3b4e":"#36f0c3";c.lineWidth=2*d;const s=26*d;c.beginPath();c.moveTo(W/2-s,H/2);c.lineTo(W/2-8*d,H/2);c.moveTo(W/2+8*d,H/2);c.lineTo(W/2+s,H/2);c.moveTo(W/2,H/2-s);c.lineTo(W/2,H/2-8*d);c.moveTo(W/2,H/2+8*d);c.lineTo(W/2,H/2+s);c.stroke();
+  c.font=`700 ${18*d}px Rajdhani, sans-serif`;c.fillStyle="#fff";c.fillText(`${me.name} ♥ ${me.hp}/${MAXHP}   🔫 ${ammo}`,14*d,H-18*d);
+  if(performance.now()<toastUntil){c.font=`700 ${34*d}px Rajdhani, sans-serif`;c.fillStyle=toastCol;c.textAlign="center";c.fillText(toastText,W/2,H*.38);c.textAlign="left"}
+  if(Math.floor(performance.now()/500)%2){c.fillStyle="#ff3b4e";c.beginPath();c.arc(W-22*d,26*d,8*d,0,7);c.fill()}}
+
+// ---------- HUD / FX ----------
+function updateHud(){
+  $("meHp").textContent=`${Math.ceil(me.hp)} / ${MAXHP}`;$("meBar").style.width=me.hp/MAXHP*100+"%";
+  $("ammo").innerHTML=`${ammo}<small> / ${WEAPONS[weapon].mag}</small>`;
+  $("fireBtn").disabled=me.hp<=0;
+}
+let tt=0;
+function toast(t,col="var(--hit)",ms=900){const el=$("toast");el.textContent=t;el.style.color=col;el.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("show"),ms);
+  toastText=t;toastUntil=performance.now()+ms;toastCol=col.startsWith("var")?getComputedStyle(document.documentElement).getPropertyValue(col.slice(4,-1)).trim()||"#fff":col}
+function hitFx(part,dmg){toast(`${part}! −${dmg}`);beep(880,.06,"square");setTimeout(()=>beep(1320,.08,"square"),60);navigator.vibrate&&navigator.vibrate([30,30,60])}
+function hurtFx(n,part){const f=$("flash");f.classList.add("show");setTimeout(()=>f.classList.remove("show"),60);toast(`ZÁSAH ${part?"– "+part:""} −${n}`);beep(110,.25,"sawtooth");navigator.vibrate&&navigator.vibrate([200,60,200])}
+function shotFx(){beep(weapon==="sniper"?260:weapon==="shotgun"?140:420,.07,"sawtooth");navigator.vibrate&&navigator.vibrate(15)}
+function setStatus(h){$("status").innerHTML=h}
+function status(){}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+let ac=null;function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
+function beep(f,d,type="sine"){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=.12;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+</script>
+</body>
+</html>
