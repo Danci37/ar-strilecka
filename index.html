@@ -152,7 +152,9 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
 .helpbox{max-width:420px;text-align:left;line-height:1.55;background:rgba(8,12,16,.85);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .mnav{display:flex;border-top:1px solid var(--line);background:rgba(5,7,10,.92);padding-bottom:env(safe-area-inset-bottom)}
 .mnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 8px;background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer}
-.mnav button span{font:700 12px Oswald;letter-spacing:.5px}.mnav button.on{color:var(--acc)}
+.mnav button{position:relative}.mnav button span{font:700 11px Oswald;letter-spacing:.3px}.nbadge{position:absolute;top:5px;left:calc(50% + 8px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#d9503f;color:#fff;font:700 10px/16px Inter;font-style:normal}
+.coinhelp{display:flex;flex-direction:column;gap:2px}.coinhelp b{font:700 20px Oswald;color:var(--acc)}.coinhelp small{color:var(--muted);font-size:12px}
+.guide h4{margin:12px 0 4px;font:700 14px Oswald;letter-spacing:.5px;color:var(--acc);text-transform:uppercase}.guide table{width:100%;border-collapse:collapse;font-size:12px}.guide td,.guide th{padding:4px 3px;border-bottom:1px solid var(--line);text-align:left}.guide th{color:var(--muted);font-weight:600}.guide p{margin:4px 0}.mnav button.on{color:var(--acc)}
 .th{font:700 28px Oswald;margin:8px 0 2px;letter-spacing:1px}.th3{font:700 18px Oswald;margin:10px 0 0;align-self:flex-start;letter-spacing:.5px;color:var(--acc)}
 .seg{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;width:100%;overflow-x:auto}
 .seg button{flex:1;white-space:nowrap;padding:8px 8px;border-radius:9px;border:0;background:none;color:var(--muted);font:700 13px Oswald;cursor:pointer}
@@ -326,7 +328,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
         <div id="tBox" class="hidden tip">Otáčej se kolem dokola – terče se objevují všude v místnosti. Rekord: <b id="bestT">0</b></div>
         <button class="btn big" id="goBtn">▶ HRÁT</button>
         <p id="startMsg" style="font-size:13px;margin:0"></p>
-        <button class="btn" id="helpBtn" style="font-size:13px;padding:6px 12px">❔ Jak hrát</button>
+        <button class="btn" id="helpBtn" style="font-size:13px;padding:6px 12px">📖 Průvodce hrou</button>
         <a class="btn" href="bench.html" style="font-size:13px;padding:6px 12px;text-decoration:none">🔬 Test telefonu</a>
         <div id="help" class="hidden tip helpbox">
           <b>Souboj:</b> oba zadejte stejný kód. Po odpočtu miř mířidlem na soupeře – když na něm jsi, obrys zčervená. Hlava 3, trup 2, ruka/noha 1 život (× síla zbraně). 🛡 Štít na 3 s chytá všechny kulky (jednou za 20 s).<br>
@@ -335,24 +337,21 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 37</p>
+        <p class="ver">verze 38</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
         <h2 class="th">🛒 Obchod</h2>
+        <div class="card2 coinhelp"><b id="shopCoins">🪙 0</b><small>Mince dostáváš za každou hru (výhra, zabití, headshoty, vlny), za denní a týdenní úkoly, odznaky a levely. 🔥 = dnešní sleva.</small></div>
         <div class="seg" id="shopSeg"><button class="on" data-s="weapon">Skiny zbraní</button><button data-s="dot">Mířidlo</button><button data-s="outline">Obrys soupeře</button><button data-s="items">Doplňky</button></div>
         <div id="shopWpn" class="seg small"></div>
         <div class="preview" id="shopPrev"><img id="prevImg" alt=""></div>
         <div class="grid" id="shopGrid"></div>
       </section>
-      <!-- PROFIL -->
-      <section class="tab hidden" id="tabProf">
-        <h2 class="th">👤 Profil</h2>
-        <div class="card2 profhead"><div class="avbig" id="avBig">🙂</div><div style="flex:1;min-width:0"><input class="nick" id="profName" maxlength="16" style="width:100%"><div class="tip" id="profLvl"></div></div></div>
-        <div class="avs" id="avList"></div>
-        <h3 class="th3">🏆 Online žebříček</h3>
-        <div class="seg small" id="lbSeg"><button class="on" data-k="w">Výhry</button><button data-k="z">Zombie</button><button data-k="t">Střelnice</button><button data-k="h">Headshot</button></div>
-        <div id="lbList" class="dlist"></div>
+      <!-- ÚKOLY -->
+      <section class="tab hidden" id="tabTasks">
+        <h2 class="th">🎯 Úkoly a odměny</h2>
+        <p class="tip">Plň úkoly, sbírej mince a XP. Za mince si v obchodě koupíš skiny a vylepšení.</p>
         <h3 class="th3">⭐ Postup za levely</h3>
         <div class="pass" id="pass"></div>
         <h3 class="th3">🗺 Kampaň</h3>
@@ -363,14 +362,31 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
         <div id="weekly" class="dlist"></div>
         <h3 class="th3">Odznaky</h3>
         <div class="achs" id="achList"></div>
+      </section>
+      <!-- ŽEBŘÍČEK -->
+      <section class="tab hidden" id="tabRank">
+        <h2 class="th">🏆 Žebříček</h2>
+        <p class="tip">Online žebříček všech hráčů AR Střílečky. Zapisuje se sám po každé hře.</p>
+        
+        <div class="seg small" id="lbSeg"><button class="on" data-k="w">Výhry</button><button data-k="z">Zombie</button><button data-k="t">Střelnice</button><button data-k="h">Headshot</button></div>
+        <div id="lbList" class="dlist"></div>
+      </section>
+      <!-- PROFIL -->
+      <section class="tab hidden" id="tabProf">
+        <h2 class="th">👤 Profil</h2>
+        <div class="card2 profhead"><div class="avbig" id="avBig">🙂</div><div style="flex:1;min-width:0"><input class="nick" id="profName" maxlength="16" style="width:100%"><div class="tip" id="profLvl"></div></div></div>
+        <div class="avs" id="avList"></div>
+        
+        
         <h3 class="th3">Statistiky</h3>
         <div class="stats" id="statGrid"></div>
         <h3 class="th3">Nastavení</h3>
         <div class="names"><button class="btn" id="mLefty">🤚 Levák</button><button class="btn" id="mVms">🔫 Zbraň: střední</button><button class="btn" id="mSound">🔊 Zvuk: zap</button><button class="btn" id="mVoice">🎙 Hlasatel: zap</button></div>
+        <div class="names" style="margin-top:8px"><a class="btn" href="bench.html" style="text-decoration:none">🔬 Test telefonu</a><button class="btn" id="mGuide">📖 Průvodce hrou</button></div>
         <p class="tip" style="margin-top:10px">Profil, mince a skiny se ukládají v tomto telefonu.</p>
       </section>
     </div>
-    <nav class="mnav"><button class="on" data-t="tabPlay">🎮<span>Hrát</span></button><button data-t="tabShop">🛒<span>Obchod</span></button><button data-t="tabProf">👤<span>Profil</span></button></nav>
+    <nav class="mnav"><button class="on" data-t="tabPlay">🎮<span>Hrát</span></button><button data-t="tabShop">🛒<span>Obchod</span></button><button data-t="tabTasks">🎯<span>Úkoly</span><i class="nbadge hidden" id="taskBadge"></i></button><button data-t="tabRank">🏆<span>Žebříček</span></button><button data-t="tabProf">👤<span>Profil</span></button></nav>
   </div>
 
   <div class="screen over hidden" id="over">
@@ -390,9 +406,22 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
 <script>
 // ---------- zvuk (syntéza, bez souborů) ----------
 let ac=null,noiseBuf=null,master=null,soundOn=true;
-function audio(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createDynamicsCompressor();master.threshold.value=-10;master.ratio.value=6;master.connect(ac.destination);
-  const n=ac.sampleRate*1.2;noiseBuf=ac.createBuffer(1,n,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}
-  if(ac.state==="suspended")ac.resume()}catch(e){}}
+// iOS: zvuk musí jít i když je telefon v tichém režimu a i po zapnutí kamery (ta audio „přeruší“)
+let silentEl=null;
+function silentWav(){const sr=8000,n=sr/2,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVE");w(12,"fmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:"audio/wav"}))}
+function audio(){try{
+  try{if(navigator.audioSession&&navigator.audioSession.type!=="playback")navigator.audioSession.type="playback"}catch(e){}
+  if(!ac||ac.state==="closed"){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createDynamicsCompressor();master.threshold.value=-10;master.ratio.value=6;master.connect(ac.destination);
+    const n=ac.sampleRate*1.2;noiseBuf=ac.createBuffer(1,n,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}
+  if(ac.state!=="running"){const r=ac.resume();if(r&&r.catch)r.catch(()=>{});try{const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0)}catch(e){}}
+  // tichá smyčka přes <audio> přepne Safari do „přehrávání“ – pak hraje i při přepínači ticha
+  if(!silentEl){silentEl=document.createElement("audio");silentEl.src=silentWav();silentEl.loop=true;silentEl.setAttribute("playsinline","");silentEl.volume=.01}
+  if(silentEl.paused){const p=silentEl.play();if(p&&p.catch)p.catch(()=>{})}
+}catch(e){}}
+["pointerdown","touchend","click","keydown"].forEach(ev=>addEventListener(ev,()=>{if(soundOn)audio()},{passive:true,capture:true}));
+document.addEventListener("visibilitychange",()=>{if(document.hidden){try{silentEl&&silentEl.pause()}catch(e){}}else if(ac&&ac.state!=="running"){const r=ac.resume();if(r&&r.catch)r.catch(()=>{})}});
 function beep(f,d,type="sine",vol=.12){if(!ac||!soundOn)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(master);o.start();o.stop(ac.currentTime+d)}
 function noise(dur,f1,f2,q,vol,type="bandpass",at=0){if(!ac||!soundOn)return;const t=ac.currentTime+at,s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f1,t);fl.frequency.exponentialRampToValueAtTime(Math.max(40,f2),t+dur);
   g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0008,t+dur);s.connect(fl).connect(g).connect(master);s.start(t);s.stop(t+dur+.05)}
@@ -477,7 +506,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&camStream
 document.querySelectorAll("#nameBtns .btn").forEach(b=>b.onclick=()=>{$("nick").value="";selName(b.dataset.n)});
 $("nick").oninput=e=>{document.querySelectorAll("#nameBtns .btn").forEach(x=>x.classList.remove("on"));me.name=e.target.value.trim()};
 $("nick").onchange=e=>{const v=e.target.value.trim().slice(0,16);if(v){prof.name=v;me.name=v;saveProf();renderMenu()}};
-$("helpBtn").onclick=()=>$("help").classList.toggle("hidden");
+
 function selName(n){document.querySelectorAll("#nameBtns .btn").forEach(x=>x.classList.toggle("on",x.dataset.n===n));me.name=n;prof.name=n;saveProf()}
 $("goBtn").onclick=async()=>{
   if(!prof.name&&me.name){prof.name=me.name;saveProf()}
@@ -535,12 +564,38 @@ function initPose(){
     try{if(window.FaceDetection){faceDet=new FaceDetection({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/"+f});faceDet.setOptions({model:"full",minDetectionConfidence:.35});faceDet.onResults(r=>{faces=(r.detections||[]).map(d=>d.boundingBox).filter(Boolean);faceAt=performance.now();faceBusy=false});await faceDet.initialize();faceOk=true}}catch(e){}
     try{if(window.SelfieSegmentation){selfSeg=new SelfieSegmentation({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/"+f});selfSeg.setOptions({modelSelection:1,selfieMode:false});selfSeg.onResults(r=>{selfBusy=false;if(r.segmentationMask)updateSelfMask(r.segmentationMask)});await selfSeg.initialize();selfOk=true}}catch(e){}
     try{if(window.Hands){handDet=new Hands({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+f});handDet.setOptions({maxNumHands:2,modelComplexity:lite?0:1,minDetectionConfidence:.4,minTrackingConfidence:.4});handDet.onResults(r=>{hands=r.multiHandLandmarks||[];handAt=performance.now();handBusy=false});await handDet.initialize();handOk=true}}catch(e){}
+    await initObj(); // až po starších řešeních – sdílí s nimi zavaděč
   })();
 }
 async function feed(){if(!poseOk||poseBusy||vid.readyState<2)return;poseBusy=true;poseSentAt=performance.now();try{await pose.send({image:frameSrc()})}catch(e){poseBusy=false}}
 async function feedHands(){if(!handOk||handBusy||vid.readyState<2)return;handBusy=true;try{await handDet.send({image:frameSrc()})}catch(e){handBusy=false}}
 async function feedSelf(){if(!selfOk||selfBusy||vid.readyState<2)return;selfBusy=true;try{await selfSeg.send({image:frameSrc()})}catch(e){selfBusy=false}}
 async function feedFace(){if(!faceOk||faceBusy||vid.readyState<2)return;faceBusy=true;try{await faceDet.send({image:frameSrc()})}catch(e){faceBusy=false}}
+// ---------- detektor osob: najde člověka i když kouká jen kus hlavy / ramene, a telefon v ruce ----------
+// (EfficientDet-Lite0 natrénovaný na desítkách tisíc fotek lidí v různých pozicích, běží v telefonu)
+const TV="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/";
+let objDet=null,objOk=false,objBusy=false,persons=[],phones=[],objAt=0;const detC=document.createElement("canvas"),detX=detC.getContext("2d",{willReadFrequently:true});
+async function initObj(){if(objDet||objOk===null)return;objOk=null;try{const M=await import(TV+"vision_bundle.mjs");const fs=await M.FilesetResolver.forVisionTasks(TV+"wasm");
+    const mk=(path,d)=>M.ObjectDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:path,delegate:d},runningMode:"VIDEO",scoreThreshold:.3,maxResults:6,categoryAllowlist:["person","cell phone"]});
+    const paths=["models/efficientdet_lite0.tflite","https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite"];
+    // starší MediaPipe řešení nechávají globální „Module“ – nový zavaděč by se s ním pohádal, proto ho na chvíli schovám
+    const savedM=window.Module;try{window.Module=undefined;delete window.Module}catch(e){}
+    try{for(const p of paths){for(const d of ["GPU","CPU"]){try{objDet=await mk(p,d);break}catch(e){}}if(objDet)break}}finally{if(savedM!==undefined)window.Module=savedM}objOk=!!objDet}catch(e){objOk=false;console.warn("detektor osob",e)}}
+let objT=0;
+function feedObj(){if(!objOk||objBusy||vid.readyState<2)return;const vw=vid.videoWidth||16,vh=vid.videoHeight||9,L=384,sc=L/Math.max(vw,vh),w=Math.round(vw*sc),h=Math.round(vh*sc);
+  if(detC.width!==w||detC.height!==h){detC.width=w;detC.height=h}detX.drawImage(vid,0,0,w,h);objBusy=true;
+  try{objT=Math.max(objT+1,Math.round(performance.now()));const r=objDet.detectForVideo(detC,objT);const P=[],F=[];
+    for(const d of r.detections||[]){const c=d.categories&&d.categories[0],b=d.boundingBox;if(!c||!b)continue;const box={x1:b.originX/w,y1:b.originY/h,x2:(b.originX+b.width)/w,y2:(b.originY+b.height)/h,s:c.score};(c.categoryName==="person"?P:F).push(box)}
+    persons=P;phones=F;objAt=performance.now()}catch(e){}objBusy=false}
+// zásah podle rámečku člověka; skip = bod (obrazovka), který už pokrývá kostra → ten rámeček přeskoč
+function personHit(c,skip){if(!persons.length||performance.now()-objAt>700)return null;const m=mapper();
+  for(const b of persons){const p1=m({x:b.x1,y:b.y1}),p2=m({x:b.x2,y:b.y2}),w=p2.x-p1.x,h=p2.y-p1.y;if(skip&&skip.x>p1.x&&skip.x<p2.x&&skip.y>p1.y&&skip.y<p2.y)continue;
+    const peek=h<w*1.3; // nízký/široký rámeček = vykouklá hlava nebo kus těla
+    if(c.y<p1.y-h*.04||c.y>p2.y+h*.04||Math.abs(c.x-(p1.x+p2.x)/2)>w*(peek?.5:.4))continue;
+    return (peek?c.y<p1.y+h*.6:c.y<p1.y+Math.min(h*.17,w*.6))?"head":"torso"}
+  // telefon v ruce u člověka (třeba vykouknutý roh s telefonem) = zásah do ruky
+  for(const f of phones){const p1=m({x:f.x1,y:f.y1}),p2=m({x:f.x2,y:f.y2}),w=p2.x-p1.x,h=p2.y-p1.y;if(c.x<p1.x-w*.35||c.x>p2.x+w*.35||c.y<p1.y-h*.35||c.y>p2.y+h*.35)continue;
+    const near=persons.some(b=>f.x2>b.x1-.05&&f.x1<b.x2+.05&&f.y2>b.y1-.05&&f.y1<b.y2+.05);if(near)return"limb"}return null}
 // rychlost pohybu postavy (pro dorovnání zpoždění rozpoznávání)
 let bodyVel={x:0,y:0},bodyPrev=null;
 function trackBody(){const a=V(11),b=V(12);if(!a||!b){bodyPrev=null;return}const c={x:(a.x+b.x)/2,y:(a.y+b.y)/2,t:lmCap};
@@ -550,6 +605,7 @@ function poseHasBody(){const ok=lm&&performance.now()-lmAt<500&&V(11)&&V(12);if(
 function humanConfirmed(c){
   if(faces.length&&performance.now()-faceAt<1200&&faceHit(c,2.4))return true;
   if(hands.length&&performance.now()-handAt<1200&&handHit(c,2))return true;
+  if(persons.length&&performance.now()-objAt<1200&&personHit(c))return true;
   if(lastBody&&performance.now()-lastBody.t<1800){const w=lastBody.x2-lastBody.x1,h=lastBody.y2-lastBody.y1;if(c.x>lastBody.x1-w*.35&&c.x<lastBody.x2+w*.35&&c.y>lastBody.y1-h*.3&&c.y<lastBody.y2+h*.15)return true}
   return false}
 
@@ -566,7 +622,7 @@ function handHit(c,k){if(!hands.length||performance.now()-handAt>700)return null
 function faceHit(c,k){if(!faces.length||performance.now()-faceAt>700)return null;const m=mapper();for(const b of faces){const p1=m({x:b.xCenter-b.width/2,y:b.yCenter-b.height/2}),p2=m({x:b.xCenter+b.width/2,y:b.yCenter+b.height/2});const fh=Math.abs(p2.y-p1.y),cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2-fh*.2,hw=Math.abs(p2.x-p1.x)/2*1.55*k,hh=fh/2*1.9*k;if(Math.abs(c.x-cx)<hw&&Math.abs(c.y-cy)<hh)return"head"}return null}
 function hitTest(c){
   if(lm&&performance.now()-lmAt<600){const n=unmap(c);if(maskHas(n.x,n.y))return classifyBody(c)}
-  if(!lm||performance.now()-lmAt>600)return faceHit(c,1)||handHit(c,1)||selfHit(c);
+  if(!lm||performance.now()-lmAt>600)return faceHit(c,1)||personHit(c)||handHit(c,1)||selfHit(c);
   const m=mapper(),P=i=>V(i)?m(V(i)):null;
   const ls=P(11),rs=P(12),lh=P(23),rh=P(24),nose=P(0);
   let sw=ls&&rs?Math.hypot(ls.x-rs.x,ls.y-rs.y):ov.width*.12;sw=Math.max(sw,24);
@@ -579,7 +635,9 @@ function hitTest(c){
     if(inPoly(c,poly))return"torso"}
   for(const[e,w]of[[13,15],[14,16]]){const E=P(e),W2=P(w);if(E&&W2){const H={x:W2.x+(W2.x-E.x)*.5,y:W2.y+(W2.y-E.y)*.5};if(segDist(c,W2,H)<sw*.28)return"limb"}}
   for(const[a,b]of[[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28]]){const A=P(a),B=P(b);if(A&&B&&segDist(c,A,B)<sw*.2)return"limb"}
-  return (nose?null:faceHit(c,1))||(poseHasBody()?null:handHit(c,1))||(poseHasBody()?null:selfHit(c));
+  // druhý člověk v záběru (rámeček, ve kterém není ta kostra) nebo kostra jen z kusu těla
+  const sk=ls&&rs?{x:(ls.x+rs.x)/2,y:(ls.y+rs.y)/2}:nose;
+  return (nose?null:faceHit(c,1))||personHit(c,sk)||(poseHasBody()?null:handHit(c,1))||(poseHasBody()?null:selfHit(c));
 }
 // zásah s dorovnáním zpoždění: maska je z doby pořízení snímku, postava se mezitím posunula
 let LAGK=[1];
@@ -3019,6 +3077,8 @@ function grantRewards(r){ // r: {mode, win, score, zkills, wave}
 // ---- menu ----
 let gmode="pvp",shopCat="weapon",shopWpn="rifle",shopSel=null;
 function renderMenu(){ensureDaily();checkLogin();applyLook();
+  try{ensureWeekly();const n=prof.daily.tasks.filter(t=>{const q=DAILY_POOL.find(x=>x.id===t.id);return q&&!t.claimed&&t.prog>=q.g}).length+prof.weekly.tasks.filter(t=>{const q=WEEK_POOL.find(x=>x.id===t.id);return q&&!t.claimed&&t.prog>=q.g}).length;
+    const tb=$("taskBadge");if(tb){tb.textContent=n;tb.classList.toggle("hidden",!n)}if($("shopCoins"))$("shopCoins").textContent="🪙 "+prof.coins}catch(e){}
   const l=lvlOf(prof.xp),a=xpFor(l),b=xpFor(l+1);$("pAv").textContent=prof.av;$("pName").textContent=prof.name||"Nový hráč";$("pLvl").textContent="LVL "+l;$("pXp").style.width=Math.min(100,(prof.xp-a)/(b-a)*100)+"%";$("pCoins").textContent="🪙 "+prof.coins;
   $("nameAsk").classList.toggle("hidden",!!prof.name);
   $("bestZ").textContent=prof.stats.bestZ;$("bestT").textContent=gmode==="time"?(prof.stats.bestTime?prof.stats.bestTime+" s":"–"):gmode==="gun"?(prof.stats.bestGG?prof.stats.bestGG+" s":"–"):gmode==="hs"?prof.stats.bestHS:prof.stats.bestT;
@@ -3026,7 +3086,7 @@ function renderMenu(){ensureDaily();checkLogin();applyLook();
   $("codeBox").classList.toggle("hidden",!isPvp());$("duelSeg").classList.toggle("hidden",gmode!=="pvp");$("sqBox").classList.toggle("hidden",gmode!=="tdm");$("bfBox").classList.toggle("hidden",!(isPvp()||zmodeOf(gmode)));const bfv=prof.bfOn===true?1:(+prof.bfOn||0);document.querySelectorAll("#bfSeg button").forEach(b=>{b.classList.toggle("on",+b.dataset.b===bfv);b.onclick=()=>{prof.bfOn=+b.dataset.b;saveProf();renderMenu()}});$("bfNote").textContent=bfv===2?"Polož na zem vytištěnou značku místnosti – podle ní hra přesně zná podlahu a velikost. Zábrany si postavíš sám a zůstanou na místě i příště. Prostorové sledování: 8th Wall engine © Niantic Spatial, Inc.":"";if(!$("sqTag").value&&prof.sqTag)$("sqTag").value=prof.sqTag;renderMods();$("zBox").classList.toggle("hidden",!zmode);$("tBox").classList.toggle("hidden",gmode!=="train"&&gmode!=="hs"&&gmode!=="gun"&&gmode!=="time");$("tacBox").classList.toggle("hidden",gmode!=="tac");$("bestTac").textContent=prof.stats.bestTac||0;
   renderShop();renderProfile();renderProgress()}
 document.querySelectorAll(".mode").forEach(m=>m.onclick=()=>{gmode=m.dataset.m;zmode=gmode==="zombie"||gmode==="base";if(zmode&&!ZIMG.frames.length)loadZImgs();renderMenu()});
-document.querySelectorAll(".mnav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mnav button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("hidden",t.id!==b.dataset.t));$("start").querySelector(".mbody").scrollTop=0;renderMenu()});
+document.querySelectorAll(".mnav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mnav button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("hidden",t.id!==b.dataset.t));$("start").querySelector(".mbody").scrollTop=0;renderMenu();if(b.dataset.t==="tabRank"){try{lbConnect();renderLb()}catch(e){}}});
 $("pchip").onclick=()=>document.querySelector('.mnav button[data-t="tabProf"]').click();
 function owned(cat,id){return prof.owned.includes(cat+":"+id)}
 function renderShop(){if(shopCat==="items"){renderItemShop();return}
@@ -3152,7 +3212,7 @@ function lbConnect(){if(lbc||!window.mqtt)return;try{const c=mqtt.connect(BROKER
 function lbPublish(){if(!lbc||!lbc.connected||!prof.name)return;const s=prof.stats;try{lbc.publish(LBT+lbId,JSON.stringify({n:prof.name,a:prof.av,l:lvlOf(prof.xp),w:s.wins,z:s.bestZ,t:s.bestT,h:s.bestHS,at:Date.now()}),{qos:0,retain:true})}catch(e){}}
 function lbDisconnect(){try{lbc&&lbc.end(true)}catch(e){}lbc=null}
 let lbSort="w";
-function renderLb(){const box=$("lbList");if(!box)return;const rows=Object.values(lb).filter(r=>r.name&&Date.now()-r.at<1000*60*60*24*120).sort((a,b)=>b[lbSort]-a[lbSort]||b.lvl-a.lvl).slice(0,20);
+function renderLb(){const box=$("lbList");if(!box)return;const rows=Object.values(lb).filter(r=>r.name&&Date.now()-r.at<1000*60*60*24*120).sort((a,b)=>b[lbSort]-a[lbSort]||b.lvl-a.lvl).slice(0,20);if(!rows.length){box.innerHTML="<p class='tip'>Načítám žebříček… (potřebuje internet). Zahraj si hru a objevíš se tu.</p>";return}
   box.innerHTML="";if(!rows.length){const p=document.createElement("div");p.className="tip";p.textContent=lbc?"Načítám žebříček…":"Žebříček je offline.";box.append(p);return}
   rows.forEach((r,i)=>{const d=document.createElement("div");d.className="lbr"+(r.me?" me":"");const a=document.createElement("span");a.className="lbp";a.textContent=(i+1)+".";const n=document.createElement("span");n.className="lbn";n.textContent=r.av+" "+r.name;const l=document.createElement("span");l.className="lbl";l.textContent="LVL "+r.lvl;const v=document.createElement("b");v.textContent=r[lbSort];d.append(a,n,l,v);box.append(d)})}
 document.querySelectorAll("#lbSeg button").forEach(b=>b.onclick=()=>{lbSort=b.dataset.k;document.querySelectorAll("#lbSeg button").forEach(x=>x.classList.toggle("on",x===b));renderLb()});
@@ -3321,6 +3381,22 @@ function renderUpg(){const g=$("shopGrid");const h=document.createElement("div")
 
 function zmodeOf(g){return g==="zombie"||g==="base"}
 
+// ---------- průvodce hrou ----------
+function buildGuide(){const W=Object.values(WEAPONS).map(w=>`<tr><td>${w.n}</td><td>${w.mag}</td><td>${w.pellets?w.pellets+"× ":""}${w.mult}×</td><td>${(1000/w.cd).toFixed(1)}/s</td><td>${(w.reload/1000).toFixed(1)} s</td></tr>`).join("");
+  const M=[...document.querySelectorAll(".mode")].map(b=>`<tr><td>${b.querySelector(".mi").textContent} <b>${b.querySelector("b").textContent}</b></td><td>${b.querySelector("small").textContent}</td></tr>`).join("");
+  $("help").innerHTML=`<div class="guide">
+  <h4>🎯 Jak se trefuješ</h4><p>Miř křížem na soupeře a mačkej <b>PAL</b>. Hra v kameře pozná postavu – <b>hlava 3</b>, <b>trup 2</b>, <b>ruka/noha 1</b> život (× síla zbraně). Pozná i to, když z rohu vykoukne <b>jen kus hlavy nebo ruka s telefonem</b>. Tlačítkem 👤 Obrys těla v nastavení uvidíš, co hra „vidí“: zelená kostra, modrý rámeček = člověk, žlutý = telefon.</p>
+  <h4>🎮 Režimy</h4><table>${M}</table>
+  <p><b>Deathmatch / Týmová bitva:</b> všichni zadají stejný kód hry. V týmové bitvě si vyber tým, nebo „každý sám“. Každý má na hrudi visačku s číslem (vytiskneš ve hře) – podle ní hra pozná, koho jsi trefil.</p>
+  <h4>🔫 Zbraně</h4><table><tr><th>Zbraň</th><th>Zásobník</th><th>Síla</th><th>Kadence</th><th>Přebití</th></tr>${W}</table>
+  <p>Přebíjíš tlačítkem ⟳ nebo samo, když dojdou náboje. Sniperka má zoom 2–8×. 🛡 Štít na 3 s chytá všechny kulky (jednou za 20 s).</p>
+  <h4>🪙 Mince, XP a úkoly</h4><p>Za každou hru dostaneš mince a XP. Navíc denní odměna za přihlášení, denní a týdenní úkoly, odznaky a odměny za levely. Za mince v obchodě kupuješ skiny zbraní, mířidla, obrysy soupeře a doplňky.</p>
+  <h4>⚖️ Fér hra</h4><p>Všichni mají stejné zbraně a stejné zásahy – skiny jsou jen vzhled. Hraj tam, kde je dost světla, a drž soupeře celého v záběru, čtení postavy je pak nejpřesnější. Kolik tvůj telefon zvládá, změříš v 🔬 Testu telefonu.</p>
+  <h4>🦺 Bezpečnost</h4><p>Hraj jen v bezpečném prostoru bez schodů a ostrých hran, dívej se kolem sebe, ne jen do displeje. Nemiř na lidi, kteří nehrají. Ve škole jen se svolením učitele.</p>
+  <h4>💡 Tipy</h4><p>Přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku. Když nejde zvuk, klepni kamkoli na obrazovku a zkontroluj hlasitost.</p></div>`}
+$("helpBtn").onclick=()=>{const h=$("help");if(h.classList.contains("hidden"))buildGuide();h.classList.toggle("hidden")};
+$("mGuide").onclick=()=>{document.querySelector('.mnav button[data-t="tabPlay"]').click();buildGuide();$("help").classList.remove("hidden");setTimeout(()=>$("help").scrollIntoView({behavior:"smooth"}),50)};
+
 // ---------- nahrávání ----------
 let recorder=null,recChunks=[],recCanvas=null,recCtx=null;
 $("recBtn").onclick=async()=>{
@@ -3385,13 +3461,14 @@ function loop(){
     if(zmode){if(!grab)zombieUpdate(dt);minesUpdate()}
     else if(gmode==="tac"){tacUpdate(dt)}
     else if(gmode==="train"||gmode==="hs"||gmode==="gun"||gmode==="time"){trainUpdate(dt)}
-    else{if(!SLAM.on||frame%3===0)feed();if(!SLAM.on&&!poseHasBody()){const f=frame%6;if(!lite&&(f===1||f===4))feedSelf();else if(f===2)feedFace();else if(f===5&&!lite)feedHands()}}
+    else{if(!SLAM.on||frame%3===0)feed();if(objOk&&(SLAM.on?frame%6===3:(frame%3===1||(!poseHasBody()&&frame%3===2))))feedObj();if(!SLAM.on&&!poseHasBody()){const f=frame%6;if(!lite&&(f===1||f===4))feedSelf();else if(f===2)feedFace();else if(f===5&&!lite)feedHands()}}
   }
   ctx.clearRect(0,0,ov.width,ov.height);
   if(playing&&isPvp()){
     const fresh=lm&&now-lmAt<600;
     if(frame%2===0){const W=WEAPONS[weapon];locked=!!aimTest(W.rad);if(locked&&BF.on&&bfBlocks({x:ov.width/2,y:ov.height/2},personDist()))locked=false;if(!locked&&enemyColor&&frame%6===0){const n=unmap({x:ov.width/2,y:ov.height/2}),c=colorAtN(n.x,n.y,2);locked=!!(c&&(strictMatch(c,enemyColor)||(enemyPants&&strictMatch(c,enemyPants))))}$("dot").classList.toggle("lock",locked)}
     if(showSkel&&(fresh||(!poseHasBody()&&smOk&&now-smAt<700&&anyHumanRecent())))drawSilhouette();
+    if(showSkel&&persons.length&&now-objAt<700){const m=mapper(),d=dpr();ctx.save();ctx.strokeStyle="rgba(123,196,227,.85)";ctx.lineWidth=2*d;ctx.setLineDash([6*d,5*d]);for(const b of persons){const p1=m({x:b.x1,y:b.y1}),p2=m({x:b.x2,y:b.y2});ctx.strokeRect(p1.x,p1.y,p2.x-p1.x,p2.y-p1.y)}ctx.strokeStyle="rgba(255,197,49,.85)";for(const b of phones){const p1=m({x:b.x1,y:b.y1}),p2=m({x:b.x2,y:b.y2});ctx.strokeRect(p1.x,p1.y,p2.x-p1.x,p2.y-p1.y)}ctx.restore()}
     if(!poseHasBody()&&faces.length&&now-faceAt<700&&showSkel){const m=mapper(),d=dpr();ctx.strokeStyle="rgba(255,197,49,.9)";ctx.lineWidth=3*d;for(const b of faces){const p1=m({x:b.xCenter-b.width/2,y:b.yCenter-b.height/2}),p2=m({x:b.xCenter+b.width/2,y:b.yCenter+b.height/2});const w=p2.x-p1.x,h=p2.y-p1.y,l=Math.min(w,h)*.25;ctx.beginPath();[[p1.x,p1.y,1,1],[p2.x,p1.y,-1,1],[p1.x,p2.y,1,-1],[p2.x,p2.y,-1,-1]].forEach(([x,y,sx,sy])=>{ctx.moveTo(x,y+sy*l);ctx.lineTo(x,y);ctx.lineTo(x+sx*l,y)});ctx.stroke()}}
     drawEnemyTag();bfDraw();sqDrawTags();
   }
