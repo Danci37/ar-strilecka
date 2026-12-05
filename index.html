@@ -72,7 +72,7 @@ body.lefty .left{align-items:flex-end}
 .btn.newg{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 74px);font-size:20px;padding:5px 11px;line-height:1}
 .weapons{display:flex;gap:4px;flex-wrap:nowrap}
 .wpn{position:relative;width:52px;height:46px;padding:0;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
-.wpn img{position:absolute;left:50%;top:2px;height:30px;transform:translateX(-50%);opacity:.9}
+.wpv{position:absolute;inset:0 0 12px 0;overflow:hidden;border-radius:9px 9px 0 0}
 .wpn span{position:relative;font:700 10px Rajdhani;letter-spacing:.4px;padding-bottom:3px;text-shadow:0 1px 2px #000}
 .wpn.on{border-color:var(--acc);background:rgba(54,240,195,.16);box-shadow:0 0 10px rgba(54,240,195,.45)}
 .wpn.on span{color:var(--acc)}
@@ -158,7 +158,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
 .seg button.on{background:rgba(54,240,195,.18);color:var(--acc)}
 .seg.small button{font-size:12px;padding:6px 6px}
 .preview{width:100%;height:150px;border-radius:14px;border:1px solid var(--line);background:radial-gradient(circle at 50% 40%,#16303a,#06090c);display:grid;place-items:center;overflow:hidden;position:relative}
-.preview img{max-height:140px;max-width:92%}
+.preview{height:190px}.pvtarget{position:absolute;left:50%;top:50%;width:46px;height:110px;transform:translate(-50%,-22%);border-radius:23px 23px 8px 8px;background:radial-gradient(circle at 50% 14%,#c9b8a3 0 13px,transparent 14px),linear-gradient(#3b4a57,#26313a);opacity:.85;box-shadow:0 0 0 2px rgba(255,59,78,.0)}.pvdot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:var(--dotc,#36f0c3)}
 .preview .dotp{width:14px;height:14px;border-radius:50%;box-shadow:0 0 10px currentColor}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;width:100%}
 .sk{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--ink);font-family:Inter}
@@ -355,7 +355,7 @@ const SND={
 
 const MAXHP=10,PROTO=6,ZFRAMES=4;
 // mířidlo každé zbraně v obrázku (0..1) – doplněno z analýzy obrázků
-const VMS={"pistol": {"src": "img/vm_pistol.webp", "w": 870, "h": 609, "ax": 0.5069, "ay": 0.0854}, "smg": {"src": "img/vm_smg.webp", "w": 1079, "h": 642, "ax": 0.5746, "ay": 0.1184}, "rifle": {"src": "img/vm_rifle.webp", "w": 1133, "h": 722, "ax": 0.4996, "ay": 0.2078}, "shotgun": {"src": "img/vm_shotgun.webp", "w": 1057, "h": 592, "ax": 0.5648, "ay": 0.022}, "sniper": {"src": "img/vm_sniper.webp", "w": 1123, "h": 800, "ax": 0.5254, "ay": 0.2838}};
+const VMS={"pistol": {"src": "img/vm_pistol.webp?v=r1", "w": 1508, "h": 902, "ax": 0.492, "ay": 0.0732}, "smg": {"src": "img/vm_smg.webp?v=r1", "w": 1220, "h": 805, "ax": 0.4787, "ay": 0.072}, "rifle": {"src": "img/vm_rifle.webp?v=r1", "w": 1320, "h": 701, "ax": 0.5061, "ay": 0.0827}, "shotgun": {"src": "img/vm_shotgun.webp?v=r1", "w": 1457, "h": 853, "ax": 0.5072, "ay": 0.068}, "sniper": {"src": "img/vm_sniper.webp?v=r1", "w": 1126, "h": 1009, "ax": 0.5, "ay": 0.2032}};
 const WEAPONS={
   pistol:{n:"Pistole",s:"PST",mag:12,mult:1,cd:230,reload:1150,rad:9,kick:.55,info:"Přesná a nejrychleji přebitá"},
   smg:{n:"Samopal",s:"SMG",mag:32,mult:.42,cd:72,reload:1750,rad:12,kick:.24,auto:true,spread:9,info:"Obří kadence – drž spoušť, na blízko"},
@@ -584,7 +584,7 @@ function vmUpdate(dt){
 }
 function setWeapon(k,instant){if(reloading)cancelReload();weapon=k;if(!instant){vmS.sw=1;SND.reloadOut()}vm.src=VMS[k].src;if(vm.complete)layoutVM();vm.onload=layoutVM;setZoom(WEAPONS[k].zoom?4:1);renderWeapons();updateHud();if(!instant)toast(WEAPONS[k].n.toUpperCase()+" · "+WEAPONS[k].info,"var(--acc)",1500)}
 function renderWeapons(){const box=$("weapons");box.innerHTML="";
-  for(const k in WEAPONS){const b=document.createElement("button");b.className="btn wpn"+(k===weapon?" on":"");const im=document.createElement("img");im.src=VMS[k].src;im.alt="";const f0=skinFilter(k);if(f0)im.style.filter=f0;const sp=document.createElement("span");sp.textContent=WEAPONS[k].s;b.append(im,sp);b.onclick=()=>{if(k!==weapon)setWeapon(k)};box.appendChild(b)}}
+  for(const k in WEAPONS){const b=document.createElement("button");b.className="btn wpn"+(k===weapon?" on":"");const pv=document.createElement("div");pv.className="wpv";const sp=document.createElement("span");sp.textContent=WEAPONS[k].s;b.append(pv,sp);requestAnimationFrame(()=>vmPreview(k,pv,skinFilter(k),{scale:3}));b.onclick=()=>{if(k!==weapon)setWeapon(k)};box.appendChild(b)}}
 addEventListener("resize",()=>{resize();layoutVM()});
 const VMSZ=[[.92,"velká"],[.8,"střední"],[.68,"malá"]];
 function vmsLabel(){const e=VMSZ.find(v=>Math.abs(v[0]-vmScale)<.01)||VMSZ[1];$("vmsBtn").textContent="🔫 Zbraň: "+e[1]}vmsLabel();
@@ -912,6 +912,12 @@ function dotColor(){return(SKINS.dot.find(x=>x.id===prof.equip.dot)||SKINS.dot[0
 function outlineColor(){return(SKINS.outline.find(x=>x.id===prof.equip.outline)||SKINS.outline[0]).c}
 function applyLook(){document.documentElement.style.setProperty("--dotc",dotColor());soundOn=prof.sound!==false}
 
+// náhled zbraně stejně jako ve hře: mířidlo přesně uprostřed rámečku
+function vmPreview(k,box,filter,opts={}){const V=VMS[k];const W=box.clientWidth||opts.w||300,H=box.clientHeight||opts.h||150;if(getComputedStyle(box).position==="static")box.style.position="relative";box.style.overflow="hidden";
+  if(opts.target){const t=document.createElement("div");t.className="pvtarget";box.append(t)}
+  const im=document.createElement("img");im.src=V.src;im.alt="";const ih=(H/2)/(1-V.ay)*(opts.scale||.95),iw=ih*V.w/V.h;
+  im.style.cssText=`position:absolute;width:${iw}px;height:${ih}px;left:${W/2-V.ax*iw}px;top:${H/2-V.ay*ih}px;max-width:none;max-height:none;filter:${filter||"none"}`;box.append(im);
+  if(opts.dot){const d=document.createElement("div");d.className="pvdot";box.append(d)}return im}
 // ---- denní úkoly ----
 function today(){const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
 function ensureDaily(){if(prof.daily&&prof.daily.date===today())return;let seed=today().split("-").reduce((a,b)=>a*31+ +b,7);const pool=[...DAILY_POOL],pick=[];
@@ -955,13 +961,13 @@ function renderShop(){
   const list=SKINS[shopCat],cur=shopCat==="weapon"?prof.equip.weapon[shopWpn]:prof.equip[shopCat];
   const sel=list.find(x=>x.id===shopSel)||list.find(x=>x.id===cur)||list[0];
   const pv=$("shopPrev");pv.innerHTML="";
-  if(shopCat==="weapon"){const im=document.createElement("img");im.src=VMS[shopWpn].src;im.alt="";im.dataset.skin=sel.f;im.style.filter=sel.f==="rainbow"?"":sel.f;pv.append(im)}
+  if(shopCat==="weapon"){vmPreview(shopWpn,pv,sel.f==="rainbow"?"hue-rotate(200deg) saturate(2)":sel.f,{target:true,scale:1.25})}
   else if(shopCat==="dot"){const d=document.createElement("div");d.className="dotp";d.style.background=sel.c;d.style.color=sel.c;pv.append(d)}
   else{const d=document.createElement("div");d.style.cssText=`width:70px;height:120px;border-radius:35px 35px 12px 12px;background:${sel.c};opacity:.55;box-shadow:0 0 18px ${sel.c}`;pv.append(d)}
   const g=$("shopGrid");g.innerHTML="";
   for(const s of list){const own=owned(shopCat,s.id),eq=s.id===cur;const c=document.createElement("button");c.className="sk"+(own?" own":"")+(eq?" eq":"")+(s.id===sel.id?" sel":"");
     const sw=document.createElement("div");sw.className="sw";
-    if(shopCat==="weapon"){const im=document.createElement("img");im.src=VMS[shopWpn].src;im.alt="";im.style.filter=s.f==="rainbow"?"hue-rotate(200deg) saturate(2)":s.f;sw.append(im)}
+    if(shopCat==="weapon"){sw.style.height="56px";sw.style.width="100%";requestAnimationFrame(()=>vmPreview(shopWpn,sw,s.f==="rainbow"?"hue-rotate(200deg) saturate(2)":s.f,{scale:2.4}))}
     else{const d=document.createElement("div");d.style.cssText=`width:26px;height:26px;border-radius:50%;background:${s.c};box-shadow:0 0 10px ${s.c}`;sw.append(d)}
     const nm=document.createElement("b");nm.textContent=s.n;const pr=document.createElement("small");pr.textContent=eq?"✓ NASAZENO":own?"Nasadit":"🪙 "+s.p;
     c.append(sw,nm,pr);c.onclick=()=>shopClick(s,own);g.append(c)}}
@@ -1098,9 +1104,9 @@ function drawFx(){const now=performance.now(),d=dpr(),W=ov.width,H=ov.height;
     if(f.type==="ring"){ctx.strokeStyle=f.hit?`rgba(255,59,78,${k})`:`rgba(230,230,230,${k*.7})`;ctx.lineWidth=2.5*d;ctx.beginPath();ctx.arc(f.x,f.y,(1-k)*30*d+4*d,0,7);ctx.stroke()}
     else if(f.type==="spark"){const t=(now-f.t)/16;ctx.fillStyle=f.hit?`rgba(255,70,60,${k})`:`rgba(255,230,170,${k*.8})`;ctx.beginPath();ctx.arc(f.x+f.vx*t,f.y+f.vy*t+.05*t*t*d,2.6*d*k+.8,0,7);ctx.fill()}
     else if(f.type==="muzzle"&&zoom===1){const cx=W/2,cy=H/2+H*.015,R=Math.min(W,H)*.16*f.s*(.6+k*.6);
-      const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R);g.addColorStop(0,`rgba(255,255,240,${k})`);g.addColorStop(.25,`rgba(160,255,240,${k*.85})`);g.addColorStop(.6,`rgba(54,240,195,${k*.35})`);g.addColorStop(1,"rgba(54,240,195,0)");
+      const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R);g.addColorStop(0,`rgba(255,255,235,${k})`);g.addColorStop(.25,`rgba(255,220,120,${k*.9})`);g.addColorStop(.6,`rgba(255,140,40,${k*.4})`);g.addColorStop(1,"rgba(255,120,30,0)");
       ctx.save();ctx.translate(cx,cy);ctx.rotate(f.rot);ctx.fillStyle=g;ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5,rr=i%2?R*.38:R;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}ctx.closePath();ctx.fill();ctx.restore();
-      ctx.fillStyle=`rgba(120,255,230,${k*.07})`;ctx.fillRect(0,0,W,H)}
+      ctx.fillStyle=`rgba(255,190,90,${k*.08})`;ctx.fillRect(0,0,W,H)}
     else if(f.type==="part"&&lm){const m=mapper();ctx.strokeStyle=`rgba(255,40,60,${k})`;ctx.fillStyle=`rgba(255,40,60,${k*.3})`;ctx.lineWidth=8*d;
       if(f.part==="head"){const n=V(0);if(n){const p=m(n);ctx.beginPath();ctx.arc(p.x,p.y,32*d*zoom,0,7);ctx.fill();ctx.stroke()}}
       else if(f.part==="torso"){const q=[11,12,24,23].map(V);if(q.every(Boolean)){ctx.beginPath();q.map(m).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fill();ctx.stroke()}}}}}
