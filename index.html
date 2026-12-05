@@ -456,7 +456,7 @@ function initPose(){
   lite=perfMode==="eco";
   try{
     pose=new Pose({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/"+f});
-    pose.setOptions({modelComplexity:lite?0:1,smoothLandmarks:true,enableSegmentation:true,smoothSegmentation:true,minDetectionConfidence:.5,minTrackingConfidence:.5});
+    pose.setOptions({modelComplexity:lite?0:1,smoothLandmarks:true,enableSegmentation:true,smoothSegmentation:false,minDetectionConfidence:.5,minTrackingConfidence:.5});
     pose.onResults(r=>{const now=performance.now();const ms=now-poseSentAt;inferN++;inferMs=inferMs*.9+ms*.1;
       lm=r.poseLandmarks||null;lmAt=now;lmCap=poseSentAt;poseBusy=false;if(lm)trackBody();if(r.segmentationMask&&lm)updateMask(r.segmentationMask);else maskOk=false;
       if(perfMode==="auto"&&!lite&&inferN>40&&inferMs>115){lite=true;pose.setOptions({modelComplexity:0});toast("⚡ Úsporný režim (slabší telefon)","var(--acc)",1500);$("perfBtn").textContent="⚡ Výkon: auto (úsporný)"}});
@@ -514,15 +514,17 @@ function hitTest(c){
   return (nose?null:faceHit(c,1))||(poseHasBody()?null:handHit(c,1))||(poseHasBody()?null:selfHit(c));
 }
 // zásah s dorovnáním zpoždění: maska je z doby pořízení snímku, postava se mezitím posunula
+let LAGK=[1];
 function hitTestComp(c){
   if(lm&&performance.now()-lmAt<600){const age=Math.min(320,performance.now()-lmCap);const r=coverRect();
     const dx=bodyVel.x*age*r.dw*zoom,dy=bodyVel.y*age*r.dh*zoom;
     // postava se od pořízení snímku posunula → nejdřív test tam, kde byla na snímku
-    if(Math.hypot(dx,dy)>=3*dpr()){const p=hitTest({x:c.x-dx,y:c.y-dy});if(p)return p}}
+    if(Math.hypot(dx,dy)>=3*dpr()){for(const k of LAGK){const p=hitTest({x:c.x-dx*k,y:c.y-dy*k});if(p)return p}}}
   return hitTest(c)}
 // zaměření s „magnetem“: střed, pak kruh kolem středu (poloměr podle zbraně)
 function aimTest(rad,origin){const c=origin||{x:ov.width/2,y:ov.height/2};let p=hitTestComp(c);if(p)return{part:p,pt:c};
-  if(!rad)return null;const r=rad*dpr();for(const f of[.5,1]){for(let i=0;i<8;i++){const a=i*Math.PI/4+(f===1?Math.PI/8:0),q={x:c.x+Math.cos(a)*r*f,y:c.y+Math.sin(a)*r*f};p=hitTestComp(q);if(p)return{part:p,pt:q}}}return null}
+  if(!rad)return null;const r=rad*dpr(),votes={},pts={};for(const f of[.5,1]){for(let i=0;i<8;i++){const a=i*Math.PI/4+(f===1?Math.PI/8:0),q={x:c.x+Math.cos(a)*r*f,y:c.y+Math.sin(a)*r*f};p=hitTestComp(q);if(p){votes[p]=(votes[p]||0)+1;if(!pts[p])pts[p]=q}}}
+  const ks=Object.keys(votes);if(!ks.length)return null;const best=votes.head>=2?"head":ks.sort((x,y)=>votes[y]-votes[x])[0];return{part:best,pt:pts[best]}}
 // ---- obrys těla (segmentační maska) ----
 const maskC=document.createElement("canvas");maskC.width=128;maskC.height=72;const maskX=maskC.getContext("2d",{willReadFrequently:true});
 const tintC=document.createElement("canvas");tintC.width=256;tintC.height=144;const tintX=tintC.getContext("2d");
