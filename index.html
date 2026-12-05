@@ -278,7 +278,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 17</p>
+        <p class="ver">verze 18</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
@@ -709,7 +709,7 @@ function render(){if(gmode!=="pvp"||!playing)return;
   const live=mqOk&&enemy&&Date.now()-lastSeen<4000;
   if(enemy){$("enName").textContent=enemy.name;$("enHp").textContent=`${Math.ceil(enemy.hp)} / ${MAXHP}`;$("enBar").style.width=enemy.hp/MAXHP*100+"%"}
   else{$("enName").textContent="Čekám na soupeře…";$("enHp").textContent="stejný kód na 2. telefonu";$("enBar").style.width="0%"}
-  setStatus(live?`<b>●</b> Hra ${code} · propojeno s ${escapeHtml(enemy.name)}`:enemy?`<b style="color:var(--hit)">●</b> Hra ${code} · spojení ztraceno, obnovuji…`:`<b style="color:var(--warn)">●</b> Hra ${code} · čekám na soupeře`);
+  if(!poseOk){setStatus(`⏳ Načítám AI rozpoznávání postavy…${live?" · propojeno":""}`)}else setStatus(live?`<b>●</b> Hra ${code} · propojeno s ${escapeHtml(enemy.name)}`:enemy?`<b style="color:var(--hit)">●</b> Hra ${code} · spojení ztraceno, obnovuji…`:`<b style="color:var(--warn)">●</b> Hra ${code} · čekám na soupeře`);
   $("score").innerHTML=`<span style="color:var(--acc)">${me.wins}</span> : <span style="color:var(--hit)">${enemy?enemy.wins||0:0}</span><small>SÉRIE DO 3</small>`;
   updateHud();
   if(!overShown&&(me.hp<=0||(enemy&&enemy.hp<=0))){overShown=true;if(me.hp>0){me.wins++;sendState()}
