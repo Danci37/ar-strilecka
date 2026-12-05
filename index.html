@@ -225,6 +225,38 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
 #scanUI.room .slamscale,#scanUI.room #bfKind,#scanUI.room #scanDoors{display:none}
 .cvpick{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;max-height:34vh;overflow:auto;margin:4px 0}.cvb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.35);color:var(--ink);font:600 9.5px Inter;line-height:1.1}.cvb img{width:100%;height:38px;object-fit:contain}.cvb.on{border-color:var(--acc);background:rgba(200,184,120,.22)}
 .slamscale{display:flex;gap:6px;align-items:center;justify-content:center;font:600 12px Inter;color:var(--ink);text-shadow:0 1px 4px #000}.slamscale .btn{padding:6px 10px;font-size:12px}.slamKv{min-width:44px;text-align:center}
+
+/* ---- v39: přehlednější hlavní stránka ---- */
+#tabPlay .logo{font-size:38px;margin:3vh 0 2px}
+.modes{display:block}
+.mgroup{margin:12px 0 2px}.mgh{font:700 12px Oswald;letter-spacing:2px;text-transform:uppercase;color:var(--acc);margin:0 0 6px 2px;opacity:.9}
+.mrow.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mrow.scroll{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;margin-right:-16px;padding-right:16px;scrollbar-width:none}.mrow.scroll::-webkit-scrollbar{display:none}
+.mrow.scroll .mode{flex:0 0 118px;scroll-snap-align:start;min-height:96px}
+.mrow.two .mode{min-height:92px}
+.mode{position:relative;overflow:hidden}.mode .mi{font-size:26px;filter:none}
+.mode.on::after{content:"✓";position:absolute;top:8px;right:10px;font:700 13px Inter;color:var(--acc)}
+.gobar{position:sticky;bottom:-16px;margin:12px -16px -16px;padding:10px 16px 14px;background:linear-gradient(180deg,rgba(5,7,10,0),rgba(5,7,10,.92) 35%);z-index:3;width:calc(100% + 32px)}
+.gobar #goBtn{width:100%;margin:0}
+#tabPlay>.card2,#tabPlay>.tip{margin-top:8px}
+.dealbar{display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,138,0,.55);background:linear-gradient(90deg,rgba(255,138,0,.18),rgba(200,184,120,.08));cursor:pointer}
+.dealbar .dl1{font-size:26px}.dealbar b{font:700 15px Oswald;letter-spacing:.5px;display:block}.dealbar small{color:var(--muted);font-size:12px}.dealbar .dl2{margin-left:auto;font:700 14px Oswald;color:#ffb300;white-space:nowrap}
+.crates,.odds{grid-column:1/-1}
+.crates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.crate{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 10px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.crate .ci{font-size:46px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}.crate b{font:700 16px Oswald;letter-spacing:.5px}.crate small{color:var(--muted);font-size:11px;text-align:center;line-height:1.3}.crate .cp{margin-top:4px;font:700 15px Oswald;color:var(--acc)}
+.crate.elite{border-color:rgba(176,108,255,.6);background:linear-gradient(180deg,rgba(176,108,255,.18),var(--panel))}
+.odds{margin-top:10px;font-size:11px;color:var(--muted);line-height:1.6}
+.r0c{--rc:#9a9a8c}.r1c{--rc:#4aa3ff}.r2c{--rc:#b06cff}.r3c{--rc:#ffb300}
+#crateOv{position:fixed;inset:0;z-index:60;background:rgba(3,4,6,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px}
+#crateOv .reel{position:relative;width:100%;max-width:420px;height:118px;overflow:hidden;border-radius:14px;border:1px solid var(--line);background:#0b0c0a}
+#crateOv .strip{display:flex;gap:8px;position:absolute;left:0;top:9px;will-change:transform}
+#crateOv .cc{flex:0 0 92px;height:100px;border-radius:10px;border:2px solid var(--rc);background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.35));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 10.5px Inter;color:var(--ink);text-align:center;padding:4px;box-shadow:inset 0 -18px 24px -14px var(--rc)}
+#crateOv .cc i{font-size:26px;font-style:normal}
+#crateOv .needle{position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:var(--acc);box-shadow:0 0 12px var(--acc);z-index:2}
+#crateOv .win{display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;transform:scale(.8);transition:all .4s}#crateOv .win.show{opacity:1;transform:none}
+#crateOv .win .wp{width:260px;height:120px;position:relative}#crateOv .win b{font:700 24px Oswald;letter-spacing:1px;color:var(--rc)}#crateOv .win small{color:var(--muted)}
+#crateOv .row{display:flex;gap:10px}
 </style>
 </head>
 <body>
@@ -311,14 +343,19 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
         </div>
         <div class="card2 loginbox" id="loginBox"></div>
         <div class="modes">
-          <button class="mode on" data-m="pvp"><span class="mi">⚔️</span><b>Souboj 1 na 1</b><small>Proti kamarádovi přes internet</small></button>
-          <button class="mode" data-m="tdm"><span class="mi">👥</span><b>Týmová bitva</b><small>Až 30+ hráčů · týmy nebo každý sám</small></button><button class="mode" data-m="zombie"><span class="mi">🧟</span><b>Zombie přežití</b><small>Vlny zombíků z tvých dveří</small></button>
-          <button class="mode" data-m="base"><span class="mi">🏴</span><b>Obrana základny</b><small>Ubraň bednu před zombíky</small></button>
-          <button class="mode" data-m="train"><span class="mi">🎯</span><b>Střelnice</b><small>Trénink – terče v pokoji, 60 s</small></button>
-          <button class="mode" data-m="hs"><span class="mi">💀</span><b>Headshot výzva</b><small>Malé terče, 30 s, jen přesnost</small></button>
-          <button class="mode" data-m="gun"><span class="mi">🔁</span><b>Gun Game</b><small>3 zásahy = další zbraň, na čas</small></button>
-          <button class="mode" data-m="time"><span class="mi">⏱️</span><b>Časovka</b><small>20 pohyblivých terčů na čas</small></button>
-          <button class="mode" data-m="tac"><span class="mi">🪖</span><b>Taktický výcvik</b><small>Figuríny střílí zpět, nestřílej rukojmí</small></button>
+          <div class="mgroup"><div class="mgh">S kamarády · online</div><div class="mrow two">
+            <button class="mode on" data-m="pvp"><span class="mi">⚔️</span><b>Souboj 1 na 1</b><small>Ty proti kamarádovi</small></button>
+            <button class="mode" data-m="tdm"><span class="mi">👥</span><b>Týmová bitva</b><small>Týmy nebo deathmatch · až 30 hráčů</small></button></div></div>
+          <div class="mgroup"><div class="mgh">Zombie</div><div class="mrow two">
+            <button class="mode" data-m="zombie"><span class="mi">🧟</span><b>Přežití</b><small>Vlny zombíků z tvých dveří</small></button>
+            <button class="mode" data-m="base"><span class="mi">🏴</span><b>Obrana základny</b><small>Ubraň bednu</small></button></div></div>
+          <div class="mgroup"><div class="mgh">Sám · střelnice a výzvy</div><div class="mrow scroll">
+            <button class="mode" data-m="balloon"><span class="mi">🎈</span><b>Balónky</b><small>Praskej, bomby ne!</small></button>
+            <button class="mode" data-m="train"><span class="mi">🎯</span><b>Střelnice</b><small>60 s terčů</small></button>
+            <button class="mode" data-m="hs"><span class="mi">💀</span><b>Headshot</b><small>Malé terče, 30 s</small></button>
+            <button class="mode" data-m="gun"><span class="mi">🔁</span><b>Gun Game</b><small>5 zbraní na čas</small></button>
+            <button class="mode" data-m="time"><span class="mi">⏱️</span><b>Časovka</b><small>20 terčů na čas</small></button>
+            <button class="mode" data-m="tac"><span class="mi">🪖</span><b>Taktika</b><small>Figuríny střílí zpět</small></button></div></div>
         </div>
         <div id="codeBox" class="card2"><div class="lbl" style="margin-bottom:6px">Kód hry (všichni stejný)</div><input class="nick" id="code" inputmode="numeric" maxlength="8" placeholder="např. 4721"><div class="seg small" id="duelSeg" style="margin-top:4px"><button class="on" data-d="0">⚔️ Klasika (10 životů)</button><button data-d="1">🤠 Rychlotasení (1 rána)</button></div><div id="sqBox" class="hidden" style="margin-top:6px"><div class="lbl">Tvoje číslo visačky (každý jiné)</div><div class="row" style="gap:6px;align-items:center"><input class="nick" id="sqTag" inputmode="numeric" maxlength="2" style="width:80px;text-align:center" placeholder="1–49"><button class="btn" id="sqPrintMenu">🖨 Vytisknout visačky 1–30</button></div><small style="color:var(--muted)">Visačku s číslem si připni na hruď. Podle ní hra pozná, koho jsi trefil.</small></div></div>
         <div id="bfBox" class="card2 hidden"><div class="lbl">🏗 Bitevní pole z místnosti</div><div class="seg small" id="bfSeg"><button data-b="0">Vypnuto</button><button data-b="1">Rychlé (otočení dokola)</button><button data-b="2">📍 Přesné – značka na zemi</button></div><small style="color:var(--muted)" id="bfNote"></small></div>
@@ -326,10 +363,9 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
         <div id="zBox" class="hidden tip">Nejdřív naskenuješ místnost a označíš dveře. Rekord: <b id="bestZ">0</b></div>
         <div id="tacBox" class="hidden tip">20 figurín. Sejmi je dřív, než vystřelí. Rekord: <b id="bestTac">0</b></div>
         <div id="tBox" class="hidden tip">Otáčej se kolem dokola – terče se objevují všude v místnosti. Rekord: <b id="bestT">0</b></div>
-        <button class="btn big" id="goBtn">▶ HRÁT</button>
+        <div class="gobar"><button class="btn big" id="goBtn">▶ HRÁT</button></div>
         <p id="startMsg" style="font-size:13px;margin:0"></p>
         <button class="btn" id="helpBtn" style="font-size:13px;padding:6px 12px">📖 Průvodce hrou</button>
-        <a class="btn" href="bench.html" style="font-size:13px;padding:6px 12px;text-decoration:none">🔬 Test telefonu</a>
         <div id="help" class="hidden tip helpbox">
           <b>Souboj:</b> oba zadejte stejný kód. Po odpočtu miř mířidlem na soupeře – když na něm jsi, obrys zčervená. Hlava 3, trup 2, ruka/noha 1 život (× síla zbraně). 🛡 Štít na 3 s chytá všechny kulky (jednou za 20 s).<br>
           <b>Zbraně:</b> pistole přesná, samopal a puška drž spoušť, brokovnice zblízka, sniperka se zoomem 2–8×. Každá zbraň má svůj zásobník.<br>
@@ -337,13 +373,14 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 38</p>
+        <p class="ver">verze 39</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
         <h2 class="th">🛒 Obchod</h2>
         <div class="card2 coinhelp"><b id="shopCoins">🪙 0</b><small>Mince dostáváš za každou hru (výhra, zabití, headshoty, vlny), za denní a týdenní úkoly, odznaky a levely. 🔥 = dnešní sleva.</small></div>
-        <div class="seg" id="shopSeg"><button class="on" data-s="weapon">Skiny zbraní</button><button data-s="dot">Mířidlo</button><button data-s="outline">Obrys soupeře</button><button data-s="items">Doplňky</button></div>
+        <div class="seg" id="shopSeg"><button class="on" data-s="weapon">Skiny zbraní</button><button data-s="dot">Mířidlo</button><button data-s="outline">Obrys soupeře</button><button data-s="items">Doplňky</button><button data-s="crates">🎁 Bedny</button></div>
+        <div id="dealBar" class="dealbar hidden"></div>
         <div id="shopWpn" class="seg small"></div>
         <div class="preview" id="shopPrev"><img id="prevImg" alt=""></div>
         <div class="grid" id="shopGrid"></div>
@@ -382,7 +419,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
         <div class="stats" id="statGrid"></div>
         <h3 class="th3">Nastavení</h3>
         <div class="names"><button class="btn" id="mLefty">🤚 Levák</button><button class="btn" id="mVms">🔫 Zbraň: střední</button><button class="btn" id="mSound">🔊 Zvuk: zap</button><button class="btn" id="mVoice">🎙 Hlasatel: zap</button></div>
-        <div class="names" style="margin-top:8px"><a class="btn" href="bench.html" style="text-decoration:none">🔬 Test telefonu</a><button class="btn" id="mGuide">📖 Průvodce hrou</button></div>
+        <div class="names" style="margin-top:8px"><button class="btn" id="mGuide">📖 Průvodce hrou</button></div>
         <p class="tip" style="margin-top:10px">Profil, mince a skiny se ukládají v tomto telefonu.</p>
       </section>
     </div>
@@ -467,6 +504,7 @@ const WEAPONS={
   shotgun:{flash:1.5,n:"Brokovnice",s:"BROK",mag:6,mult:2.4,cd:760,reload:520,shell:true,rad:12,kick:1.25,pellets:9,cone:34,info:"Zblízka ničivá, zdálky slabá"},
   sniper:{flash:1.3,n:"Sniperka",s:"SNP",mag:5,mult:3.5,cd:1250,reload:2500,rad:3,kick:1.4,zoom:true,info:"Zoom 2–8×, headshot = konec"}
 };
+const TRAIN_M=["train","hs","gun","time","balloon"];function isTrain(){return TRAIN_M.includes(gmode)}
 const PARTS={head:{n:"HLAVA",d:3},torso:{n:"TRUP",d:2},limb:{n:"RUKA/NOHA",d:1}};
 const $=id=>document.getElementById(id);
 let vid=$("vid");const ov=$("ov"),ctx=ov.getContext("2d"),vm=$("vm"),vmWrap=$("vmWrap");
@@ -746,7 +784,7 @@ function fire(){
   lastShot=now;if(now>infUntil)ammoBy[weapon]--;stats.shots++;updateHud();shotFx(W);
   const c={x:ov.width/2,y:ov.height/2},d=dpr();
   if(W.auto){const s=spreadNow*d;c.x+=(Math.random()-.5)*2*s;c.y+=(Math.random()-.5)*2*s;spreadNow=Math.min(W.spread*3,spreadNow+W.spread*.35)}
-  if(gmode==="tac")resolveTac(W,c);else if(gmode==="train"||gmode==="hs"||gmode==="gun"||gmode==="time")resolveTrain(W,c);else if(W.pellets){resolvePellets(W,c)}else resolveHit(W,c);
+  if(gmode==="tac")resolveTac(W,c);else if(isTrain())resolveTrain(W,c);else if(W.pellets){resolvePellets(W,c)}else resolveHit(W,c);
   if(ammoBy[weapon]===0)setTimeout(()=>{if(ammoBy[weapon]===0)reload()},250);
 }
 function resolvePellets(W,c){const d=dpr(),hits={};let n=0,any=null;
@@ -876,7 +914,7 @@ const SERIES=3;let duel=false;try{duel=!!JSON.parse(localStorage.getItem('ars_se
 function seriesReset(){if(me.wins>=SERIES||(enemy&&(enemy.wins||0)>=SERIES)){me.wins=0;if(enemy)enemy.wins=0}}
 function showOver(t,x){fireUp();say(t.replace(/[^\p{L}\s!]/gu,"").trim(),1);$("overReward").innerHTML="";$("againBtn").textContent=gmode==="pvp"?"↻ Odveta":"↻ Hrát znovu";$("overTitle").textContent=t;$("overText").textContent=x;const acc=stats.shots?Math.round(stats.hits/stats.shots*100):0;$("overStats").textContent=`Výstřelů ${stats.shots} · zásahů ${stats.hits} (${acc} %) · hlavou ${stats.heads}`;$("over").classList.remove("hidden");(t==="PADL JSI"||t==="SEŽRALI TĚ"?SND.hurt:SND.head)()}
 function refill(){streak=0;dblUntil=0;infUntil=0;for(const k in WEAPONS)ammoBy[k]=magOf(k);if(reloading)cancelReload();stats={shots:0,hits:0,heads:0,kills:0};updateHud()}
-function newRound(){if(gmode==="tdm"){$("over").classList.add("hidden");sqStart();return}refill();$("overReward").innerHTML="";setTimeout(()=>{applyModStart();renderItems()},60);if(gmode==="tac"){$("over").classList.add("hidden");initTac();return}if(gmode==="train"||gmode==="hs"||gmode==="gun"||gmode==="time"){$("over").classList.add("hidden");me.hp=MAXHP;initTraining(gmode==="hs");updateHud();return}if(zmode){$("over").classList.add("hidden");initZombies();updateHud();return}
+function newRound(){if(gmode==="tdm"){$("over").classList.add("hidden");sqStart();return}refill();$("overReward").innerHTML="";setTimeout(()=>{applyModStart();renderItems()},60);if(gmode==="tac"){$("over").classList.add("hidden");initTac();return}if(isTrain()){$("over").classList.add("hidden");me.hp=MAXHP;initTraining(gmode==="hs");updateHud();return}if(zmode){$("over").classList.add("hidden");initZombies();updateHud();return}
   seriesReset();me.round=Date.now();me.hp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];if(enemy)enemy.hp=MAXHP;$("over").classList.add("hidden");sendState();render();countdown()}
 function countdown(){const el=$("count");
   if(gmode==="pvp"&&duel){// rychlotasení: signál po náhodné (ale pro oba stejné) době odvozené z čísla kola
@@ -3062,6 +3100,7 @@ function grantRewards(r){ // r: {mode, win, score, zkills, wave}
   if(r.mode==="zombie"||r.mode==="base"){coins+=Math.round(r.score/25);xp+=Math.round(r.score/8);st.zkills+=r.zkills||0;st.kills+=r.zkills||0;st.bestZ=Math.max(st.bestZ,r.score);st.bestWave=Math.max(st.bestWave,r.wave||0);dailyEvent("zkill",r.zkills||0);dailyEvent("wave",r.wave||0)}
   if(r.mode==="train"){coins+=Math.round(r.score/40);xp+=Math.round(r.score/12);st.bestT=Math.max(st.bestT,r.score);dailyEvent("train",r.score)}
   if(r.mode==="hs"){coins+=Math.round(r.score/30);xp+=Math.round(r.score/10);st.bestHS=Math.max(st.bestHS,r.score)}
+  if(r.mode==="balloon"){coins+=Math.round(r.score/35);xp+=Math.round(r.score/10)}
   if(r.mode==="gun"||r.mode==="time"){coins+=Math.round(r.score/30);xp+=Math.round(r.score/10)}
   if(r.mode==="tac"){coins+=Math.round(r.score/35);xp+=Math.round(r.score/10);st.bestTac=Math.max(st.bestTac||0,r.score)}
   xp+=stats.hits*2+stats.heads*5;coins=Math.max(5,Math.round(coins*modX()));if(modX()>1){dailyEvent('mod',1);weeklyEvent('mod',1)}
@@ -3077,19 +3116,20 @@ function grantRewards(r){ // r: {mode, win, score, zkills, wave}
 // ---- menu ----
 let gmode="pvp",shopCat="weapon",shopWpn="rifle",shopSel=null;
 function renderMenu(){ensureDaily();checkLogin();applyLook();
+  try{const mb=document.querySelector(`.mode[data-m="${gmode}"]`);$("goBtn").textContent="▶ HRÁT · "+(mb?mb.querySelector("b").textContent:"");if(prof.bfOn){prof.bfOn=0;saveProf()}}catch(e){}
   try{ensureWeekly();const n=prof.daily.tasks.filter(t=>{const q=DAILY_POOL.find(x=>x.id===t.id);return q&&!t.claimed&&t.prog>=q.g}).length+prof.weekly.tasks.filter(t=>{const q=WEEK_POOL.find(x=>x.id===t.id);return q&&!t.claimed&&t.prog>=q.g}).length;
     const tb=$("taskBadge");if(tb){tb.textContent=n;tb.classList.toggle("hidden",!n)}if($("shopCoins"))$("shopCoins").textContent="🪙 "+prof.coins}catch(e){}
   const l=lvlOf(prof.xp),a=xpFor(l),b=xpFor(l+1);$("pAv").textContent=prof.av;$("pName").textContent=prof.name||"Nový hráč";$("pLvl").textContent="LVL "+l;$("pXp").style.width=Math.min(100,(prof.xp-a)/(b-a)*100)+"%";$("pCoins").textContent="🪙 "+prof.coins;
   $("nameAsk").classList.toggle("hidden",!!prof.name);
-  $("bestZ").textContent=prof.stats.bestZ;$("bestT").textContent=gmode==="time"?(prof.stats.bestTime?prof.stats.bestTime+" s":"–"):gmode==="gun"?(prof.stats.bestGG?prof.stats.bestGG+" s":"–"):gmode==="hs"?prof.stats.bestHS:prof.stats.bestT;
+  $("bestZ").textContent=prof.stats.bestZ;$("bestT").textContent=gmode==="balloon"?(prof.stats.bestB||0):gmode==="time"?(prof.stats.bestTime?prof.stats.bestTime+" s":"–"):gmode==="gun"?(prof.stats.bestGG?prof.stats.bestGG+" s":"–"):gmode==="hs"?prof.stats.bestHS:prof.stats.bestT;
   document.querySelectorAll(".mode").forEach(m=>m.classList.toggle("on",m.dataset.m===gmode));
-  $("codeBox").classList.toggle("hidden",!isPvp());$("duelSeg").classList.toggle("hidden",gmode!=="pvp");$("sqBox").classList.toggle("hidden",gmode!=="tdm");$("bfBox").classList.toggle("hidden",!(isPvp()||zmodeOf(gmode)));const bfv=prof.bfOn===true?1:(+prof.bfOn||0);document.querySelectorAll("#bfSeg button").forEach(b=>{b.classList.toggle("on",+b.dataset.b===bfv);b.onclick=()=>{prof.bfOn=+b.dataset.b;saveProf();renderMenu()}});$("bfNote").textContent=bfv===2?"Polož na zem vytištěnou značku místnosti – podle ní hra přesně zná podlahu a velikost. Zábrany si postavíš sám a zůstanou na místě i příště. Prostorové sledování: 8th Wall engine © Niantic Spatial, Inc.":"";if(!$("sqTag").value&&prof.sqTag)$("sqTag").value=prof.sqTag;renderMods();$("zBox").classList.toggle("hidden",!zmode);$("tBox").classList.toggle("hidden",gmode!=="train"&&gmode!=="hs"&&gmode!=="gun"&&gmode!=="time");$("tacBox").classList.toggle("hidden",gmode!=="tac");$("bestTac").textContent=prof.stats.bestTac||0;
+  $("codeBox").classList.toggle("hidden",!isPvp());$("duelSeg").classList.toggle("hidden",gmode!=="pvp");$("sqBox").classList.toggle("hidden",gmode!=="tdm");$("bfBox").classList.add("hidden");const bfv=prof.bfOn===true?1:(+prof.bfOn||0);document.querySelectorAll("#bfSeg button").forEach(b=>{b.classList.toggle("on",+b.dataset.b===bfv);b.onclick=()=>{prof.bfOn=+b.dataset.b;saveProf();renderMenu()}});$("bfNote").textContent=bfv===2?"Polož na zem vytištěnou značku místnosti – podle ní hra přesně zná podlahu a velikost. Zábrany si postavíš sám a zůstanou na místě i příště. Prostorové sledování: 8th Wall engine © Niantic Spatial, Inc.":"";if(!$("sqTag").value&&prof.sqTag)$("sqTag").value=prof.sqTag;renderMods();$("zBox").classList.toggle("hidden",!zmode);$("tBox").classList.toggle("hidden",!isTrain());$("tacBox").classList.toggle("hidden",gmode!=="tac");$("bestTac").textContent=prof.stats.bestTac||0;
   renderShop();renderProfile();renderProgress()}
 document.querySelectorAll(".mode").forEach(m=>m.onclick=()=>{gmode=m.dataset.m;zmode=gmode==="zombie"||gmode==="base";if(zmode&&!ZIMG.frames.length)loadZImgs();renderMenu()});
 document.querySelectorAll(".mnav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mnav button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("hidden",t.id!==b.dataset.t));$("start").querySelector(".mbody").scrollTop=0;renderMenu();if(b.dataset.t==="tabRank"){try{lbConnect();renderLb()}catch(e){}}});
 $("pchip").onclick=()=>document.querySelector('.mnav button[data-t="tabProf"]').click();
 function owned(cat,id){return prof.owned.includes(cat+":"+id)}
-function renderShop(){if(shopCat==="items"){renderItemShop();return}
+function renderShop(){renderDeal();if(shopCat==="crates"){renderCrates();return}$("shopPrev").classList.remove("hidden");if(shopCat==="items"){renderItemShop();return}
   document.querySelectorAll("#shopSeg button").forEach(b=>b.classList.toggle("on",b.dataset.s===shopCat));
   const wb=$("shopWpn");wb.classList.toggle("hidden",shopCat!=="weapon");wb.innerHTML="";
   if(shopCat==="weapon")for(const k in WEAPONS){const b=document.createElement("button");b.textContent=WEAPONS[k].n;b.className=k===shopWpn?"on":"";b.onclick=()=>{shopWpn=k;shopSel=null;renderShop()};wb.append(b)}
@@ -3134,22 +3174,26 @@ $("mSound").onclick=()=>{prof.sound=prof.sound===false;saveProf();applyLook();re
 $("mVoice").onclick=()=>{prof.voice=prof.voice===false;saveProf();applyLook();renderProfile();say("Hlasatel zapnut",1)};
 
 // ================= STŘELNICE + HEADSHOT VÝZVA =================
-let targets=[],tScore=0,tEnd=0,tCombo=0,tHits=0,tSpawned=0,tTimeEl=null;
+let tBombs=0,targets=[],tScore=0,tEnd=0,tCombo=0,tHits=0,tSpawned=0,tTimeEl=null;
 let ggIdx=0,ggHits=0,ggStart=0,tLeft=0,tStart=0;const GG=['pistol','smg','shotgun','rifle','sniper'];
-function initTraining(hs){targets=[];tScore=0;tCombo=0;tHits=0;tSpawned=0;tEnd=performance.now()+3000+(gmode==='gun'||gmode==='time'?180000:hs?30000:60000);tLeft=gmode==='time'?20:0;tStart=performance.now()+3000;countUntil=performance.now()+3000;
+function initTraining(hs){targets=[];tScore=0;tCombo=0;tHits=0;tSpawned=0;tEnd=performance.now()+3000+(gmode==='gun'||gmode==='time'?180000:hs?30000:60000);tBombs=0;tLeft=gmode==='time'?20:0;tStart=performance.now()+3000;countUntil=performance.now()+3000;
   if(gmode==='gun'){ggIdx=0;ggHits=0;ggStart=countUntil;setWeapon(GG[0],true)}
-  $("enName").textContent=gmode==="time"?"⏱️ ČASOVKA":gmode==="gun"?"🔁 GUN GAME":hs?"💀 HEADSHOT VÝZVA":"🎯 STŘELNICE";$("enHp").textContent=gmode==="time"?"20 pohyblivých terčů":gmode==="gun"?"3 zásahy každou zbraní":hs?"30 s · malé terče":"60 s · trefuj středy";$("enBar").style.width="100%";
+  $("enName").textContent=gmode==="balloon"?"🎈 BALÓNKY":gmode==="time"?"⏱️ ČASOVKA":gmode==="gun"?"🔁 GUN GAME":hs?"💀 HEADSHOT VÝZVA":"🎯 STŘELNICE";$("enHp").textContent=gmode==="balloon"?"60 s · praskej · 💣 nestřílej":gmode==="time"?"20 pohyblivých terčů":gmode==="gun"?"3 zásahy každou zbraní":hs?"30 s · malé terče":"60 s · trefuj středy";$("enBar").style.width="100%";
   setStatus(gyro.ok?"<b>●</b> Otáčej se – terče jsou všude kolem":"<b style='color:var(--warn)'>●</b> Bez gyroskopu – terče jen před tebou");
   if(!tTimeEl){tTimeEl=document.createElement("div");tTimeEl.className="tgt-time";$("app").append(tTimeEl)}tTimeEl.classList.remove("hidden");trainHud();countdown()}
 function trainHud(){if(gmode==='time'){$("score").innerHTML=`<span style="color:var(--acc)">${20-tLeft}/20</span><small>TERČŮ</small>`;return}if(gmode==='gun'){$("score").innerHTML=`<span style="color:var(--acc)">${ggIdx+1}/5</span><small>${WEAPONS[GG[Math.min(4,ggIdx)]].n.toUpperCase()} · ${ggHits}/3</small>`;return}$("score").innerHTML=`<span style="color:var(--acc)">${tScore}</span><small>BODY${tCombo>1?" · KOMBO ×"+tCombo:""}</small>`}
-function spawnTarget(hs){tSpawned++;const yaw=gyro.ok?(gyro.yaw+(Math.random()-.5)*280+360)%360:30+(Math.random()-.5)*1.5*halfFov();
+const BCOL=["#ff3b4e","#3fa7ff","#47d16c","#ff8a2a","#b06cff","#ff4fd8","#ffd23f"];
+function spawnBalloon(){tSpawned++;const yaw=gyro.ok?(gyro.yaw+(Math.random()-.5)*240+360)%360:30+(Math.random()-.5)*1.4*halfFov();const k=Math.random();
+  targets.push({balloon:1,yaw,elev:-26+Math.random()*10,dist:2.2+Math.random()*2.6,r:.15+Math.random()*.04,vy:(Math.random()-.5)*10,ve:4+Math.random()*5+Math.min(6,(performance.now()-tStart)/12000),sw:Math.random()*6,born:performance.now(),life:9e9,hit:0,
+    kind:k<.1?"gold":k<.28?"bomb":"n",col:BCOL[Math.floor(Math.random()*BCOL.length)]})}
+function spawnTarget(hs){if(gmode==="balloon")return spawnBalloon();tSpawned++;const yaw=gyro.ok?(gyro.yaw+(Math.random()-.5)*280+360)%360:30+(Math.random()-.5)*1.5*halfFov();
   const tm=gmode==='time';targets.push({yaw,elev:-6+Math.random()*20,dist:2.5+Math.random()*3,r:hs?.085:tm?.17:.2+Math.random()*.08,vy:tm?(Math.random()<.5?-1:1)*(10+Math.random()*16):Math.random()<.45?(Math.random()-.5)*(hs?30:22):0,born:performance.now(),life:tm?9e9:hs?2600:4200,hit:0,gold:!hs&&!tm&&Math.random()<.12})}
 function trainUpdate(dt){const now=performance.now(),hs=gmode==="hs";if(now<countUntil||me.hp<=0)return;
   const left=Math.max(0,tEnd-now);tTimeEl.textContent=(left/1000).toFixed(1)+" s";tTimeEl.style.color=left<5000?"var(--hit)":"#fff";
   if(left<=0){finishTraining();return}
-  for(const t of targets){if(t.hit)continue;t.yaw=(t.yaw+t.vy*dt+360)%360;if(!gyro.ok){const hf=halfFov()*.85;if(t.yaw-30>hf||t.yaw-30<-hf)t.vy=-t.vy;}if(now-t.born>t.life){t.hit=-now;tCombo=0;trainHud()}}
+  for(const t of targets){if(t.hit)continue;if(t.balloon){t.elev+=t.ve*dt;t.yaw=(t.yaw+Math.sin(now/700+t.sw)*3*dt+t.vy*dt+360)%360;if(t.elev>38){t.hit=-now;if(t.kind!=="bomb"){tCombo=0;trainHud()}}continue}t.yaw=(t.yaw+t.vy*dt+360)%360;if(!gyro.ok){const hf=halfFov()*.85;if(t.yaw-30>hf||t.yaw-30<-hf)t.vy=-t.vy;}if(now-t.born>t.life){t.hit=-now;tCombo=0;trainHud()}}
   targets=targets.filter(t=>!(t.hit&&now-Math.abs(t.hit)>450));
-  const want=hs?2:gmode==='time'?Math.min(2,tLeft):3;if(targets.filter(t=>!t.hit).length<want)spawnTarget(hs)}
+  const want=gmode==='balloon'?5+Math.min(3,Math.floor((now-tStart)/20000)):hs?2:gmode==='time'?Math.min(2,tLeft):3;if(targets.filter(t=>!t.hit).length<want)spawnTarget(hs)}
 function tProject(t){const hy=EYE+Math.tan(t.elev*Math.PI/180)*t.dist;const p=project(t.yaw,t.dist,hy);if(!p.vis)return p;p.r=t.r*focal()/Math.hypot(t.dist,hy-EYE);return p}
 function trainHitAt(pt,rad){let best=null;for(const t of targets){if(t.hit)continue;const p=tProject(t);if(!p.vis)continue;const d=Math.hypot(pt.x-p.x,pt.y-p.y);if(d<p.r+rad){const q=d/p.r;if(!best||q<best.q)best={t,q,p}}}return best}
 function resolveTrain(W,c){const hs=gmode==="hs",d=dpr();let hit=null;
@@ -3157,7 +3201,12 @@ function resolveTrain(W,c){const hs=gmode==="hs",d=dpr();let hit=null;
   else hit=trainHitAt(c,(hs?1:3)*d);
   addImpact(c,!!hit,null);
   if(!hit){tCombo=0;trainHud();return}
-  const t=hit.t;t.hit=performance.now();tHits++;stats.hits++;
+  const t=hit.t;t.hit=performance.now();
+  if(t.balloon){t.pop=1;if(t.kind==="bomb"){tBombs++;tCombo=0;tScore=Math.max(0,tScore-150);SND.block&&SND.block();try{navigator.vibrate&&navigator.vibrate([60,40,90])}catch(e){}
+      dmgPops.push({t:performance.now(),v:"−150",dx:0,head:false,x:hit.p.x,y:hit.p.y});toast("💣 BOMBA! −150","var(--hit)",800);trainHud();return}
+    tHits++;stats.hits++;tCombo++;let pts=t.kind==="gold"?200:50;pts=Math.round(pts*(1+Math.min(5,tCombo-1)*.2));tScore+=pts;hitMarker(t.kind==="gold",false);(t.kind==="gold"?SND.head:SND.hit)();
+    dmgPops.push({t:performance.now(),v:"+"+pts,dx:0,head:t.kind==="gold",x:hit.p.x,y:hit.p.y});if(t.kind==="gold")toast("✨ ZLATÝ BALÓNEK +"+pts,"var(--warn)",600);else if(tCombo>=5&&tCombo%5===0)toast("🔥 KOMBO ×"+tCombo,"var(--acc)",600);trainHud();return}
+  tHits++;stats.hits++;
   let pts=hs?100:hit.q<.35?100:hit.q<.7?60:30;if(hit.q<.35){stats.heads++;}if(t.gold)pts*=3;
   if(hs)pts+=Math.max(0,Math.round((t.life-(performance.now()-t.born))/40));
   tCombo++;const mult=1+Math.min(5,tCombo-1)*.2;pts=Math.round(pts*mult);tScore+=pts;
@@ -3170,6 +3219,7 @@ function resolveTrain(W,c){const hs=gmode==="hs",d=dpr();let hit=null;
 function drawTargets(){const now=performance.now(),d=dpr();
   const list=[...targets].sort((a,b)=>b.dist-a.dist);
   for(const t of list){const p=tProject(t);
+    if(t.balloon){drawBalloon(t,p,now,d);continue}
     if(!p.vis){if(t.hit)continue;const side=p.dx>0?1:-1;ctx.fillStyle="rgba(255,197,49,.9)";ctx.font=`700 ${20*d}px sans-serif`;ctx.textAlign="center";ctx.fillText(side>0?"🎯▶":"◀🎯",side>0?ov.width-30*d:30*d,ov.height*.45);ctx.textAlign="left";continue}
     const age=now-t.born;let s=Math.min(1,age/180);let a=1;
     if(t.hit>0){const k=(now-t.hit)/450;s=1+k*.6;a=1-k}else if(t.hit<0){const k=(now+t.hit)/450;s=1-k;a=1-k}
@@ -3183,7 +3233,23 @@ function drawTargets(){const now=performance.now(),d=dpr();
     // podstavec – terč „visí“ na tyči z podlahy, aby bylo vidět, že stojí v místnosti
     if(!t.hit){const f=project(t.yaw,t.dist,0);if(f.vis){ctx.strokeStyle="rgba(200,220,230,.35)";ctx.lineWidth=2*d;ctx.beginPath();ctx.moveTo(p.x,p.y+p.r);ctx.lineTo(f.x,f.y);ctx.stroke();ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(f.x,f.y,p.r*.6,p.r*.15,0,0,7);ctx.fill()}}}
   for(const f of dmgPops){if(f.x==null)continue;const k=(now-f.t)/800;if(k<1){ctx.globalAlpha=1-k;ctx.fillStyle=f.head?"#ffd23f":"#c8b878";ctx.font=`800 ${24*d}px Oswald, sans-serif`;ctx.textAlign="center";ctx.fillText(f.v,f.x,f.y-k*50*d);ctx.textAlign="left";ctx.globalAlpha=1}}}
+function drawBalloon(t,p,now,d){if(!p.vis){if(t.hit||t.kind==="bomb")return;const side=p.dx>0?1:-1;ctx.fillStyle="rgba(255,255,255,.8)";ctx.font=`700 ${18*d}px sans-serif`;ctx.textAlign="center";ctx.fillText(side>0?"🎈▶":"◀🎈",side>0?ov.width-30*d:30*d,ov.height*.45);ctx.textAlign="left";return}
+  const R=p.r,col=t.kind==="gold"?"#ffd23f":t.kind==="bomb"?"#22232a":t.col;
+  if(t.hit>0){const k=(now-t.hit)/450;if(k>=1)return;ctx.save();ctx.globalAlpha=1-k;ctx.strokeStyle=col;ctx.lineWidth=3*d;ctx.beginPath();ctx.arc(p.x,p.y,R*(1+k*1.4),0,7);ctx.stroke();ctx.fillStyle=col;
+    for(let i=0;i<9;i++){const a=i*.7+t.born%3,dd=R*(.4+k*2.2);ctx.beginPath();ctx.arc(p.x+Math.cos(a)*dd,p.y+Math.sin(a)*dd+k*k*R*2,R*.12*(1-k),0,7);ctx.fill()}
+    if(t.kind==="bomb"){ctx.fillStyle="rgba(255,120,40,"+(1-k)+")";ctx.beginPath();ctx.arc(p.x,p.y,R*2.4*k,0,7);ctx.fill()}ctx.restore();return}
+  if(t.hit<0)return;
+  ctx.save();const s=Math.min(1,(now-t.born)/220);ctx.translate(p.x,p.y);ctx.scale(s,s);
+  // provázek
+  ctx.strokeStyle="rgba(240,240,240,.7)";ctx.lineWidth=1.5*d;ctx.beginPath();ctx.moveTo(0,R*1.12);for(let i=1;i<=6;i++)ctx.lineTo(Math.sin(now/260+i+t.sw)*R*.12,R*1.12+i*R*.33);ctx.stroke();
+  const g=ctx.createRadialGradient(-R*.35,-R*.45,R*.1,0,0,R*1.2);g.addColorStop(0,"rgba(255,255,255,.85)");g.addColorStop(.25,col);g.addColorStop(1,t.kind==="bomb"?"#000":"rgba(0,0,0,.55)");
+  ctx.fillStyle=g;ctx.shadowColor=t.kind==="gold"?"#ffd23f":"rgba(0,0,0,.4)";ctx.shadowBlur=t.kind==="gold"?18*d:6*d;ctx.beginPath();ctx.ellipse(0,0,R*.86,R*1.04,0,0,7);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(-R*.12,R*1.12);ctx.lineTo(R*.12,R*1.12);ctx.lineTo(0,R*.98);ctx.fill();
+  if(t.kind==="bomb"){ctx.font=`${R*1.05}px sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("💀",0,R*.05)}
+  if(t.kind==="gold"){ctx.font=`${R*.7}px sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("✨",R*.55,-R*.7)}
+  ctx.restore()}
 function finishTraining(){const hs=gmode==="hs";fireUp();
+  if(gmode==="balloon"){const best=prof.stats.bestB||0,rec=tScore>best;showOver(rec?"NOVÝ REKORD!":"KONEC PÁRTY",`${tScore} bodů · ${tHits} balónků${tBombs?" · 💣 "+tBombs+"×":""}${rec?"":" · rekord "+best}`);if(rec)prof.stats.bestB=tScore;grantRewards({mode:"balloon",score:tScore});tEnd=Infinity;targets=[];if(tTimeEl)tTimeEl.classList.add("hidden");return}
   if(gmode==="time"){const done=tLeft<=0,secs=(performance.now()-tStart)/1000,best=prof.stats.bestTime||0,rec=done&&(!best||secs<best);
     showOver(done?(rec?"NOVÝ REKORD!":"ČASOVKA HOTOVÁ"):"ČAS VYPRŠEL",done?`20 terčů za ${secs.toFixed(1)} s${best&&!rec?" · rekord "+best.toFixed(1)+" s":""} · přesnost ${stats.shots?Math.round(stats.hits/stats.shots*100):0} %`:`Trefil jsi ${20-tLeft}/20`);
     if(rec)prof.stats.bestTime=+secs.toFixed(1);grantRewards({mode:"time",tt:done?secs:0,score:done?Math.max(200,Math.round(3200-secs*40)):(20-tLeft)*60});tEnd=Infinity;targets=[];if(tTimeEl)tTimeEl.classList.add("hidden");return}
@@ -3197,7 +3263,7 @@ function finishTraining(){const hs=gmode==="hs";fireUp();
 // ---- nápověda při prvním hraní režimu ----
 const HINTS={pvpduel:["Čekej na PAL! – výstřel předtím = trest 1,5 s","Jedna rána rozhoduje"],pvp:["Tahem prstu doleva/doprava přepneš zbraň","Drž soupeře v mířidle – obrys zčervená = zásah","Hlava 3 · trup 2 · ruka/noha 1 život","🛡 Štít chytí 3 s kulek – jednou za 20 s"],
   zombie:["Zombíci jdou z tvých dveří – otáčej se","🧱 Zamiř na podlahu a postav zátaras","Hlava = dvojnásobné poškození"],
-  train:["Trefuj středy terčů – 100 bodů","Kombo zvyšuje body · zlaté terče ×3"],hs:["Malé terče a 30 s – čím rychleji, tím víc bodů"],base:["Bedna se zelenou vlajkou je tvoje základna","Zombíci jdou po ní – nepusť je k ní, stav zátarasy"],time:["20 terčů se pohybuje – trefuj co nejrychleji","Každá rána vedle zhoršuje přesnost"],gun:["Každé 3 zásahy = další zbraň","Projdi všech 5 zbraní co nejrychleji"],tac:["Sejmi figurínu dřív, než vystřelí (žlutý kruh)","Rukojmí se zelenou páskou nestřílej!"]};
+  train:["Trefuj středy terčů – 100 bodů","Kombo zvyšuje body · zlaté terče ×3"],balloon:["Balónky letí vzhůru – praskni je dřív, než uletí","✨ Zlatý = 200 bodů · 💀 černý = bomba −150!"],hs:["Malé terče a 30 s – čím rychleji, tím víc bodů"],base:["Bedna se zelenou vlajkou je tvoje základna","Zombíci jdou po ní – nepusť je k ní, stav zátarasy"],time:["20 terčů se pohybuje – trefuj co nejrychleji","Každá rána vedle zhoršuje přesnost"],gun:["Každé 3 zásahy = další zbraň","Projdi všech 5 zbraní co nejrychleji"],tac:["Sejmi figurínu dřív, než vystřelí (žlutý kruh)","Rukojmí se zelenou páskou nestřílej!"]};
 function firstHints(mode){if(mode==='pvp'&&duel)mode='pvpduel';prof.seen=prof.seen||{};if(prof.seen[mode])return;prof.seen[mode]=1;saveProf();(HINTS[mode]||[]).forEach((h,i)=>setTimeout(()=>{if(playing)toast(h,"var(--acc)",2600)},3400+i*2800))}
 
 // ================= ONLINE ŽEBŘÍČEK (veřejný MQTT, uchované zprávy) =================
@@ -3397,6 +3463,39 @@ function buildGuide(){const W=Object.values(WEAPONS).map(w=>`<tr><td>${w.n}</td>
 $("helpBtn").onclick=()=>{const h=$("help");if(h.classList.contains("hidden"))buildGuide();h.classList.toggle("hidden")};
 $("mGuide").onclick=()=>{document.querySelector('.mnav button[data-t="tabPlay"]').click();buildGuide();$("help").classList.remove("hidden");setTimeout(()=>$("help").scrollIntoView({behavior:"smooth"}),50)};
 
+// ---------- 🔥 dnešní nabídka a 🎁 bedny ----------
+function renderDeal(){const bar=$("dealBar");if(!bar)return;const id=dailyDeal(),sk=id&&SKINS.weapon.find(x=>x.id===id);if(!sk){bar.classList.add("hidden");return}
+  bar.classList.remove("hidden");bar.innerHTML="";const i=document.createElement("span");i.className="dl1";i.textContent="🔥";const tx=document.createElement("div");const b=document.createElement("b");b.textContent="Dnešní nabídka: "+sk.n;const sm=document.createElement("small");sm.textContent=RAR[sk.r||0]+" skin · platí do půlnoci";tx.append(b,sm);
+  const pr=document.createElement("span");pr.className="dl2";pr.textContent="🪙 "+Math.round(sk.p*.6)+" (−40 %)";bar.append(i,tx,pr);bar.onclick=()=>{shopCat="weapon";shopSel=sk.id;renderShop();$("shopPrev").scrollIntoView({behavior:"smooth",block:"center"})}}
+const CRATES=[{id:"mil",n:"Vojenská bedna",i:"📦",p:300,min:0,d:"Náhodný skin zbraně, mířidla nebo obrysu soupeře"},{id:"elite",n:"Elitní bedna",i:"💎",p:900,min:2,d:"Jistý Epický nebo Legendární skin zbraně"}];
+const CRW=[50,30,15,5];
+function cratePool(c,all){const out=[];for(const s of SKINS.weapon){if(!s.p||(!all&&owned("weapon",s.id))||(s.r||0)<c.min)continue;out.push({cat:"weapon",s,r:s.r||0})}
+  if(!c.min)for(const cat of ["dot","outline"])for(const s of SKINS[cat]){if(!s.p||(!all&&owned(cat,s.id)))continue;out.push({cat,s,r:0})}return out}
+function pickW(pool){let r=Math.random()*pool.reduce((a,x)=>a+CRW[x.r],0);for(const x of pool){r-=CRW[x.r];if(r<=0)return x}return pool[pool.length-1]}
+function renderCrates(){document.querySelectorAll("#shopSeg button").forEach(b=>b.classList.toggle("on",b.dataset.s==="crates"));$("shopWpn").classList.add("hidden");$("shopPrev").classList.add("hidden");
+  const g=$("shopGrid");g.innerHTML="";const box=document.createElement("div");box.className="crates";
+  for(const c of CRATES){const left=cratePool(c).length;const b=document.createElement("button");b.className="crate"+(c.min?" elite":"");
+    b.innerHTML=`<span class="ci">${c.i}</span><b>${c.n}</b><small>${c.d}</small><small>${left?"Zbývá "+left+" věcí, které ještě nemáš":"Máš všechno 🎉"}</small><span class="cp">🪙 ${c.p}</span>`;b.onclick=()=>openCrate(c);box.append(b)}
+  const od=document.createElement("div");od.className="odds";od.innerHTML="<b>Šance:</b> Běžný 50 % · Vzácný 30 % · Epický 15 % · Legendární 5 %. Z bedny vždy padne věc, kterou ještě nemáš. Skiny jsou jen vzhled – na sílu zbraně nemají vliv.";
+  g.append(box,od)}
+function openCrate(c){const pool=cratePool(c);if(!pool.length){toast("Z téhle bedny už máš všechno 🎉","var(--acc)",1400);return}if(prof.coins<c.p){toast("Málo mincí – hraj a vydělej si","var(--warn)",1300);return}
+  prof.coins-=c.p;const win=pickW(pool);prof.owned.push(win.cat+":"+win.s.id);saveProf();renderMenu();crateAnim(win,c)}
+function crateIcon(x){return x.cat==="weapon"?"🔫":x.cat==="dot"?"🎯":"👤"}
+function crateAnim(win,c){const all=cratePool(c,true);const ov2=document.createElement("div");ov2.id="crateOv";
+  ov2.innerHTML=`<b style="font:700 22px Oswald;letter-spacing:2px">${c.i} ${c.n.toUpperCase()}</b><div class="reel"><div class="needle"></div><div class="strip"></div></div><div class="win r${win.r}c"><div class="wp"></div><b></b><small></small><div class="row"><button class="btn primary" id="cEq">Nasadit</button><button class="btn" id="cOk">Zavřít</button></div></div>`;
+  document.body.append(ov2);const strip=ov2.querySelector(".strip"),N=34,WI=28;
+  for(let i=0;i<N;i++){const x=i===WI?win:pickW(all);const d=document.createElement("div");d.className="cc r"+x.r+"c";const ic=document.createElement("i");ic.textContent=crateIcon(x);const nm=document.createElement("span");nm.textContent=x.s.n;d.append(ic,nm);
+    if(x.cat!=="weapon"){ic.style.color=x.s.c;ic.textContent="●";ic.style.fontSize="30px"}strip.append(d)}
+  const reel=ov2.querySelector(".reel"),RW=reel.clientWidth,off=-(WI*100+46-RW/2)+(Math.random()-.5)*60;
+  requestAnimationFrame(()=>{strip.style.transition="transform 4.6s cubic-bezier(.08,.75,.12,1)";strip.style.transform=`translateX(${off}px)`});
+  let last=0;const tick=setInterval(()=>{const m=new DOMMatrix(getComputedStyle(strip).transform);const k=Math.floor(-m.m41/100);if(k!==last){last=k;beep(900+Math.random()*200,.03,"square",.05)}},30);
+  setTimeout(()=>{clearInterval(tick);const w=ov2.querySelector(".win");w.querySelector("b").textContent=win.s.n;w.querySelector("small").textContent=RAR[win.r]+" · "+(win.cat==="weapon"?"skin zbraně":win.cat==="dot"?"barva mířidla":"obrys soupeře");
+    const wp=w.querySelector(".wp");if(win.cat==="weapon")vmPreview(shopWpn,wp,win.s.f,{scale:1.3,tex:win.s.tex});else{wp.innerHTML=`<div style="margin:20px auto;width:70px;height:70px;border-radius:50%;background:${win.s.c};box-shadow:0 0 30px ${win.s.c}"></div>`}
+    w.classList.add("show");(win.r>=2?SND.head:SND.hit)();if(win.r>=2)say(RAR[win.r]+"!",1);try{navigator.vibrate&&navigator.vibrate(win.r>=2?[40,40,80]:30)}catch(e){}
+    ov2.querySelector("#cOk").onclick=()=>{ov2.remove();renderShop()};
+    ov2.querySelector("#cEq").textContent=win.cat==="weapon"?"Nasadit na: "+WEAPONS[shopWpn].n:"Nasadit";
+    ov2.querySelector("#cEq").onclick=()=>{if(win.cat==="weapon")prof.equip.weapon[shopWpn]=win.s.id;else prof.equip[win.cat]=win.s.id;saveProf();ov2.remove();renderMenu();toast("✓ Nasazeno: "+win.s.n,"var(--acc)",1000)}},4800)}
+
 // ---------- nahrávání ----------
 let recorder=null,recChunks=[],recCanvas=null,recCtx=null;
 $("recBtn").onclick=async()=>{
@@ -3460,7 +3559,7 @@ function loop(){
   if(playing){
     if(zmode){if(!grab)zombieUpdate(dt);minesUpdate()}
     else if(gmode==="tac"){tacUpdate(dt)}
-    else if(gmode==="train"||gmode==="hs"||gmode==="gun"||gmode==="time"){trainUpdate(dt)}
+    else if(isTrain()){trainUpdate(dt)}
     else{if(!SLAM.on||frame%3===0)feed();if(objOk&&(SLAM.on?frame%6===3:(frame%3===1||(!poseHasBody()&&frame%3===2))))feedObj();if(!SLAM.on&&!poseHasBody()){const f=frame%6;if(!lite&&(f===1||f===4))feedSelf();else if(f===2)feedFace();else if(f===5&&!lite)feedHands()}}
   }
   ctx.clearRect(0,0,ov.width,ov.height);
@@ -3473,7 +3572,7 @@ function loop(){
     drawEnemyTag();bfDraw();sqDrawTags();
   }
   if(playing&&gmode==="tac"){drawTac();if(frame%2===0){locked=!!tacHitAt({x:ov.width/2,y:ov.height/2},3*dpr());$("dot").classList.toggle("lock",locked)}}
-  if(playing&&(gmode==="train"||gmode==="hs"||gmode==="gun"||gmode==="time")){drawTargets();if(frame%2===0){locked=!!trainHitAt({x:ov.width/2,y:ov.height/2},3*dpr());$("dot").classList.toggle("lock",locked)}}
+  if(playing&&(isTrain())){drawTargets();if(frame%2===0){locked=!!trainHitAt({x:ov.width/2,y:ov.height/2},3*dpr());$("dot").classList.toggle("lock",locked)}}
   if(playing&&zmode){drawMines();if(gyro.ok)for(const dr of doors)floorRing(dr.yaw,dr.dist,"rgba(255,197,49,.55)");zombieDraw();grabUpdate();if(frame%2===0){locked=!!zombieHitAt({x:ov.width/2,y:ov.height/2},WEAPONS[weapon].rad*dpr());$("dot").classList.toggle("lock",locked)}}
   drawFx();
   if(playing){vmUpdate(dt);if(!fireHeld||!WEAPONS[weapon].auto)spreadNow=Math.max(0,spreadNow-dt*60);
