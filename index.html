@@ -412,7 +412,7 @@ function backToMenu(){playing=false;fireUp();if(reloading)cancelReload();["hud",
   zombies=[];barricades=[];targets=[];tEnd=Infinity;if(tTimeEl)tTimeEl.classList.add("hidden");
   try{mq&&mq.end(true)}catch(e){}mq=null;mqOk=false;clearInterval(tickT);enemy=null;overShown=false;me.round=0;setZoom(1);$("settings").classList.remove("open");
   $("start").classList.remove("hidden");renderMenu()}
-function showHud(){["hud","controls","status","score","newBtn"].forEach(i=>$(i).classList.remove("hidden"));$("meName").textContent=me.name+" (ty)";playing=true;renderWeapons();setWeapon(weapon,true);updateHud()}
+function showHud(){firstHints(gmode);["hud","controls","status","score","newBtn"].forEach(i=>$(i).classList.remove("hidden"));$("meName").textContent=me.name+" (ty)";playing=true;renderWeapons();setWeapon(weapon,true);updateHud()}
 function beginPvp(){showHud();$("abilBtn").classList.remove("hidden");$("barBtn").classList.add("hidden");initPose();initRoom();countdown()}
 function beginZombies(){if(!ZIMG.frames.length)loadZImgs();$("scanUI").classList.add("hidden");scanning=false;showHud();$("abilBtn").classList.add("hidden");initZombies()}
 function beginTrain(){showHud();$("abilBtn").classList.add("hidden");$("barBtn").classList.add("hidden");initTraining(gmode==="hs")}
@@ -732,10 +732,12 @@ const ZT={ // typy zombíků
   runner:{hp:2,speed:.85,scale:.95,dmg:1,pts:150,img:"walk"},
   brute:{hp:9,speed:.26,scale:1.18,dmg:2,pts:400,img:"walk"}
 };
-const ZIMG={frames:[],ready:false,bar:null,barReady:false};
+const ZIMG={frames:[],ready:false,bar:null,barReady:false,sets:{}};
 function loadZImgs(){
   for(let i=0;i<ZFRAMES;i++){const im=new Image();im.src=`img/zombie_${i}.webp`;im.onload=()=>{ZIMG.ready=ZIMG.frames.every(f=>f.complete&&f.naturalWidth)};ZIMG.frames.push(im)}
-  const b=new Image();b.src="img/barricade.webp";b.onload=()=>ZIMG.barReady=true;ZIMG.bar=b}
+  const b=new Image();b.src="img/barricade.webp";b.onload=()=>ZIMG.barReady=true;ZIMG.bar=b;
+  for(const t of ["brute","runner"]){const arr=[];ZIMG.sets[t]={frames:arr,ready:false};for(let i=0;i<ZFRAMES;i++){const im=new Image();im.src=`img/${t}_${i}.webp`;im.onload=()=>{ZIMG.sets[t].ready=arr.every(f=>f.complete&&f.naturalWidth)};im.onerror=()=>{};arr.push(im)}}}
+function zFrames(t){const s=ZIMG.sets[t];return s&&s.ready?s.frames:ZIMG.ready?ZIMG.frames:null}
 function zDir(){return gyro.ok?gyro.yaw:0}
 function initZombies(){me.round=1;me.hp=MAXHP;wave=0;kills=0;zScore=0;zombies=[];barricades=[];barLeft=3;zNextWave=performance.now()+2500;
   $("enName").textContent="🧟 ZOMBÍCI";$("enHp").textContent="připrav se";$("enBar").style.width="100%";zScoreHud();
@@ -812,7 +814,7 @@ function zombieDraw(){const d=devicePixelRatio||1,now=performance.now();
     if(now-z.hit<110)ctx.filter="brightness(2.2) sepia(1) saturate(6) hue-rotate(-30deg)";
     const flip=z.side<0;
     if(z.atk>0&&!z.dying){const l=Math.max(0,Math.sin(z.atk*Math.PI/1.05));ctx.scale(1+l*.07,1+l*.07)} // výpad při útoku
-    if(ZIMG.ready){const ph=z.wob*2,i0=Math.floor(ph)%ZFRAMES,i1=(i0+1)%ZFRAMES,fa=ph-Math.floor(ph);const f0=ZIMG.frames[i0],f1=ZIMG.frames[i1];const ih=p.h,iw=ih*f0.naturalWidth/f0.naturalHeight;if(flip)ctx.scale(-1,1);
+    const FR=zFrames(z.t);if(FR){const ph=z.wob*2,i0=Math.floor(ph)%ZFRAMES,i1=(i0+1)%ZFRAMES,fa=ph-Math.floor(ph);const f0=FR[i0],f1=FR[i1];const ih=p.h,iw=ih*f0.naturalWidth/f0.naturalHeight;if(flip)ctx.scale(-1,1);
       const ga=ctx.globalAlpha;ctx.drawImage(f0,-iw/2,-ih,iw,ih);if(fa>.5){ctx.globalAlpha=ga*(fa-.5)*2;ctx.drawImage(f1,-iw/2,-ih,iw,ih);ctx.globalAlpha=ga}}
     else{ctx.font=`${p.h*.95}px serif`;ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillText("🧟",0,p.h*.08)}
     ctx.restore();ctx.filter="none";
@@ -1028,6 +1030,12 @@ function drawTargets(){const now=performance.now(),d=dpr();
 function finishTraining(){const hs=gmode==="hs";const best=hs?prof.stats.bestHS:prof.stats.bestT;const rec=tScore>best;fireUp();
   showOver(rec?"NOVÝ REKORD!":"KONEC ČASU",`${tScore} bodů · ${tHits} zásahů${rec?"":" · rekord "+best}`);
   grantRewards({mode:hs?"hs":"train",score:tScore});tEnd=Infinity;targets=[];if(tTimeEl)tTimeEl.classList.add("hidden")}
+
+// ---- nápověda při prvním hraní režimu ----
+const HINTS={pvp:["Drž soupeře v mířidle – obrys zčervená = zásah","Hlava 3 · trup 2 · ruka/noha 1 život","🛡 Štít chytí 3 s kulek – jednou za 20 s"],
+  zombie:["Zombíci jdou z tvých dveří – otáčej se","🧱 Zamiř na podlahu a postav zátaras","Hlava = dvojnásobné poškození"],
+  train:["Trefuj středy terčů – 100 bodů","Kombo zvyšuje body · zlaté terče ×3"],hs:["Malé terče a 30 s – čím rychleji, tím víc bodů"]};
+function firstHints(mode){prof.seen=prof.seen||{};if(prof.seen[mode])return;prof.seen[mode]=1;saveProf();(HINTS[mode]||[]).forEach((h,i)=>setTimeout(()=>{if(playing)toast(h,"var(--acc)",2600)},3400+i*2800))}
 
 // ---------- nahrávání ----------
 let recorder=null,recChunks=[],recCanvas=null,recCtx=null;
