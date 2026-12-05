@@ -31,6 +31,7 @@ video,#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #vmWrap{position:absolute;inset:0;pointer-events:none;will-change:transform}
 #vm{position:absolute;pointer-events:none;will-change:transform,filter;-webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent 99%);mask-image:linear-gradient(to bottom,#000 78%,transparent 99%);filter:drop-shadow(0 -2px 10px rgba(0,0,0,.35))}
 #vmWrap.hide{opacity:0}
+#tapLayer{position:absolute;inset:0;touch-action:none}
 .dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:var(--dotc,#36f0c3);box-shadow:0 0 4px rgba(0,0,0,.9);pointer-events:none;transition:background .1s}
 .dot.lock{background:var(--hit);box-shadow:0 0 6px var(--hit);width:6px;height:6px;margin:-3px 0 0 -3px}
 .hm{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;opacity:0}
@@ -198,6 +199,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
   <div class="vign"></div>
   <div id="vmWrap"><img id="vm" alt=""></div>
   <div class="scope" id="scope"><div class="mask"></div><div class="ret"></div><div class="zl" id="zl">4×</div></div>
+  <div id="tapLayer"></div>
   <div class="dot" id="dot"></div>
   <div class="hm" id="hm"><i></i><i></i><i></i><i></i></div>
   <div class="flash" id="flash"></div>
@@ -221,6 +223,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
         <button class="btn" id="skelBtn">👤 Obrys těla</button>
         <button class="btn" id="perfBtn">⚡ Výkon: auto</button>
         <button class="btn" id="vmsBtn">🔫 Zbraň: střední</button>
+        <button class="btn" id="tapBtn">👆 Střelba klepnutím kamkoli: vyp</button>
         <button class="btn" id="leftyBtn">🤚 Levák (tlačítka vlevo)</button>
         <button class="btn" id="recBtn">⏺ Nahrávat</button>
         <button class="btn" id="camBtn">📷 Obnovit kameru</button>
@@ -751,6 +754,16 @@ async function askGyro(){if(gyroAsked)return;gyroAsked=true;try{if(window.Device
   await new Promise(r=>setTimeout(r,250))}
 let gyroAsked=false;
 
+// ---- přepínání zbraní tahem prstu a volitelná střelba klepnutím kamkoli ----
+let tapFire=false;try{tapFire=!!JSON.parse(localStorage.getItem("ars_set")||"{}").tap}catch(e){}
+function tapLabel(){$("tapBtn").textContent="👆 Střelba klepnutím kamkoli: "+(tapFire?"zap":"vyp");$("tapBtn").classList.toggle("on",tapFire)}tapLabel();
+$("tapBtn").onclick=()=>{tapFire=!tapFire;tapLabel();try{const s=JSON.parse(localStorage.getItem("ars_set")||"{}");s.tap=tapFire;localStorage.setItem("ars_set",JSON.stringify(s))}catch(e){}};
+let swX=null,swY=0,swT=0,swFired=false;
+$("tapLayer").addEventListener("pointerdown",e=>{if(!playing)return;swX=e.clientX;swY=e.clientY;swT=performance.now();swFired=false;if(tapFire){swFired=true;fireDown(e)}});
+$("tapLayer").addEventListener("pointermove",e=>{if(swX==null)return;const dx=e.clientX-swX,dy=e.clientY-swY;
+  if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5&&performance.now()-swT<600){const ks=Object.keys(WEAPONS),i=ks.indexOf(weapon);setWeapon(ks[(i+(dx<0?1:-1)+ks.length)%ks.length]);swX=null;if(swFired)fireUp()}});
+["pointerup","pointercancel"].forEach(ev=>$("tapLayer").addEventListener(ev,()=>{swX=null;if(swFired)fireUp();swFired=false}));
+
 // ---------- ZOMBIE MÓD: zombíci chodí po podlaze z naskenovaných dveří, rozbíjejí zátarasy ----------
 let zombies=[],wave=0,kills=0,zNextWave=0,zLastHurt=0,barricades=[],doors=[],barLeft=3,zScore=0,zCombo=0,zComboT=0;
 const ZT={ // typy zombíků
@@ -1075,7 +1088,7 @@ function finishTraining(){const hs=gmode==="hs";fireUp();
   grantRewards({mode:hs?"hs":"train",score:tScore});tEnd=Infinity;targets=[];if(tTimeEl)tTimeEl.classList.add("hidden")}
 
 // ---- nápověda při prvním hraní režimu ----
-const HINTS={pvp:["Drž soupeře v mířidle – obrys zčervená = zásah","Hlava 3 · trup 2 · ruka/noha 1 život","🛡 Štít chytí 3 s kulek – jednou za 20 s"],
+const HINTS={pvp:["Tahem prstu doleva/doprava přepneš zbraň","Drž soupeře v mířidle – obrys zčervená = zásah","Hlava 3 · trup 2 · ruka/noha 1 život","🛡 Štít chytí 3 s kulek – jednou za 20 s"],
   zombie:["Zombíci jdou z tvých dveří – otáčej se","🧱 Zamiř na podlahu a postav zátaras","Hlava = dvojnásobné poškození"],
   train:["Trefuj středy terčů – 100 bodů","Kombo zvyšuje body · zlaté terče ×3"],hs:["Malé terče a 30 s – čím rychleji, tím víc bodů"],gun:["Každé 3 zásahy = další zbraň","Projdi všech 5 zbraní co nejrychleji"],tac:["Sejmi figurínu dřív, než vystřelí (žlutý kruh)","Rukojmí se zelenou páskou nestřílej!"]};
 function firstHints(mode){prof.seen=prof.seen||{};if(prof.seen[mode])return;prof.seen[mode]=1;saveProf();(HINTS[mode]||[]).forEach((h,i)=>setTimeout(()=>{if(playing)toast(h,"var(--acc)",2600)},3400+i*2800))}
