@@ -303,7 +303,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 21</p>
+        <p class="ver">verze 22</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
@@ -396,7 +396,7 @@ function say(t,prio){if(!voiceOn||!soundOn||!window.speechSynthesis)return;const
 
 const MAXHP=10,PROTO=6,ZFRAMES=4;
 // mířidlo každé zbraně v obrázku (0..1) – doplněno z analýzy obrázků
-const VMS={"pistol": {"src": "img/vm_pistol.webp?v=r1", "w": 1508, "h": 902, "ax": 0.492, "ay": 0.0732}, "smg": {"src": "img/vm_smg.webp?v=r1", "w": 1220, "h": 805, "ax": 0.4787, "ay": 0.072}, "rifle": {"src": "img/vm_rifle.webp?v=r1", "w": 1320, "h": 701, "ax": 0.5061, "ay": 0.0827}, "shotgun": {"src": "img/vm_shotgun.webp?v=r1", "w": 1457, "h": 853, "ax": 0.5072, "ay": 0.068}, "sniper": {"src": "img/vm_sniper.webp?v=r1", "w": 1126, "h": 1009, "ax": 0.5, "ay": 0.2032}};
+const VMS={"pistol": {"src": "img/vm_pistol.webp?v=r2", "w": 1400, "h": 924, "ax": 0.5, "ay": 0.0646}, "smg": {"src": "img/vm_smg.webp?v=r2", "w": 1400, "h": 876, "ax": 0.4993, "ay": 0.0968}, "rifle": {"src": "img/vm_rifle.webp?v=r2", "w": 1400, "h": 887, "ax": 0.4993, "ay": 0.1367}, "shotgun": {"src": "img/vm_shotgun.webp?v=r2", "w": 1380, "h": 869, "ax": 0.479, "ay": 0.0938}, "sniper": {"src": "img/vm_sniper.webp?v=r2", "w": 1400, "h": 923, "ax": 0.5013, "ay": 0.2172}};
 const WEAPONS={
   pistol:{flash:.75,n:"Pistole",s:"PST",mag:12,mult:1,cd:230,reload:1150,rad:9,kick:.55,info:"Přesná a nejrychleji přebitá"},
   smg:{flash:.8,n:"Samopal",s:"SMG",mag:32,mult:.42,cd:72,reload:1750,rad:12,kick:.24,auto:true,spread:9,info:"Obří kadence – drž spoušť, na blízko"},
@@ -1001,7 +1001,7 @@ function _loadImg(src){return new Promise((ok,ko)=>{const i=new Image();i.crossO
 // vrátí URL obrázku zbraně s texturou; zbraň = tmavé nesaturované pixely (bez rukávů, mušky, kolimátoru)
 async function camoSrc(k,id){const key=k+":"+id;if(CAMO_CACHE[key])return CAMO_CACHE[key];const C=CAMOS[id];const im=await _loadImg(VMS[k].src);
   const W=im.naturalWidth,H=im.naturalHeight,cv=document.createElement("canvas");cv.width=W;cv.height=H;const x=cv.getContext("2d",{willReadFrequently:true});x.drawImage(im,0,0);
-  const src=x.getImageData(0,0,W,H),d=src.data;let md=null;try{const mi=await _loadImg('img/mask_'+k+'.webp');const mc=document.createElement('canvas');mc.width=W;mc.height=H;const mx2=mc.getContext('2d');mx2.drawImage(mi,0,0,W,H);md=mx2.getImageData(0,0,W,H).data}catch(e){}const tc=camoTex(id),tx=tc.getContext("2d").getImageData(0,0,256,256).data;const sc=Math.max(1,W/700);
+  const src=x.getImageData(0,0,W,H),d=src.data;let md=null;try{const mi=await _loadImg('img/mask_'+k+'.webp?v=r2');const mc=document.createElement('canvas');mc.width=W;mc.height=H;const mx2=mc.getContext('2d');mx2.drawImage(mi,0,0,W,H);md=mx2.getImageData(0,0,W,H).data}catch(e){}const tc=camoTex(id),tx=tc.getContext("2d").getImageData(0,0,256,256).data;const sc=Math.max(1,W/700);
   const metal=C.t==="metal",bright=id==="snow"||id==="desert";
   for(let p=0,n=W*H;p<n;p++){const o=p*4;if(d[o+3]<8)continue;const r=d[o],g=d[o+1],b=d[o+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b),lum=(r*.3+g*.59+b*.11)/255,sat=mx?(mx-mn)/mx:0;
     let m=md?md[o]/255:Math.min(1,Math.max(0,(.2-sat)/.08))*Math.min(1,Math.max(0,(.5-lum)/.12));if(m<=.01)continue;void sat;
