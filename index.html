@@ -358,6 +358,8 @@ body.inplay .lwtop{display:flex}
 #pauseOv .btn{width:100%;padding:12px;font-size:15px;border-radius:12px}
 #pauseOv .btn.pri{background:#fff;color:#111;border-color:#fff}#pauseOv .btn.warn{border-color:rgba(255,90,70,.7);color:#ff8a7a}
 .invc .ibio{display:block;font-size:10px;line-height:1.3;opacity:.65;margin-top:3px;text-align:left}
+body.vm3d.ingame:not(.ads) .dot{opacity:1!important;width:6px;height:6px;margin:-3px 0 0 -3px;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.55)}
+body.vm3d.ads .dot{opacity:0!important}
 </style>
 </head>
 <body>
@@ -488,7 +490,7 @@ body.inplay .lwtop{display:flex}
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 50</p>
+        <p class="ver">verze 51</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
@@ -3921,7 +3923,7 @@ function vm3Init(){const T=THREE;const cv=document.createElement("canvas");cv.id
   addEventListener("resize",vm3Size);vm3Size()}
 function vm3Size(){if(!VM3.r)return;const W=innerWidth,H=innerHeight,d=Math.min(devicePixelRatio||1,(typeof perfLow!=="undefined"&&perfLow)?1.25:2);VM3.r.setPixelRatio(d);VM3.r.setSize(W,H,false);VM3.cv.style.width=W+"px";VM3.cv.style.height=H+"px";VM3.cam.aspect=W/H;
   // na výšku širší záběr, aby zbraň nebyla useknutá
-  VM3.cam.fov=W>H?46:78;VM3.cam.updateProjectionMatrix();VM3.dirty=true}
+  VM3.cam.fov=W>H?50:72;VM3.cam.updateProjectionMatrix();VM3.dirty=true}
 
 // ---------- materiály ----------
 function woodTex(dark){const T=THREE,S=512,c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d"),im=x.createImageData(S,S),d=im.data;
@@ -4031,7 +4033,7 @@ function vhand(M,left){const T=THREE,g=new T.Group(),sx=left?-1:1,G=M.glove;g.us
   g.add(vseg([sx*.02,-.026,.034],[sx*.02,-.05,.08],.025,G));
   const strap=new T.Mesh(new T.CylinderGeometry(.0278,.0278,.016,20),M.pad);strap.position.set(sx*.02,-.04,.058);strap.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(0,-.024,.046).normalize());g.add(strap);
   const arm=new T.Group();arm.userData.arm=1;arm.position.set(sx*.02,-.05,.08);arm.lookAt(new T.Vector3(sx*.02,-.05-.42,.08+1));
-  const SL=left?.6:.42;const sl=new T.Mesh(new T.CylinderGeometry(.042,.042+SL*.03,SL,24,10,true),M.sleeve);sl.rotation.x=Math.PI/2;sl.position.z=.03+SL/2;sl.userData.sleeve=1;
+  const SL=left?.34:.3;const sl=new T.Mesh(new T.CylinderGeometry(.042,.042+SL*.03,SL,24,10,true),M.sleeve);sl.rotation.x=Math.PI/2;sl.position.z=.03+SL/2;sl.userData.sleeve=1;
   {const P=sl.geometry.attributes.position;for(let i=0;i<P.count;i++){const yy=P.getY(i),xx=P.getX(i),zz=P.getZ(i),a=Math.atan2(zz,xx),w=1+.025*Math.sin(yy*38+a*2)+.015*Math.sin(a*3+yy*15);P.setX(i,xx*w);P.setZ(i,zz*w)}sl.geometry.computeVertexNormals()}
   arm.add(sl);
   {const f=new T.Mesh(new T.TorusGeometry(.0425,.006,10,28),M.sleeveD);f.position.z=.03;arm.add(f)}
@@ -4165,7 +4167,7 @@ function vm3Build(k){const T=THREE,M=vm3Mats(),g=new T.Group(),o={g,k};const A=m
   const fl=new T.Group();fl.add(new T.Mesh(new T.PlaneGeometry(.15,.15),fm));const p2=new T.Mesh(new T.PlaneGeometry(.2,.07),fm);p2.rotation.y=Math.PI/2;p2.position.z=-.04;fl.add(p2);const p3=p2.clone();p3.rotation.set(Math.PI/2,Math.PI/2,0);fl.add(p3);
   fl.position.copy(o.muzzle);fl.visible=false;g.add(fl);o.flash=fl;
   // předloktí vždy vede dozadu dolů k hráči (nikdy přes zaměřovač)
-  g.updateMatrixWorld(true);for(const [h,dir] of [[o.rh,[.22,-.6,1]],[o.lh,[-.75,-.75,.35]]]){if(!h)continue;h.traverse(m=>{if(m.userData.arm){const p=new T.Vector3();m.getWorldPosition(p);m.lookAt(p.add(new T.Vector3(...dir).normalize()))}})}
+  g.updateMatrixWorld(true);for(const [h,dir] of [[o.rh,[.22,-.6,1]],[o.lh,[-.55,-.85,.35]]]){if(!h)continue;h.traverse(m=>{if(m.userData.arm){const p=new T.Vector3();m.getWorldPosition(p);m.lookAt(p.add(new T.Vector3(...dir).normalize()))}})}
   if(o.lh){o.lh0=o.lh.position.clone();o.lr0=o.lh.rotation.clone()}
   g.traverse(m=>{if(m.isMesh){m.frustumCulled=false;if(!m.material.transparent){m.castShadow=true;m.receiveShadow=true}}});return o}
 // póza: kde je zbraň „od boku“ a při míření
@@ -4192,11 +4194,12 @@ function vm3Update(dt){if(!VM3.on||!VM3.cur)return;const vis=typeof playing==='u
   if(!moving){VM3.kick=VM3.kv=VM3.kr=VM3.krv=0}
   const o=VM3.cur,P=VM3_POSE[VM3.k]||VM3_POSE.rifle,a=ease(VM3.ads);
   // cíl při míření: osa mířidel přesně ve středu obrazovky
-  const ax=0,ay=-o.sightY,az=o.adsZ;
+  const pis=VM3.k==="pistol",port=innerHeight>innerWidth,ED=pis?-.42:VM3.k==="sniper"?-.12:VM3.k==="rifle"?-.44:-.36,ax=0,ay=-o.sightY,az=ED-o.sightZ;
   // zbraň je vždy srovnaná: muška leží na ose pohledu → přesně ve středu obrazovky (tam, kam letí rána). MIŘ ji jen přitáhne blíž.
-  const hz=az-(VM3.k==="pistol"?.05:.05),dy=(VM3.k==="pistol"?.03:.055)*(1-a),fz=Math.abs(o.frontZ||-.5);let x=0,y=ay-dy,z=hz+(az-hz)*a;
+  // od boku: malá zbraň dole vpravo (střílí se na tečku uprostřed), při míření: mířidla přesně na středu
+  const H=pis?[port?.05:.085,-.085,-.4]:[port?.07:.12,-.12,VM3.k==="sniper"?-.36:-.4];let x=H[0]+(ax-H[0])*a,y=H[1]+(ay-H[1])*a,z=H[2]+(az-H[2])*a;
   // zbraň níž a natočená tak, aby špička mušky ležela přesně ve středu obrazovky
-  let rx=Math.atan2(dy,fz+(z<0?0:0)),ry=0,rz=0;void P;
+  let rx=.03*(1-a),ry=.06*(1-a),rz=-.06*(1-a);void P;
   z+=VM3.kick*.06;y+=VM3.kick*.004;rx+=VM3.kr*.02;ry+=VM3.kx*VM3.kr*.006;
   // přebíjení
   let busy=moving||Math.abs(VM3.ads-prev)>1e-4||VM3.flashT>0||VM3.casings.length>0;
@@ -4215,9 +4218,8 @@ function vm3Update(dt){if(!VM3.on||!VM3.cur)return;const vis=typeof playing==='u
   else{if(o.mag){o.mag.visible=true;o.mag.rotation.x=0}if(o.slide)o.slide.position.z=(now-lastShot<70)?.018:0;if(o.slide&&now-lastShot<120)busy=true}
   if(o.pump&&now-lastShot<WEAPONS.shotgun.cd*.8&&VM3.k==="shotgun"){const p=(now-lastShot)/(WEAPONS.shotgun.cd*.8);const d=p>.25?Math.sin((p-.25)/.75*Math.PI):0;o.pump.position.z+=d*.07;busy=true}
   if(vmS.sw>0){const e=vmS.sw*vmS.sw;y-=e*.25;rx-=e*.6;busy=true}
-  if(innerHeight>innerWidth){const pa=1-a;z-=.06*pa}
   {const port=innerHeight>innerWidth;if(VM3.port!==port){VM3.port=port;for(const k in VM3.models)VM3.models[k].g.traverse(m=>{if(m.userData.sleeve){m.scale.y=1;m.position.z=.26}})}}
-  {const hs=a>.55;if(o.slHid!==hs){o.slHid=hs;if(o.lh)o.lh.traverse(m=>{if(m.userData.sleeve||m.parent&&m.parent.type==='Group'&&m.parent!==o.lh&&m.parent.parent===o.lh)m.visible=!hs})}}
+  {const hs=a>.55;if(o.slHid!==hs){o.slHid=hs;for(const h of [o.lh,o.rh])if(h)h.traverse(m=>{if(m.userData.arm)m.visible=!hs})}}
   const s=P.s;VM3.rig.position.set(x,y,z);VM3.rig.rotation.set(rx,ry,rz);VM3.rig.scale.setScalar(s*(1-a*.0));
   // záblesk
   VM3.flashT=Math.max(0,VM3.flashT-dt);o.flash.visible=VM3.flashT>0;VM3.flashL.intensity=VM3.flashT>0?3.5:0;if(VM3.flashT>0){const w=o.muzzle.clone();o.g.localToWorld(w);VM3.flashL.position.copy(w)}
