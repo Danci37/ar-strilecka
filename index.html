@@ -19,8 +19,11 @@
 @media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#05070a}}
 :root[data-theme="light"]{--bg:#05070a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #app{position:fixed;inset:0;overflow:hidden}
+body.ingame{touch-action:none}
+input{-webkit-user-select:text;user-select:text;touch-action:manipulation}
+.mbody{touch-action:pan-y;overscroll-behavior:contain}
 video,#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #ov{pointer-events:none}
 #vid{transform-origin:50% 50%}
@@ -408,11 +411,11 @@ $("goBtn").onclick=async()=>{
   else beginTrain();
   if(!loopOn){loopOn=true;requestAnimationFrame(loop)}
 };
-function backToMenu(){playing=false;fireUp();if(reloading)cancelReload();["hud","controls","status","score","newBtn","over","scanUI"].forEach(i=>$(i).classList.add("hidden"));scanning=false;
+function backToMenu(){document.body.classList.remove("ingame");playing=false;fireUp();if(reloading)cancelReload();["hud","controls","status","score","newBtn","over","scanUI"].forEach(i=>$(i).classList.add("hidden"));scanning=false;
   zombies=[];barricades=[];targets=[];tEnd=Infinity;if(tTimeEl)tTimeEl.classList.add("hidden");
   try{mq&&mq.end(true)}catch(e){}mq=null;mqOk=false;clearInterval(tickT);enemy=null;overShown=false;me.round=0;setZoom(1);$("settings").classList.remove("open");
   $("start").classList.remove("hidden");renderMenu()}
-function showHud(){firstHints(gmode);["hud","controls","status","score","newBtn"].forEach(i=>$(i).classList.remove("hidden"));$("meName").textContent=me.name+" (ty)";playing=true;renderWeapons();setWeapon(weapon,true);updateHud()}
+function showHud(){document.body.classList.add("ingame");firstHints(gmode);["hud","controls","status","score","newBtn"].forEach(i=>$(i).classList.remove("hidden"));$("meName").textContent=me.name+" (ty)";playing=true;renderWeapons();setWeapon(weapon,true);updateHud()}
 function beginPvp(){showHud();$("abilBtn").classList.remove("hidden");$("barBtn").classList.add("hidden");initPose();initRoom();countdown()}
 function beginZombies(){if(!ZIMG.frames.length)loadZImgs();$("scanUI").classList.add("hidden");scanning=false;showHud();$("abilBtn").classList.add("hidden");initZombies()}
 function beginTrain(){showHud();$("abilBtn").classList.add("hidden");$("barBtn").classList.add("hidden");initTraining(gmode==="hs")}
