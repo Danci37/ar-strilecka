@@ -257,6 +257,10 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
 #crateOv .win{display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;transform:scale(.8);transition:all .4s}#crateOv .win.show{opacity:1;transform:none}
 #crateOv .win .wp{width:260px;height:120px;position:relative}#crateOv .win b{font:700 24px Oswald;letter-spacing:1px;color:var(--rc)}#crateOv .win small{color:var(--muted)}
 #crateOv .row{display:flex;gap:10px}
+.buybar{width:100%;box-sizing:border-box;display:flex;align-items:center;gap:10px;margin:8px 0 4px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--panel)}
+.buybar>div{flex:1;min-width:0}.buybar b{display:block;font:700 17px Oswald;letter-spacing:.5px}.buybar small{color:var(--muted);font-size:12px}
+.buybar .buyb{width:auto;margin:0;padding:12px 16px;font-size:16px;white-space:nowrap}.buybar .buyb.pay{background:var(--acc);color:#14140f;border-color:var(--acc)}.buybar .buyb.poor{opacity:.55}.buybar .buyb.done{opacity:.7}
+.sk.sel{outline:2px solid var(--acc);outline-offset:-2px}
 </style>
 </head>
 <body>
@@ -373,7 +377,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 43</p>
+        <p class="ver">verze 44</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
@@ -774,8 +778,16 @@ function profileScore(){if(!enemyProfile||!lm||performance.now()-lmAt>600)return
   for(const p of enemyProfile){const c=cur.find(x=>x.n===p.n);if(!c)continue;tot+=p.w;if(dE(c.c,p.c)<PR_TH)ok+=p.w}return tot>=3?ok/tot:null}
 // DŮKAZ LIDSKÉHO TĚLA v bodě: kostra (rozpoznaná poloha těla), nebo AI rámeček člověka s dostatečnou jistotou, nebo obličej.
 // Samotná maska ani barva nestačí – křeslo nebo bong v podobné barvě tak nikdy neprojde.
+// kostra musí stát/klečet – „ležící postava“ z bund na stole se nepočítá (trup víc než 55° od svislice)
+function torsoUpright(){const ls=V(11),rs=V(12),lh=V(23),rh=V(24);if(!ls||!rs||!(lh||rh))return true;const vw=vid.videoWidth||16,vh=vid.videoHeight||9;
+  const hx=lh&&rh?(lh.x+rh.x)/2:(lh||rh).x,hy=lh&&rh?(lh.y+rh.y)/2:(lh||rh).y,dx=((ls.x+rs.x)/2-hx)*vw,dy=((ls.y+rs.y)/2-hy)*vh;return dy<0&&Math.abs(Math.atan2(dx,-dy))<55*Math.PI/180}
+// je postava v záběru opravdu soupeř? (tvar těla + barvy) – výsledek se drží 250 ms
+let enemyV={t:0,v:false};
+function bodyIsEnemy(){const now=performance.now();if(now-enemyV.t<250)return enemyV.v;let v=!!(lm&&now-lmAt<600&&V(11)&&V(12))&&torsoUpright();
+  if(v&&enemyProfile){const sc=profileScore();if(sc!=null)v=sc>=.45;else{const m=mapper(),ls=m(V(11)),rs=m(V(12));v=localProfileMatch({x:(ls.x+rs.x)/2,y:(ls.y+rs.y)/2+Math.hypot(ls.x-rs.x,ls.y-rs.y)*.6})}}
+  enemyV={t:now,v};return v}
 function bodyEvidence(c){const now=performance.now(),m=mapper();
-  if(lm&&now-lmAt<600&&V(11)&&V(12)){const pts=lm.filter(p=>(p.visibility??1)>.4).map(m);if(pts.length>=4){let x1=1e9,x2=-1e9,y1=1e9,y2=-1e9;for(const p of pts){x1=Math.min(x1,p.x);x2=Math.max(x2,p.x);y1=Math.min(y1,p.y);y2=Math.max(y2,p.y)}
+  if(lm&&now-lmAt<600&&V(11)&&V(12)&&torsoUpright()){const pts=lm.filter(p=>(p.visibility??1)>.4).map(m);if(pts.length>=4){let x1=1e9,x2=-1e9,y1=1e9,y2=-1e9;for(const p of pts){x1=Math.min(x1,p.x);x2=Math.max(x2,p.x);y1=Math.min(y1,p.y);y2=Math.max(y2,p.y)}
     const w=x2-x1,h=y2-y1,pw=Math.max(w*.22,24*dpr()),ph=Math.max(h*.12,24*dpr());if(c.x>x1-pw&&c.x<x2+pw&&c.y>y1-ph-h*.08&&c.y<y2+ph)return true}}
   if(persons.length&&now-objAt<700)for(const b of persons){if(b.s<.45)continue;const p1=m({x:b.x1,y:b.y1}),p2=m({x:b.x2,y:b.y2}),w=p2.x-p1.x,h=p2.y-p1.y;if(c.x>p1.x-w*.06&&c.x<p2.x+w*.06&&c.y>p1.y-h*.05&&c.y<p2.y+h*.04)return true}
   if(faces.length&&now-faceAt<700&&faceHit(c,1.6))return true;
@@ -3177,7 +3189,7 @@ document.querySelectorAll(".mode").forEach(m=>m.onclick=()=>{gmode=m.dataset.m;z
 document.querySelectorAll(".mnav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mnav button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("hidden",t.id!==b.dataset.t));$("start").querySelector(".mbody").scrollTop=0;renderMenu();if(b.dataset.t==="tabRank"){try{lbConnect();renderLb()}catch(e){}}});
 $("pchip").onclick=()=>document.querySelector('.mnav button[data-t="tabProf"]').click();
 function owned(cat,id){return prof.owned.includes(cat+":"+id)}
-function renderShop(){renderDeal();if(shopCat==="crates"){renderCrates();return}$("shopPrev").classList.remove("hidden");if(shopCat==="items"){renderItemShop();return}
+function renderShop(){renderDeal();document.querySelectorAll(".buybar").forEach(x=>x.remove());if(shopCat==="crates"){renderCrates();return}$("shopPrev").classList.remove("hidden");if(shopCat==="items"){renderItemShop();return}
   document.querySelectorAll("#shopSeg button").forEach(b=>b.classList.toggle("on",b.dataset.s===shopCat));
   const wb=$("shopWpn");wb.classList.toggle("hidden",shopCat!=="weapon");wb.innerHTML="";
   if(shopCat==="weapon")for(const k in WEAPONS){const b=document.createElement("button");b.textContent=WEAPONS[k].n;b.className=k===shopWpn?"on":"";b.onclick=()=>{shopWpn=k;shopSel=null;renderShop()};wb.append(b)}
@@ -3187,6 +3199,10 @@ function renderShop(){renderDeal();if(shopCat==="crates"){renderCrates();return}
   if(shopCat==="weapon"){vmPreview(shopWpn,pv,sel.f,{target:true,scale:1.25,tex:sel.tex});const rb=document.createElement("div");rb.className="rar r"+(sel.r||0);rb.textContent=RAR[sel.r||0]+" · "+sel.n;pv.append(rb)}
   else if(shopCat==="dot"){const d=document.createElement("div");d.className="dotp";d.style.background=sel.c;d.style.color=sel.c;pv.append(d)}
   else{const d=document.createElement("div");d.style.cssText=`width:70px;height:120px;border-radius:35px 35px 12px 12px;background:${sel.c};opacity:.55;box-shadow:0 0 18px ${sel.c}`;pv.append(d)}
+  {const own=owned(shopCat,sel.id),eq=sel.id===cur,pr=priceOf(sel),bb=document.createElement("div");bb.className="buybar";
+    const nm=document.createElement("div");nm.innerHTML=`<b></b><small></small>`;nm.querySelector("b").textContent=sel.n;nm.querySelector("small").textContent=eq?"Máš nasazeno":own?"Máš koupeno":(pr<sel.p?`🔥 sleva z ${sel.p} 🪙`:`Máš ${prof.coins} 🪙`);
+    const bt=document.createElement("button");bt.className="btn big buyb"+(eq?" done":own?"":" pay");bt.textContent=eq?"✓ NASAZENO":own?"NASADIT":`🛒 KOUPIT · 🪙 ${pr}`;bt.disabled=eq;if(!own&&prof.coins<pr)bt.classList.add("poor");bt.onclick=()=>shopBuy(sel);
+    bb.append(nm,bt);pv.after(bb);document.querySelectorAll(".buybar").forEach(x=>{if(x!==bb)x.remove()})}
   const g=$("shopGrid");g.innerHTML="";
   for(const s of list){const own=owned(shopCat,s.id),eq=s.id===cur;const c=document.createElement("button");c.className="sk"+(own?" own":"")+(eq?" eq":"")+(s.id===sel.id?" sel":"");
     const sw=document.createElement("div");sw.className="sw";
@@ -3195,12 +3211,13 @@ function renderShop(){renderDeal();if(shopCat==="crates"){renderCrates();return}
     const nm=document.createElement("b");nm.textContent=s.n;const pr=document.createElement("small");const dl=shopCat==="weapon"&&dailyDeal()===s.id;pr.textContent=eq?"✓ NASAZENO":own?"Nasadit":(dl?"🔥 🪙 "+priceOf(s)+" (−40 %)":"🪙 "+s.p);
     c.append(sw,nm,pr);c.onclick=()=>shopClick(s,own);g.append(c)}
   if(shopCat==="weapon")renderUpg()}
-function shopClick(s,own){
-  if(shopSel!==s.id&&!own){shopSel=s.id;renderShop();return} // první klepnutí = náhled
-  if(!own){if(prof.coins<priceOf(s)){toast("Málo mincí – hraj a vydělej si","var(--warn)",1200);shopSel=s.id;renderShop();return}
-    prof.coins-=priceOf(s);prof.owned.push(shopCat+":"+s.id);SND.head();toast("🛒 Koupeno: "+s.n,"var(--acc)",1100)}
-  if(shopCat==="weapon")prof.equip.weapon[shopWpn]=s.id;else prof.equip[shopCat]=s.id;
-  shopSel=null;saveProf();renderMenu()}
+// klepnutí na položku = vybrat (nahoře náhled + velké tlačítko KOUPIT / NASADIT); koupě jedním jasným tlačítkem
+function shopClick(s,own){shopSel=s.id;renderShop();const bb=document.querySelector(".buybar");if(bb)bb.scrollIntoView({behavior:"smooth",block:"nearest"})}
+function shopBuy(s){const own=owned(shopCat,s.id);
+  if(!own){const pr=priceOf(s);if(prof.coins<pr){toast(`Chybí ti ${pr-prof.coins} 🪙 – hraj a vydělej si`,"var(--warn)",1400);return}
+    prof.coins-=pr;prof.owned.push(shopCat+":"+s.id);SND.head();try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}toast("✅ Koupeno a nasazeno: "+s.n,"var(--acc)",1300)}
+  else toast("✓ Nasazeno: "+s.n,"var(--acc)",900);
+  if(shopCat==="weapon")prof.equip.weapon[shopWpn]=s.id;else prof.equip[shopCat]=s.id;saveProf();renderMenu()}
 document.querySelectorAll("#shopSeg button").forEach(b=>b.onclick=()=>{shopCat=b.dataset.s;shopSel=null;renderShop()});
 function renderProfile(){const l=lvlOf(prof.xp);$("avBig").textContent=prof.av;if(document.activeElement!==$("profName"))$("profName").value=prof.name;
   $("profLvl").textContent=`Level ${l} · ${prof.xp} XP · další level za ${xpFor(l+1)-prof.xp} XP`;
@@ -3477,7 +3494,7 @@ function renderItemShop(){document.querySelectorAll("#shopSeg button").forEach(b
 
 // ===== rarity, denní nabídka, vylepšení zbraní (jen proti počítači) =====
 const RAR=["Běžný","Vzácný","Epický","Legendární"];
-function dailyDeal(){const d=new Date(),seed=d.getFullYear()*400+d.getMonth()*31+d.getDate();const pool=SKINS.weapon.filter(s=>s.r>=1&&!owned("weapon",s.id));if(!pool.length)return null;return pool[seed%pool.length].id}
+function dailyDeal(){const d=new Date(),seed=d.getFullYear()*400+d.getMonth()*31+d.getDate();const pool=SKINS.weapon.filter(s=>s.r>=1);if(!pool.length)return null;const id=pool[seed%pool.length].id;return owned("weapon",id)?null:id}
 function priceOf(s){return shopCat==="weapon"&&dailyDeal()===s.id?Math.round(s.p*.6):s.p}
 const UPG={dmg:{n:"Poškození",i:"💥",d:"+25 % proti zombíkům"},mag:{n:"Zásobník",i:"🧰",d:"+20 % nábojů"},rel:{n:"Přebíjení",i:"⚡",d:"−12 % času"}};
 function upgLvl(k,u){try{if(isPvp())return 0;return((prof.upg||{})[k]||{})[u]||0}catch(e){return 0}}
@@ -3589,7 +3606,7 @@ function drawFx(){const now=performance.now(),d=dpr(),W=ov.width,H=ov.height;
     else if(f.type==="part"&&lm){const m=mapper();ctx.strokeStyle=`rgba(255,255,255,${k*.55})`;ctx.fillStyle=`rgba(255,255,255,${k*.06})`;ctx.lineWidth=2.5*d;
       if(f.part==="head"){const n=V(0);if(n){const p=m(n);ctx.beginPath();ctx.arc(p.x,p.y,32*d*zoom,0,7);ctx.fill();ctx.stroke()}}
       else if(f.part==="torso"){const q=[11,12,24,23].map(V);if(q.every(Boolean)){ctx.beginPath();q.map(m).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fill();ctx.stroke()}}}}}
-function drawEnemyTag(){if(gmode!=="pvp"||!lm||performance.now()-lmAt>600)return;const m=mapper(),n=V(0),ls=V(11),rs=V(12);if(!n&&!(ls&&rs))return;if(BF.on&&ls&&rs){const c=m({x:(ls.x+rs.x)/2,y:(ls.y+rs.y)/2+.05});if(bfBlocks(c,personDist()))return}const d=dpr();
+function drawEnemyTag(){if(gmode!=="pvp"||!lm||performance.now()-lmAt>600||!bodyIsEnemy())return;const m=mapper(),n=V(0),ls=V(11),rs=V(12);if(!n&&!(ls&&rs))return;if(BF.on&&ls&&rs){const c=m({x:(ls.x+rs.x)/2,y:(ls.y+rs.y)/2+.05});if(bfBlocks(c,personDist()))return}const d=dpr();
   const p=n?m(n):{x:(m(ls).x+m(rs).x)/2,y:(m(ls).y+m(rs).y)/2-60*d};let sw=ls&&rs?Math.hypot(m(ls).x-m(rs).x,m(ls).y-m(rs).y):80*d;
   const w=Math.max(90*d,Math.min(200*d,sw*1.3)),x=p.x-w/2,y=Math.max(112*d,p.y-sw*.95-24*d),ehp=Math.max(0,enemy?enemy.hp:MAXHP);
   ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillRect(x-3*d,y-17*d,w+6*d,29*d);
@@ -3616,7 +3633,7 @@ function loop(){
   if(playing&&isPvp()){
     const fresh=lm&&now-lmAt<600;
     if(frame%2===0){const W=WEAPONS[weapon];locked=!!aimTest(W.rad);if(locked&&BF.on&&bfBlocks({x:ov.width/2,y:ov.height/2},personDist()))locked=false;const C0={x:ov.width/2,y:ov.height/2};if(locked)locked=bodyEvidence(C0);if(enemyProfile&&frame%6===0){if(locked)locked=isEnemyAt(C0);else locked=nearHuman(C0)&&localProfileMatch(C0)}$("dot").classList.toggle("lock",locked)}
-    if(showSkel&&(fresh||(!poseHasBody()&&smOk&&now-smAt<700&&anyHumanRecent())))drawSilhouette();
+    if(showSkel&&((fresh&&bodyIsEnemy())||(!poseHasBody()&&smOk&&now-smAt<700&&anyHumanRecent())))drawSilhouette();
     if(showSkel&&persons.length&&now-objAt<700){const m=mapper(),d=dpr();ctx.save();ctx.strokeStyle="rgba(123,196,227,.85)";ctx.lineWidth=2*d;ctx.setLineDash([6*d,5*d]);for(const b of persons){const p1=m({x:b.x1,y:b.y1}),p2=m({x:b.x2,y:b.y2});ctx.strokeRect(p1.x,p1.y,p2.x-p1.x,p2.y-p1.y)}ctx.strokeStyle="rgba(255,197,49,.85)";for(const b of phones){const p1=m({x:b.x1,y:b.y1}),p2=m({x:b.x2,y:b.y2});ctx.strokeRect(p1.x,p1.y,p2.x-p1.x,p2.y-p1.y)}ctx.restore()}
     if(!poseHasBody()&&faces.length&&now-faceAt<700&&showSkel){const m=mapper(),d=dpr();ctx.strokeStyle="rgba(255,197,49,.9)";ctx.lineWidth=3*d;for(const b of faces){const p1=m({x:b.xCenter-b.width/2,y:b.yCenter-b.height/2}),p2=m({x:b.xCenter+b.width/2,y:b.yCenter+b.height/2});const w=p2.x-p1.x,h=p2.y-p1.y,l=Math.min(w,h)*.25;ctx.beginPath();[[p1.x,p1.y,1,1],[p2.x,p1.y,-1,1],[p1.x,p2.y,1,-1],[p2.x,p2.y,-1,-1]].forEach(([x,y,sx,sy])=>{ctx.moveTo(x,y+sy*l);ctx.lineTo(x,y);ctx.lineTo(x+sx*l,y)});ctx.stroke()}}
     drawEnemyTag();bfDraw();sqDrawTags();
