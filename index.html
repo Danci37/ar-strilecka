@@ -357,7 +357,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
             <button class="mode" data-m="time"><span class="mi">⏱️</span><b>Časovka</b><small>20 terčů na čas</small></button>
             <button class="mode" data-m="tac"><span class="mi">🪖</span><b>Taktika</b><small>Figuríny střílí zpět</small></button></div></div>
         </div>
-        <div id="codeBox" class="card2"><div class="lbl" style="margin-bottom:6px">Kód hry (všichni stejný)</div><input class="nick" id="code" inputmode="numeric" maxlength="8" placeholder="např. 4721"><div class="seg small" id="duelSeg" style="margin-top:4px"><button class="on" data-d="0">⚔️ Klasika (10 životů)</button><button data-d="1">🤠 Rychlotasení (1 rána)</button></div><div id="sqBox" class="hidden" style="margin-top:6px"><div class="lbl">Tvoje číslo visačky (každý jiné)</div><div class="row" style="gap:6px;align-items:center"><input class="nick" id="sqTag" inputmode="numeric" maxlength="2" style="width:80px;text-align:center" placeholder="1–49"><button class="btn" id="sqPrintMenu">🖨 Vytisknout visačky 1–30</button></div><small style="color:var(--muted)">Visačku s číslem si připni na hruď. Podle ní hra pozná, koho jsi trefil.</small></div></div>
+        <div id="codeBox" class="card2"><div class="lbl" style="margin-bottom:6px">Kód hry (všichni stejný)</div><input class="nick" id="code" inputmode="numeric" maxlength="8" placeholder="např. 4721"><div class="seg small" id="duelSeg" style="margin-top:4px"><button class="on" data-d="0">⚔️ Klasika (10 životů)</button><button data-d="1">🤠 Rychlotasení (1 rána)</button></div><div id="sqBox" class="hidden" style="margin-top:6px"><div class="lbl">Tvoje číslo visačky (každý jiné)</div><div class="row" style="gap:6px;align-items:center"><input class="nick" id="sqTag" inputmode="numeric" maxlength="2" style="width:80px;text-align:center" placeholder="1–39"><button class="btn" id="sqPrintMenu">🖨 Vytisknout visačky 1–30</button></div><small style="color:var(--muted)">Visačku s číslem si připni na hruď. Podle ní hra pozná, koho jsi trefil.</small></div></div>
         <div id="bfBox" class="card2 hidden"><div class="lbl">🏗 Bitevní pole z místnosti</div><div class="seg small" id="bfSeg"><button data-b="0">Vypnuto</button><button data-b="1">Rychlé (otočení dokola)</button><button data-b="2">📍 Přesné – značka na zemi</button></div><small style="color:var(--muted)" id="bfNote"></small></div>
         <div id="modBox" class="card2 hidden"><div class="lbl">Výzva (víc mincí)</div><div class="seg small" id="modSeg" style="flex-wrap:wrap"></div></div>
         <div id="zBox" class="hidden tip">Nejdřív naskenuješ místnost a označíš dveře. Rekord: <b id="bestZ">0</b></div>
@@ -373,7 +373,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 39</p>
+        <p class="ver">verze 40</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
@@ -2398,7 +2398,7 @@ return AR;})();
 // Kdo je kdo: každý hráč má na hrudi vytištěnou visačku (ArUco značka s číslem 1–49).
 // Při zásahu hra přečte visačku v záběru → přesně ví, kterého hráče jsi trefil.
 const SQ_PROTO=1,SQ_MAX=39; // 40–49 = značky místností
-const SQ={ffa:false,team:"red",tag:1,players:{},match:0,limit:20,kills:0,deaths:0,dead:false,respawnAt:0,feed:[],seen:new Set(),pend:[],lastScan:0,marks:[],ended:false};
+const SQ={ffa:false,team:"red",tag:1,players:{},match:0,limit:10,kills:0,deaths:0,dead:false,respawnAt:0,feed:[],seen:new Set(),pend:[],lastScan:0,marks:[],ended:false};
 const TEAMS={red:{n:"Červení",c:"#d8392b"},blue:{n:"Modří",c:"#3f7fd0"}};
 let sqDet=null,sqCan=null,sqCtx=null;
 function sqDetector(){if(!sqDet){sqDet=new ARU.Detector({dictionaryName:"ARUCO_4X4_50"});sqCan=document.createElement("canvas");sqCtx=sqCan.getContext("2d",{willReadFrequently:true})}return sqDet}
@@ -2424,9 +2424,9 @@ function onSquadMsg(d){if(!d||typeof d!=="object")return;lastSeen=Date.now();
     p.name=String(d.name||"Hráč").slice(0,16);p.team=d.team==="blue"?"blue":d.team==="red"?"red":"";p.tag=Math.max(0,Math.min(SQ_MAX,+d.tag||0));p.last=Date.now();
     const pend=SQ.pend.filter(h=>h.to===d.from&&h.m===SQ.match).reduce((a,h)=>a+h.dmg,0);p.hp=Math.max(0,Math.min(MAXHP,(+d.hp||0)-pend));
     if((+d.m||0)===SQ.match){p.k=Math.max(0,+d.k||0);p.dd=Math.max(0,+d.dd||0)}
-    if((+d.m||0)>SQ.match)sqBegin(+d.m,!!d.ffa,+d.lim||20);
+    if((+d.m||0)>SQ.match)sqBegin(+d.m,!!d.ffa,+d.lim||10);
     if(isNew){toast(`➕ ${p.name} se připojil${p.tag?" (#"+p.tag+")":""}`,"var(--acc)",1200);sqCheckTags()}sqRender()}
-  else if(d.t==="start"){if(BF.on&&+d.bp>=0&&+d.bp<BF_PRESETS.length){BF.preset=+d.bp;BF.seed=+d.bs||1;bfGenerate();toast("🏗 Bojiště: "+BF_PRESETS[BF.preset].n,"var(--acc)",1500)}sqBegin(+d.m||Date.now(),!!d.ffa,+d.lim||20)}
+  else if(d.t==="start"){if(BF.on&&+d.bp>=0&&+d.bp<BF_PRESETS.length){BF.preset=+d.bp;BF.seed=+d.bs||1;bfGenerate();toast("🏗 Bojiště: "+BF_PRESETS[BF.preset].n,"var(--acc)",1500)}sqBegin(+d.m||Date.now(),!!d.ffa,+d.lim||10)}
   else if(d.t==="hit"){if(d.to!==myId)return;send({t:"ack",id:d.id});if(SQ.seen.has(d.id))return;SQ.seen.add(d.id);
     if((+d.m||0)!==SQ.match||me.hp<=0||SQ.dead)return;if(shieldUntil>performance.now()-250)return;
     const dmg=Math.max(0,Math.min(12,+d.dmg||0));me.hp=Math.max(0,Math.round((me.hp-dmg)*10)/10);hurtFx(dmg,String(d.part||"").slice(0,20));
@@ -2469,7 +2469,7 @@ function sqLobbyRender(){const L=$("sqLobby");const {list}=sqScores();
   L.innerHTML=`<div class="lbl">Týmová bitva · kód ${escapeHtml(code)} · ${list.length} hráčů</div>
   <div class="seg small" id="sqModeSeg"><button data-f="0" class="${SQ.ffa?"":"on"}">🔴🔵 Týmy</button><button data-f="1" class="${SQ.ffa?"on":""}">👤 Každý sám</button></div>
   ${SQ.ffa?"":`<div class="seg small" id="sqTeamSeg"><button data-t="red" class="${SQ.team==="red"?"on":""}">🔴 Červení</button><button data-t="blue" class="${SQ.team==="blue"?"on":""}">🔵 Modří</button></div>`}
-  <div class="seg small" id="sqLimSeg">${[10,20,30,50].map(v=>`<button data-l="${v}" class="${SQ.limit===v?"on":""}">${v}</button>`).join("")}</div>
+  <div class="seg small" id="sqLimSeg">${[5,10,20,30].map(v=>`<button data-l="${v}" class="${SQ.limit===v?"on":""}">${v}</button>`).join("")}</div>
   <div class="sqList">${list.map(p=>`<div class="sqRow${p.me?" me":""}"><i style="background:${p.team?TEAMS[p.team].c:"#888"}"></i><b>${escapeHtml(p.name)}</b><small>#${p.tag}</small></div>`).join("")}</div>
   <div class="row"><button class="btn" id="sqPrint">🖨 Visačky</button><button class="btn primary" id="sqGo">▶ Start zápasu</button></div>
   <small style="color:var(--muted)">Každý hráč má na hrudi svoje číslo (visačku). Start může dát kdokoliv – zápas se spustí všem.</small>`;
@@ -3560,7 +3560,7 @@ function loop(){
     if(zmode){if(!grab)zombieUpdate(dt);minesUpdate()}
     else if(gmode==="tac"){tacUpdate(dt)}
     else if(isTrain()){trainUpdate(dt)}
-    else{if(!SLAM.on||frame%3===0)feed();if(objOk&&(SLAM.on?frame%6===3:(frame%3===1||(!poseHasBody()&&frame%3===2))))feedObj();if(!SLAM.on&&!poseHasBody()){const f=frame%6;if(!lite&&(f===1||f===4))feedSelf();else if(f===2)feedFace();else if(f===5&&!lite)feedHands()}}
+    else{if(!SLAM.on||frame%3===0)feed();if(objOk&&(SLAM.on?frame%6===3:(poseHasBody()?frame%6===1:frame%3===1)))feedObj();if(!SLAM.on&&!poseHasBody()){const f=frame%6;if(!lite&&(f===1||f===4))feedSelf();else if(f===2)feedFace();else if(f===5&&!lite)feedHands()}}
   }
   ctx.clearRect(0,0,ov.width,ov.height);
   if(playing&&isPvp()){
