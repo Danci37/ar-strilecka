@@ -347,13 +347,15 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
         </div>
         <div class="card2 loginbox" id="loginBox"></div>
         <div class="modes">
-          <div class="mgroup"><div class="mgh">S kamarády · online</div><div class="mrow two">
-            <button class="mode on" data-m="pvp"><span class="mi">⚔️</span><b>Souboj 1 na 1</b><small>Ty proti kamarádovi</small></button>
-            <button class="mode" data-m="tdm"><span class="mi">👥</span><b>Týmová bitva</b><small>Týmy nebo deathmatch · až 30 hráčů</small></button></div></div>
+          <div class="mgroup"><div class="mgh">Multiplayer · 2 až 20+ hráčů</div><div class="mrow two">
+            <button class="mode" data-m="tdm" data-ffa="1"><span class="mi">💀</span><b>Deathmatch</b><small>Každý proti každému · kdo dřív 10 zabití</small></button>
+            <button class="mode" data-m="tdm" data-ffa="0"><span class="mi">🔴🔵</span><b>Týmová bitva</b><small>Team deathmatch · 2v2, 3v3 až 10v10</small></button></div>
+            <div class="mrow two" style="margin-top:8px;grid-template-columns:1fr"><button class="mode on" data-m="pvp" style="min-height:0;flex-direction:row;align-items:center;gap:10px"><span class="mi">⚔️</span><b>Souboj 1 na 1</b><small>· ty proti kamarádovi, 10 životů</small></button></div></div>
           <div class="mgroup"><div class="mgh">Zombie</div><div class="mrow two">
             <button class="mode" data-m="zombie"><span class="mi">🧟</span><b>Přežití</b><small>Vlny zombíků z tvých dveří</small></button>
             <button class="mode" data-m="base"><span class="mi">🏴</span><b>Obrana základny</b><small>Ubraň bednu</small></button></div></div>
           <div class="mgroup"><div class="mgh">Sám · střelnice a výzvy</div><div class="mrow scroll">
+            <button class="mode" data-m="rhythm"><span class="mi">🎵</span><b>Rytmus</b><small>Vlna terčů do hudby</small></button>
             <button class="mode" data-m="balloon"><span class="mi">🎈</span><b>Balónky</b><small>Praskej, bomby ne!</small></button>
             <button class="mode" data-m="train"><span class="mi">🎯</span><b>Střelnice</b><small>60 s terčů</small></button>
             <button class="mode" data-m="hs"><span class="mi">💀</span><b>Headshot</b><small>Malé terče, 30 s</small></button>
@@ -377,7 +379,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 44</p>
+        <p class="ver">verze 45</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
@@ -508,7 +510,7 @@ const WEAPONS={
   shotgun:{flash:1.5,n:"Brokovnice",s:"BROK",mag:6,mult:2.4,cd:760,reload:520,shell:true,rad:12,kick:1.25,pellets:9,cone:34,info:"Zblízka ničivá, zdálky slabá"},
   sniper:{flash:1.3,n:"Sniperka",s:"SNP",mag:5,mult:3.5,cd:1250,reload:2500,rad:3,kick:1.4,zoom:true,info:"Zoom 2–8×, headshot = konec"}
 };
-const TRAIN_M=["train","hs","gun","time","balloon"];function isTrain(){return TRAIN_M.includes(gmode)}
+const TRAIN_M=["train","hs","gun","time","balloon","rhythm"];function isTrain(){return TRAIN_M.includes(gmode)}
 const PARTS={head:{n:"HLAVA",d:3},torso:{n:"TRUP",d:2},limb:{n:"RUKA/NOHA",d:1}};
 const $=id=>document.getElementById(id);
 let vid=$("vid");const ov=$("ov"),ctx=ov.getContext("2d"),vm=$("vm"),vmWrap=$("vmWrap");
@@ -570,7 +572,7 @@ $("goBtn").onclick=async()=>{
   else beginTrain();
   if(!loopOn){loopOn=true;requestAnimationFrame(loop)}
 };
-function backToMenu(){document.body.classList.remove("ingame");playing=false;fireUp();if(reloading)cancelReload();["hud","controls","status","score","newBtn","over","scanUI","sqLobby","sqLobbyBtn","sqBoard","grabUI"].forEach(i=>$(i).classList.add("hidden"));scanning=false;bfStop();grab=null;if(SLAM.on)slamStop();
+function backToMenu(){try{clearInterval(RH.timer);RH.state="off"}catch(e){}document.body.classList.remove("ingame");playing=false;fireUp();if(reloading)cancelReload();["hud","controls","status","score","newBtn","over","scanUI","sqLobby","sqLobbyBtn","sqBoard","grabUI"].forEach(i=>$(i).classList.add("hidden"));scanning=false;bfStop();grab=null;if(SLAM.on)slamStop();
   zombies=[];barricades=[];mines=[];targets=[];tac=[];tacLeft=0;tEnd=Infinity;if(tTimeEl)tTimeEl.classList.add("hidden");
   try{mq&&mq.end(true)}catch(e){}mq=null;mqOk=false;clearInterval(tickT);enemy=null;overShown=false;me.round=0;setZoom(1);$("settings").classList.remove("open");
   $("start").classList.remove("hidden");renderMenu();lbConnect()}
@@ -989,7 +991,10 @@ $("againBtn").onclick=newRound;$("newBtn").onclick=newRound;
 
 // ---------- gyroskop ----------
 async function askGyro(){if(gyroAsked)return;gyroAsked=true;try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
-  addEventListener("deviceorientation",e=>{if(e.alpha==null||SLAM.on)return;const yaw=e.webkitCompassHeading!=null?e.webkitCompassHeading:(360-e.alpha);gyro.yaw=yaw;gyro.pitch=(e.beta||90)-90;gyro.ok=true});
+  // natočení telefonu z gyroskopu (ne z kompasu – ten skáče): plná rotace alfa/beta/gama → kam míří kamera, kde je „nahoře“ a „vpravo“
+  addEventListener("deviceorientation",e=>{if(e.alpha==null||SLAM.on)return;const D=Math.PI/180,a=e.alpha*D,b=(e.beta||0)*D,g=(e.gamma||0)*D,cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
+    const r=[cA*cG-sA*sB*sG,cG*sA+cA*sB*sG,-cB*sG],u=[-cB*sA,cA*cB,sB],f=[-(cG*sA*sB+cA*sG),-(sA*sG-cA*cG*sB),-(cB*cG)];
+    gyro.r=r;gyro.u=u;gyro.f=f;gyro.yaw=(Math.atan2(f[0],f[1])/D+360)%360;gyro.pitch=Math.asin(Math.max(-1,Math.min(1,f[2])))/D;gyro.ok=true});
   await new Promise(r=>setTimeout(r,250))}
 let gyroAsked=false;
 
@@ -1053,6 +1058,9 @@ let LFOV=63;
 function focal(){const r=coverRect();return Math.max(r.dw,r.dh)/2/Math.tan(LFOV*Math.PI/360)*zoom}
 function project(yaw,dist,hy=0){if(SLAM.on&&SLAM.P)return slamProject(yaw,dist,hy);const W=ov.width,H=ov.height,f=focal();
   const dx=gyro.ok?angDiff(yaw,gyro.yaw):((yaw%60)-30);
+  // přesná projekce z plné rotace telefonu (i když ho nakloníš do strany) → předměty drží na místě
+  if(gyro.ok&&gyro.f){const D=Math.PI/180,P=[Math.sin(yaw*D)*dist,Math.cos(yaw*D)*dist,hy-EYE],cz=P[0]*gyro.f[0]+P[1]*gyro.f[1]+P[2]*gyro.f[2];if(cz<.15)return{vis:false,dx};
+    const cx=P[0]*gyro.r[0]+P[1]*gyro.r[1]+P[2]*gyro.r[2],cy=P[0]*gyro.u[0]+P[1]*gyro.u[1]+P[2]*gyro.u[2],x=W/2+cx/cz*f,y=H/2-cy/cz*f;return{x,y,s:f/Math.hypot(dist,EYE),vis:x>-W*.3&&x<W*1.3,dx}}
   if(Math.abs(dx)>80)return{vis:false,dx};
   const x=W/2+Math.tan(dx*Math.PI/180)*f;
   const pitch=(gyro.ok?gyro.pitch:-8)*Math.PI/180;
@@ -1194,6 +1202,12 @@ function grabUpdate(){if(!grab)return;const now=performance.now();if(grab.z.dyin
   const g=ctx.createRadialGradient(W/2,H/2,H*.15,W/2,H/2,H*.75);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,`rgba(70,0,0,${.45+.15*Math.sin(now/90)})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
 $("grabUI").addEventListener("pointerdown",e=>{e.preventDefault();grabTap(1)});
 let lastShake=0;window.addEventListener("devicemotion",e=>{if(!grab)return;const a=e.acceleration||e.accelerationIncludingGravity;if(!a)return;const m=Math.hypot(a.x||0,a.y||0,a.z||0)-(e.acceleration?0:9.8);const now=performance.now();if(m>14&&now-lastShake>180){lastShake=now;grabTap(2)}});
+
+// dveře jako svítící portál (2 m vysoký rám na místě dveří) – je jasně vidět, odkud zombíci lezou
+function drawDoorPortal(dr){const d=dpr(),hw=.45,a=Math.atan2(hw,dr.dist)*180/Math.PI,L=project((dr.yaw-a+360)%360,Math.hypot(dr.dist,hw),0),R=project((dr.yaw+a)%360,Math.hypot(dr.dist,hw),0),LT=project((dr.yaw-a+360)%360,Math.hypot(dr.dist,hw),2.05),RT=project((dr.yaw+a)%360,Math.hypot(dr.dist,hw),2.05);
+  if(!L.vis||!R.vis||!LT.vis||!RT.vis)return;const now=performance.now(),spawning=zombies.some(z=>z.born&&now-z.born<900&&Math.abs(angDiff(z.yaw,dr.yaw))<8),pulse=.5+.5*Math.sin(now/300);
+  ctx.save();const g=ctx.createLinearGradient(0,LT.y,0,L.y);g.addColorStop(0,"rgba(20,0,0,.15)");g.addColorStop(1,`rgba(60,10,0,${spawning?.55:.35})`);ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(L.x,L.y);ctx.lineTo(R.x,R.y);ctx.lineTo(RT.x,RT.y);ctx.lineTo(LT.x,LT.y);ctx.closePath();ctx.fill();
+  ctx.strokeStyle=spawning?`rgba(255,80,40,${.7+pulse*.3})`:`rgba(255,197,49,${.35+pulse*.25})`;ctx.lineWidth=(spawning?4:2.5)*d;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=14*d;ctx.stroke();ctx.restore()}
 
 // ================= REALISTICKÉ KAMUFLÁŽE (procedurální textury přes celou zbraň) =================
 const CAMO_CACHE={},TEX_CACHE={};
@@ -3068,6 +3082,97 @@ function roomPanel(){const P=$("bfPanel"),o=BF.sel>=0?BF.items[BF.sel]:null,type
   $("rmPrint").onclick=roomPrint;$("rmClear").onclick=()=>{if(!BF.clr){BF.clr=true;roomPanel();return}BF.clr=false;BF.items=[];BF.sel=-1;bfSave();roomPanel()};
   $("bfEdit").onclick=()=>{BF.edit=!BF.edit;roomPanel()};$("bfClose").onclick=()=>{BF.edit=false;BF.sel=-1;BF.clr=false;roomSave();P.classList.add("hidden")}}
 
+// ================= 🎵 RYTMUS – ukotvíš bod v místnosti, z něj na tebe do rytmu letí terče =================
+// Hudba se skládá v telefonu (bicí, basa, melodie) a terče přilétají přesně na doby.
+const RH={state:"off",yaw:0,t0:0,bpm:118,beat:60/118,notes:[],idx:0,live:[],rings:[],sched:0,next:0,end:0,energy:10,perfect:0,great:0,good:0,miss:0,maxCombo:0,flash:0,timer:null,lastBeat:-1};
+const RH_COL=["#ff3fa4","#3fd2ff","#b06cff","#47e08a","#ffb300"],RH_ROWS=[1.05,1.42,1.8],RH_HIT=2.2,RH_FAR=11;
+function rhChart(){const N=[],bars=44;let seed=7;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+  for(let b=2;b<bars;b++){const sec=b<10?0:b<20?1:b<30?2:3;
+    for(let q=0;q<8;q++){const beat=b*4+q/2;let on=false;
+      if(sec===0)on=q%2===0;else if(sec===1)on=q%2===0||(q===3||q===7)&&R()<.5;else if(sec===2)on=q%2===0||R()<.45;else on=q%2===0||R()<.7;
+      if(!on)continue;const k=R();N.push({beat,lane:Math.floor(R()*5)-2,row:Math.floor(R()*3),kind:k<.07&&sec>0?"bomb":k<.13?"gold":"n",hit:0,miss:0})}
+    if(sec>=2&&b%4===3){N.push({beat:b*4+3.5,lane:-2,row:2,kind:"n",hit:0,miss:0});N.push({beat:b*4+3.5,lane:2,row:2,kind:"n",hit:0,miss:0})}}
+  return{notes:N,bars}}
+function rhInit(){audio();const c=rhChart();Object.assign(RH,{state:"anchor",notes:c.notes,idx:0,live:[],rings:[],energy:10,perfect:0,great:0,good:0,miss:0,maxCombo:0,flash:0,lastBeat:-1,bars:c.bars});
+  tScore=0;tCombo=0;tHits=0;tEnd=Infinity;me.hp=MAXHP;updateHud();countUntil=0;
+  $("enName").textContent="🎵 RYTMUS";$("enHp").textContent="ukotvi bod → vlna terčů do rytmu";$("enBar").style.width="100%";
+  if(!tTimeEl){tTimeEl=document.createElement("div");tTimeEl.className="tgt-time";$("app").append(tTimeEl)}tTimeEl.classList.remove("hidden");tTimeEl.textContent="";
+  setStatus("<b>●</b> Namiř tam, odkud mají terče letět (2–4 m před sebou), a zmáčkni <b>PAL</b>");trainHud()}
+function rhAnchor(){RH.yaw=gyro.yaw;RH.state="play";audio();RH.t0=(ac?ac.currentTime:performance.now()/1000)+2.2;RH.next=0;RH.end=RH.t0+RH.bars*4*RH.beat+2;
+  clearInterval(RH.timer);RH.timer=setInterval(rhSchedule,25);SND.reloadIn();toast("📍 UKOTVENO – připrav se!","var(--acc)",1400);say("Připrav se",1);setStatus("<b>●</b> Střílej terče, než k tobě doletí · 💀 nestřílej")}
+function rhNow(){return ac?ac.currentTime:performance.now()/1000}
+// ---- hudba: bicí + basa + arpeggio, plánováno dopředu (přesné načasování) ----
+const RH_BASS=[45,41,48,43],RH_ARP=[[57,60,64,69],[53,57,60,65],[60,64,67,72],[55,59,62,67]];
+function mtof(m){return 440*Math.pow(2,(m-69)/12)}
+function rhTone(f,t,dur,type,vol,lp){if(!ac||!soundOn)return;const o=ac.createOscillator(),g=ac.createGain(),fl=ac.createBiquadFilter();o.type=type;o.frequency.setValueAtTime(f,t);fl.type="lowpass";fl.frequency.setValueAtTime(lp||2000,t);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(fl).connect(g).connect(master);o.start(t);o.stop(t+dur+.05)}
+function rhSchedule(){if(RH.state!=="play"||!ac)return;const now=ac.currentTime,ahead=now+.15,b8=RH.beat/2;
+  while(RH.t0+RH.next*b8<ahead){const i=RH.next,t=RH.t0+i*b8,bar=Math.floor(i/8),q=i%8,at=t-now;RH.next++;if(bar>=RH.bars)break;const sec=bar<10?0:bar<20?1:bar<30?2:3;
+    if(bar<2){if(q%2===0)beep(q===0?1320:880,.05,"square",.06);continue} // odpočet „tik“
+    if(q%4===0)thump(55,.32,1,at);if(q===4&&sec>0||q===2&&sec>=2&&Math.random()<.5)thump(55,.22,.8,at);
+    if(q===2||q===6)noise(.16,2600,900,.8,.55,"bandpass",at);
+    noise(.03,9000,7000,1.2,q%2?.12:.2,"highpass",at);
+    const ch=Math.floor(bar/2)%4;if(q%2===0)rhTone(mtof(RH_BASS[ch]),t,b8*1.8,"sawtooth",.22,500);
+    if(sec>=1){const n=RH_ARP[ch][q%4]+(sec>=3&&q>=4?12:0);rhTone(mtof(n),t,b8*.9,"triangle",.09,3500)}}}
+// ---- pozice terče ve světě: z ukotveného bodu letí k tobě ----
+function rhPos(n,now){const tArr=RH.t0+n.beat*RH.beat,travel=RH.beat*(n.beat<80?2.4:n.beat<120?2.1:1.8),k=1-(tArr-now)/travel,d=RH_FAR-(RH_FAR-RH_HIT)*k;
+  const lat=n.lane*.5,yaw=(RH.yaw+Math.atan2(lat,Math.max(.3,d))*180/Math.PI+360)%360,dist=Math.hypot(d,lat);return{d,k,yaw,dist,hy:RH_ROWS[n.row],tArr}}
+function rhUpdate(dt){if(RH.state==="anchor")return;if(RH.state!=="play")return;const now=rhNow();
+  // nové terče
+  while(RH.idx<RH.notes.length){const n=RH.notes[RH.idx],p=rhPos(n,now);if(p.k<0)break;RH.live.push(n);RH.idx++}
+  // prošlé terče = minuto
+  for(const n of RH.live){if(n.hit||n.miss)continue;const p=rhPos(n,now);if(p.d<.85){n.miss=performance.now();if(n.kind!=="bomb"){RH.miss++;tCombo=0;me.hp=Math.max(0,me.hp-.6);updateHud();SND.empty&&SND.empty();try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}if(me.hp<=0){rhFinish(false);return}}trainHud()}}
+  RH.live=RH.live.filter(n=>!((n.hit&&performance.now()-n.hit>500)||(n.miss&&performance.now()-n.miss>300)));
+  // tunelové kroužky na každou dobu
+  const beatNo=Math.floor((now-RH.t0)/RH.beat);if(beatNo!==RH.lastBeat&&beatNo>=0){RH.lastBeat=beatNo;RH.rings.push({beat:beatNo+2.4});RH.flash=1}RH.flash=Math.max(0,RH.flash-dt*4);
+  RH.rings=RH.rings.filter(r=>rhPos({beat:r.beat,lane:0,row:0},now).d>.9);
+  const left=Math.max(0,RH.end-now);if(tTimeEl)tTimeEl.textContent=now<RH.t0?"Připrav se… "+Math.ceil(RH.t0-now):(left).toFixed(0)+" s";
+  if(now>RH.end)rhFinish(true)}
+function rhHitAt(pt,rad){if(RH.state!=="play")return null;const now=rhNow();let best=null;
+  for(const n of RH.live){if(n.hit||n.miss)continue;const q=rhPos(n,now);if(q.d<.85||q.d>RH_FAR)continue;const p=project(q.yaw,q.dist,q.hy);if(!p.vis)continue;const r=.26*p.s+rad,dd=Math.hypot(pt.x-p.x,pt.y-p.y);
+    if(dd<r&&(!best||q.d<best.q.d))best={n,q,p,t:n}}return best}
+function rhShoot(W,c){if(RH.state==="anchor"){rhAnchor();return}const d=dpr();let h=null;
+  if(W.pellets){for(let i=0;i<W.pellets;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*W.cone*d;const x=rhHitAt({x:c.x+Math.cos(a)*r,y:c.y+Math.sin(a)*r},2*d);if(x&&(!h||x.q.d<h.q.d))h=x}}else h=rhHitAt(c,6*d);
+  addImpact(c,!!h,null);if(!h){return}
+  const n=h.n;n.hit=performance.now();
+  if(n.kind==="bomb"){tCombo=0;me.hp=Math.max(0,me.hp-2);updateHud();SND.block&&SND.block();try{navigator.vibrate&&navigator.vibrate([60,40,90])}catch(e){}toast("💀 BOMBA!","var(--hit)",700);dmgPops.push({t:performance.now(),v:"−2 ♥",dx:0,head:false,x:h.p.x,y:h.p.y});if(me.hp<=0)rhFinish(false);trainHud();return}
+  const err=Math.abs(rhNow()-h.q.tArr),grade=err<.12?"PERFECT":err<.25?"GREAT":"GOOD";RH[grade.toLowerCase()]++;tHits++;stats.hits++;tCombo++;RH.maxCombo=Math.max(RH.maxCombo,tCombo);
+  const mult=1+Math.min(3,Math.floor(tCombo/10));let pts=(grade==="PERFECT"?300:grade==="GREAT"?200:100)*(n.kind==="gold"?3:1)*mult;tScore+=pts;me.hp=Math.min(MAXHP,me.hp+.25);updateHud();
+  hitMarker(grade==="PERFECT",false);(grade==="PERFECT"?SND.head:SND.hit)();dmgPops.push({t:performance.now(),v:grade+(mult>1?" ×"+mult:""),dx:0,head:grade==="PERFECT",x:h.p.x,y:h.p.y});
+  if(tCombo>0&&tCombo%25===0){toast("🔥 KOMBO "+tCombo,"var(--warn)",800);say("Kombo "+tCombo,1)}trainHud()}
+function rhDraw(){const d=dpr(),now=rhNow();
+  if(RH.state==="anchor"){const cx=ov.width/2,cy=ov.height/2,t=performance.now()/400;ctx.save();ctx.strokeStyle="rgba(63,210,255,.9)";ctx.lineWidth=3*d;ctx.setLineDash([8*d,6*d]);ctx.beginPath();ctx.arc(cx,cy,(40+Math.sin(t)*6)*d,0,7);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle="#fff";ctx.font=`700 ${15*d}px Oswald`;ctx.textAlign="center";ctx.fillText("📍 ZAMIŘ SEM A ZMÁČKNI PAL",cx,cy-60*d);ctx.restore();return}
+  // tunel: rohy chodby od ukotveného bodu až k tobě
+  const corner=(dd,lat,hy)=>{const yaw=(RH.yaw+Math.atan2(lat,Math.max(.3,dd))*180/Math.PI+360)%360;return project(yaw,Math.hypot(dd,lat),hy)};
+  ctx.save();const pulse=.35+RH.flash*.5;
+  for(const [lat,hy] of [[-1.35,.7],[1.35,.7],[-1.35,2.15],[1.35,2.15]]){ctx.strokeStyle=`rgba(63,210,255,${pulse*.6})`;ctx.lineWidth=2*d;ctx.beginPath();let first=true;for(let dd=RH_FAR;dd>=1.2;dd-=.5){const p=corner(dd,lat,hy);if(!p.vis||p.x<-ov.width||p.x>2*ov.width){first=true;continue}if(first){ctx.moveTo(p.x,p.y);first=false}else ctx.lineTo(p.x,p.y)}ctx.stroke()}
+  for(const r of RH.rings){const q=rhPos({beat:r.beat,lane:0,row:0},now);if(q.d>RH_FAR||q.d<1)continue;const pts=[[-1.35,.7],[1.35,.7],[1.35,2.15],[-1.35,2.15]].map(([l,h])=>corner(q.d,l,h));if(pts.some(p=>!p.vis))continue;
+    const a=Math.min(1,(RH_FAR-q.d)/2)*Math.min(1,(q.d-1)/1.2);ctx.strokeStyle=`rgba(176,108,255,${a*.55})`;ctx.lineWidth=(1.5+(q.d<3?1.5:0))*d;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke()}
+  // zóna zásahu
+  {const pts=[[-1.35,.7],[1.35,.7],[1.35,2.15],[-1.35,2.15]].map(([l,h])=>corner(RH_HIT,l,h));if(pts.every(p=>p.vis)){ctx.strokeStyle=`rgba(255,255,255,${.25+RH.flash*.4})`;ctx.lineWidth=3*d;ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.stroke()}}
+  // portál v ukotveném bodě
+  {const p=corner(RH_FAR,0,1.42);if(p.vis){const R=1.1*p.s*(1+RH.flash*.15),g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,R);g.addColorStop(0,"rgba(255,255,255,.9)");g.addColorStop(.25,"rgba(176,108,255,.6)");g.addColorStop(1,"rgba(63,210,255,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,R,0,7);ctx.fill()}}
+  // terče (od nejvzdálenějších)
+  const L=RH.live.map(n=>({n,q:rhPos(n,now)})).sort((a,b)=>b.q.d-a.q.d);
+  for(const {n,q} of L){const p=project(q.yaw,q.dist,q.hy);if(!p.vis){if(!n.hit&&!n.miss&&n.kind!=="bomb"){const side=p.dx>0?1:-1;ctx.fillStyle="rgba(63,210,255,.9)";ctx.font=`700 ${18*d}px sans-serif`;ctx.textAlign="center";ctx.fillText(side>0?"▶":"◀",side>0?ov.width-24*d:24*d,ov.height*.45)}continue}
+    const S=.26*p.s,col=n.kind==="bomb"?"#ff3b4e":n.kind==="gold"?"#ffd23f":RH_COL[(n.lane+2)%5];ctx.save();ctx.translate(p.x,p.y);
+    if(n.hit){const k=(performance.now()-n.hit)/500;ctx.globalAlpha=1-k;ctx.strokeStyle=col;ctx.lineWidth=3*d;for(let i=0;i<8;i++){const a=i*.785;ctx.beginPath();ctx.moveTo(Math.cos(a)*S*(.4+k),Math.sin(a)*S*(.4+k));ctx.lineTo(Math.cos(a)*S*(1+k*2.5),Math.sin(a)*S*(1+k*2.5));ctx.stroke()}ctx.restore();continue}
+    if(n.miss)ctx.globalAlpha=.3;
+    ctx.rotate(performance.now()/600+n.beat);ctx.shadowColor=col;ctx.shadowBlur=18*d;ctx.fillStyle=col;ctx.beginPath();ctx.rect(-S,-S,2*S,2*S);ctx.fill();ctx.shadowBlur=0;
+    ctx.fillStyle="rgba(255,255,255,.35)";ctx.fillRect(-S,-S,2*S,S*.6);ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=2*d;ctx.strokeRect(-S,-S,2*S,2*S);
+    ctx.rotate(-(performance.now()/600+n.beat));ctx.fillStyle="#fff";ctx.font=`700 ${S*1.1}px sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(n.kind==="bomb"?"💀":n.kind==="gold"?"★":"",0,0);
+    // čára „zámku“, když je terč v zóně
+    if(Math.abs(q.d-RH_HIT)<.7){ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=2*d;ctx.beginPath();ctx.arc(0,0,S*1.6,0,7);ctx.stroke()}
+    ctx.restore()}
+  for(const f of dmgPops){if(f.x==null)continue;const k=(performance.now()-f.t)/700;if(k<1){ctx.globalAlpha=1-k;ctx.fillStyle=f.head?"#ffd23f":"#3fd2ff";ctx.font=`800 ${20*d}px Oswald, sans-serif`;ctx.textAlign="center";ctx.fillText(f.v,f.x,f.y-k*50*d);ctx.globalAlpha=1}}
+  ctx.restore()}
+function rhHud(){$("score").innerHTML=`<span style="color:var(--acc)">${tScore}</span><small>KOMBO ×${tCombo}${tCombo>=10?" · násobič "+(1+Math.min(3,Math.floor(tCombo/10))):""}</small>`}
+function rhFinish(ok){if(RH.state==="done")return;RH.state="done";clearInterval(RH.timer);fireUp();const best=prof.stats.bestR||0,rec=tScore>best;
+  const tot=RH.perfect+RH.great+RH.good+RH.miss,acc=tot?Math.round((RH.perfect+RH.great*.8+RH.good*.5)/tot*100):0;
+  showOver(ok?(rec?"NOVÝ REKORD!":"SKLADBA DOHRÁNA"):"ENERGIE DOŠLA",`${tScore} bodů · přesnost ${acc} % · max kombo ${RH.maxCombo} · ✨${RH.perfect} 👍${RH.great} 👌${RH.good} ✖${RH.miss}${rec?"":" · rekord "+best}`);
+  if(rec)prof.stats.bestR=tScore;grantRewards({mode:"rhythm",score:tScore});if(tTimeEl)tTimeEl.classList.add("hidden")}
+
 // ================= PROFIL, MINCE, XP, OBCHOD, DENNÍ ÚKOLY =================
 const AVATARS=[["🙂",1],["😎",1],["🤠",1],["🥷",2],["👽",3],["🤖",4],["💀",5],["🦊",6],["🐺",7],["🦅",8],["🐉",10],["👑",12]];
 const SKINS={
@@ -3160,6 +3265,7 @@ function grantRewards(r){ // r: {mode, win, score, zkills, wave}
   if(r.mode==="zombie"||r.mode==="base"){coins+=Math.round(r.score/25);xp+=Math.round(r.score/8);st.zkills+=r.zkills||0;st.kills+=r.zkills||0;st.bestZ=Math.max(st.bestZ,r.score);st.bestWave=Math.max(st.bestWave,r.wave||0);dailyEvent("zkill",r.zkills||0);dailyEvent("wave",r.wave||0)}
   if(r.mode==="train"){coins+=Math.round(r.score/40);xp+=Math.round(r.score/12);st.bestT=Math.max(st.bestT,r.score);dailyEvent("train",r.score)}
   if(r.mode==="hs"){coins+=Math.round(r.score/30);xp+=Math.round(r.score/10);st.bestHS=Math.max(st.bestHS,r.score)}
+  if(r.mode==="rhythm"){coins+=Math.round(r.score/120);xp+=Math.round(r.score/30)}
   if(r.mode==="balloon"){coins+=Math.round(r.score/35);xp+=Math.round(r.score/10)}
   if(r.mode==="gun"||r.mode==="time"){coins+=Math.round(r.score/30);xp+=Math.round(r.score/10)}
   if(r.mode==="tac"){coins+=Math.round(r.score/35);xp+=Math.round(r.score/10);st.bestTac=Math.max(st.bestTac||0,r.score)}
@@ -3176,16 +3282,16 @@ function grantRewards(r){ // r: {mode, win, score, zkills, wave}
 // ---- menu ----
 let gmode="pvp",shopCat="weapon",shopWpn="rifle",shopSel=null;
 function renderMenu(){ensureDaily();checkLogin();applyLook();
-  try{const mb=document.querySelector(`.mode[data-m="${gmode}"]`);$("goBtn").textContent="▶ HRÁT · "+(mb?mb.querySelector("b").textContent:"");if(prof.bfOn){prof.bfOn=0;saveProf()}}catch(e){}
+  try{const mb=document.querySelector(".mode.on")||document.querySelector(`.mode[data-m="${gmode}"]`);$("goBtn").textContent="▶ HRÁT · "+(mb?mb.querySelector("b").textContent:"");if(prof.bfOn){prof.bfOn=0;saveProf()}}catch(e){}
   try{ensureWeekly();const n=prof.daily.tasks.filter(t=>{const q=DAILY_POOL.find(x=>x.id===t.id);return q&&!t.claimed&&t.prog>=q.g}).length+prof.weekly.tasks.filter(t=>{const q=WEEK_POOL.find(x=>x.id===t.id);return q&&!t.claimed&&t.prog>=q.g}).length;
     const tb=$("taskBadge");if(tb){tb.textContent=n;tb.classList.toggle("hidden",!n)}if($("shopCoins"))$("shopCoins").textContent="🪙 "+prof.coins}catch(e){}
   const l=lvlOf(prof.xp),a=xpFor(l),b=xpFor(l+1);$("pAv").textContent=prof.av;$("pName").textContent=prof.name||"Nový hráč";$("pLvl").textContent="LVL "+l;$("pXp").style.width=Math.min(100,(prof.xp-a)/(b-a)*100)+"%";$("pCoins").textContent="🪙 "+prof.coins;
   $("nameAsk").classList.toggle("hidden",!!prof.name);
-  $("bestZ").textContent=prof.stats.bestZ;$("bestT").textContent=gmode==="balloon"?(prof.stats.bestB||0):gmode==="time"?(prof.stats.bestTime?prof.stats.bestTime+" s":"–"):gmode==="gun"?(prof.stats.bestGG?prof.stats.bestGG+" s":"–"):gmode==="hs"?prof.stats.bestHS:prof.stats.bestT;
-  document.querySelectorAll(".mode").forEach(m=>m.classList.toggle("on",m.dataset.m===gmode));
+  $("bestZ").textContent=prof.stats.bestZ;$("bestT").textContent=gmode==="rhythm"?(prof.stats.bestR||0):gmode==="balloon"?(prof.stats.bestB||0):gmode==="time"?(prof.stats.bestTime?prof.stats.bestTime+" s":"–"):gmode==="gun"?(prof.stats.bestGG?prof.stats.bestGG+" s":"–"):gmode==="hs"?prof.stats.bestHS:prof.stats.bestT;
+  document.querySelectorAll(".mode").forEach(m=>m.classList.toggle("on",m.dataset.m===gmode&&(m.dataset.ffa==null||+m.dataset.ffa===(prof.sqFfa===1?1:0))));
   $("codeBox").classList.toggle("hidden",!isPvp());$("duelSeg").classList.toggle("hidden",gmode!=="pvp");$("sqBox").classList.toggle("hidden",gmode!=="tdm");$("bfBox").classList.add("hidden");const bfv=prof.bfOn===true?1:(+prof.bfOn||0);document.querySelectorAll("#bfSeg button").forEach(b=>{b.classList.toggle("on",+b.dataset.b===bfv);b.onclick=()=>{prof.bfOn=+b.dataset.b;saveProf();renderMenu()}});$("bfNote").textContent=bfv===2?"Polož na zem vytištěnou značku místnosti – podle ní hra přesně zná podlahu a velikost. Zábrany si postavíš sám a zůstanou na místě i příště. Prostorové sledování: 8th Wall engine © Niantic Spatial, Inc.":"";if(!$("sqTag").value&&prof.sqTag)$("sqTag").value=prof.sqTag;renderMods();$("zBox").classList.toggle("hidden",!zmode);$("tBox").classList.toggle("hidden",!isTrain());$("tacBox").classList.toggle("hidden",gmode!=="tac");$("bestTac").textContent=prof.stats.bestTac||0;
   renderShop();renderProfile();renderProgress()}
-document.querySelectorAll(".mode").forEach(m=>m.onclick=()=>{gmode=m.dataset.m;zmode=gmode==="zombie"||gmode==="base";if(zmode&&!ZIMG.frames.length)loadZImgs();renderMenu()});
+document.querySelectorAll(".mode").forEach(m=>m.onclick=()=>{gmode=m.dataset.m;if(m.dataset.ffa!=null){prof.sqFfa=+m.dataset.ffa;saveProf()}zmode=gmode==="zombie"||gmode==="base";if(zmode&&!ZIMG.frames.length)loadZImgs();renderMenu()});
 document.querySelectorAll(".mnav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mnav button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("hidden",t.id!==b.dataset.t));$("start").querySelector(".mbody").scrollTop=0;renderMenu();if(b.dataset.t==="tabRank"){try{lbConnect();renderLb()}catch(e){}}});
 $("pchip").onclick=()=>document.querySelector('.mnav button[data-t="tabProf"]').click();
 function owned(cat,id){return prof.owned.includes(cat+":"+id)}
@@ -3241,27 +3347,27 @@ $("mVoice").onclick=()=>{prof.voice=prof.voice===false;saveProf();applyLook();re
 // ================= STŘELNICE + HEADSHOT VÝZVA =================
 let tBombs=0,targets=[],tScore=0,tEnd=0,tCombo=0,tHits=0,tSpawned=0,tTimeEl=null;
 let ggIdx=0,ggHits=0,ggStart=0,tLeft=0,tStart=0;const GG=['pistol','smg','shotgun','rifle','sniper'];
-function initTraining(hs){targets=[];tScore=0;tCombo=0;tHits=0;tSpawned=0;tEnd=performance.now()+3000+(gmode==='gun'||gmode==='time'?180000:hs?30000:60000);tBombs=0;tLeft=gmode==='time'?20:0;tStart=performance.now()+3000;countUntil=performance.now()+3000;
+function initTraining(hs){if(gmode==="rhythm"){rhInit();return}targets=[];tScore=0;tCombo=0;tHits=0;tSpawned=0;tEnd=performance.now()+3000+(gmode==='gun'||gmode==='time'?180000:hs?30000:60000);tBombs=0;tLeft=gmode==='time'?20:0;tStart=performance.now()+3000;countUntil=performance.now()+3000;
   if(gmode==='gun'){ggIdx=0;ggHits=0;ggStart=countUntil;setWeapon(GG[0],true)}
   $("enName").textContent=gmode==="balloon"?"🎈 BALÓNKY":gmode==="time"?"⏱️ ČASOVKA":gmode==="gun"?"🔁 GUN GAME":hs?"💀 HEADSHOT VÝZVA":"🎯 STŘELNICE";$("enHp").textContent=gmode==="balloon"?"60 s · praskej · 💣 nestřílej":gmode==="time"?"20 pohyblivých terčů":gmode==="gun"?"3 zásahy každou zbraní":hs?"30 s · malé terče":"60 s · trefuj středy";$("enBar").style.width="100%";
   setStatus(gyro.ok?"<b>●</b> Otáčej se – terče jsou všude kolem":"<b style='color:var(--warn)'>●</b> Bez gyroskopu – terče jen před tebou");
   if(!tTimeEl){tTimeEl=document.createElement("div");tTimeEl.className="tgt-time";$("app").append(tTimeEl)}tTimeEl.classList.remove("hidden");trainHud();countdown()}
-function trainHud(){if(gmode==='time'){$("score").innerHTML=`<span style="color:var(--acc)">${20-tLeft}/20</span><small>TERČŮ</small>`;return}if(gmode==='gun'){$("score").innerHTML=`<span style="color:var(--acc)">${ggIdx+1}/5</span><small>${WEAPONS[GG[Math.min(4,ggIdx)]].n.toUpperCase()} · ${ggHits}/3</small>`;return}$("score").innerHTML=`<span style="color:var(--acc)">${tScore}</span><small>BODY${tCombo>1?" · KOMBO ×"+tCombo:""}</small>`}
+function trainHud(){if(gmode==='rhythm'){rhHud();return}if(gmode==='time'){$("score").innerHTML=`<span style="color:var(--acc)">${20-tLeft}/20</span><small>TERČŮ</small>`;return}if(gmode==='gun'){$("score").innerHTML=`<span style="color:var(--acc)">${ggIdx+1}/5</span><small>${WEAPONS[GG[Math.min(4,ggIdx)]].n.toUpperCase()} · ${ggHits}/3</small>`;return}$("score").innerHTML=`<span style="color:var(--acc)">${tScore}</span><small>BODY${tCombo>1?" · KOMBO ×"+tCombo:""}</small>`}
 const BCOL=["#ff3b4e","#3fa7ff","#47d16c","#ff8a2a","#b06cff","#ff4fd8","#ffd23f"];
 function spawnBalloon(){tSpawned++;const yaw=gyro.ok?(gyro.yaw+(Math.random()-.5)*240+360)%360:30+(Math.random()-.5)*1.4*halfFov();const k=Math.random();
   targets.push({balloon:1,yaw,elev:-26+Math.random()*10,dist:2.2+Math.random()*2.6,r:.15+Math.random()*.04,vy:(Math.random()-.5)*10,ve:4+Math.random()*5+Math.min(6,(performance.now()-tStart)/12000),sw:Math.random()*6,born:performance.now(),life:9e9,hit:0,
     kind:k<.1?"gold":k<.28?"bomb":"n",col:BCOL[Math.floor(Math.random()*BCOL.length)]})}
 function spawnTarget(hs){if(gmode==="balloon")return spawnBalloon();tSpawned++;const yaw=gyro.ok?(gyro.yaw+(Math.random()-.5)*280+360)%360:30+(Math.random()-.5)*1.5*halfFov();
   const tm=gmode==='time';targets.push({yaw,elev:-6+Math.random()*20,dist:2.5+Math.random()*3,r:hs?.085:tm?.17:.2+Math.random()*.08,vy:tm?(Math.random()<.5?-1:1)*(10+Math.random()*16):Math.random()<.45?(Math.random()-.5)*(hs?30:22):0,born:performance.now(),life:tm?9e9:hs?2600:4200,hit:0,gold:!hs&&!tm&&Math.random()<.12})}
-function trainUpdate(dt){const now=performance.now(),hs=gmode==="hs";if(now<countUntil||me.hp<=0)return;
+function trainUpdate(dt){if(gmode==="rhythm"){rhUpdate(dt);return}const now=performance.now(),hs=gmode==="hs";if(now<countUntil||me.hp<=0)return;
   const left=Math.max(0,tEnd-now);tTimeEl.textContent=(left/1000).toFixed(1)+" s";tTimeEl.style.color=left<5000?"var(--hit)":"#fff";
   if(left<=0){finishTraining();return}
   for(const t of targets){if(t.hit)continue;if(t.balloon){t.elev+=t.ve*dt;t.yaw=(t.yaw+Math.sin(now/700+t.sw)*3*dt+t.vy*dt+360)%360;if(t.elev>38){t.hit=-now;if(t.kind!=="bomb"){tCombo=0;trainHud()}}continue}t.yaw=(t.yaw+t.vy*dt+360)%360;if(!gyro.ok){const hf=halfFov()*.85;if(t.yaw-30>hf||t.yaw-30<-hf)t.vy=-t.vy;}if(now-t.born>t.life){t.hit=-now;tCombo=0;trainHud()}}
   targets=targets.filter(t=>!(t.hit&&now-Math.abs(t.hit)>450));
   const want=gmode==='balloon'?5+Math.min(3,Math.floor((now-tStart)/20000)):hs?2:gmode==='time'?Math.min(2,tLeft):3;if(targets.filter(t=>!t.hit).length<want)spawnTarget(hs)}
 function tProject(t){const hy=EYE+Math.tan(t.elev*Math.PI/180)*t.dist;const p=project(t.yaw,t.dist,hy);if(!p.vis)return p;p.r=t.r*focal()/Math.hypot(t.dist,hy-EYE);return p}
-function trainHitAt(pt,rad){let best=null;for(const t of targets){if(t.hit)continue;const p=tProject(t);if(!p.vis)continue;const d=Math.hypot(pt.x-p.x,pt.y-p.y);if(d<p.r+rad){const q=d/p.r;if(!best||q<best.q)best={t,q,p}}}return best}
-function resolveTrain(W,c){const hs=gmode==="hs",d=dpr();let hit=null;
+function trainHitAt(pt,rad){if(gmode==="rhythm")return rhHitAt(pt,rad);let best=null;for(const t of targets){if(t.hit)continue;const p=tProject(t);if(!p.vis)continue;const d=Math.hypot(pt.x-p.x,pt.y-p.y);if(d<p.r+rad){const q=d/p.r;if(!best||q<best.q)best={t,q,p}}}return best}
+function resolveTrain(W,c){if(gmode==="rhythm"){rhShoot(W,c);return}const hs=gmode==="hs",d=dpr();let hit=null;
   if(W.pellets){let any=null;for(let i=0;i<W.pellets;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*W.cone*d;const h=trainHitAt({x:c.x+Math.cos(a)*r,y:c.y+Math.sin(a)*r},2*d);if(h&&(!any||h.q<any.q))any=h}hit=any}
   else hit=trainHitAt(c,(hs?1:3)*d);
   addImpact(c,!!hit,null);
@@ -3281,7 +3387,7 @@ function resolveTrain(W,c){const hs=gmode==="hs",d=dpr();let hit=null;
   if(gmode==='time'){tLeft--;if(tLeft<=0){finishTraining();return}}
   if(gmode==='gun'){ggHits++;if(ggHits>=3){ggHits=0;ggIdx++;if(ggIdx>=GG.length){finishTraining();return}setWeapon(GG[ggIdx]);say(WEAPONS[GG[ggIdx]].n,1)}}
   trainHud()}
-function drawTargets(){const now=performance.now(),d=dpr();
+function drawTargets(){if(gmode==="rhythm"){rhDraw();return}const now=performance.now(),d=dpr();
   const list=[...targets].sort((a,b)=>b.dist-a.dist);
   for(const t of list){const p=tProject(t);
     if(t.balloon){drawBalloon(t,p,now,d);continue}
@@ -3328,7 +3434,7 @@ function finishTraining(){const hs=gmode==="hs";fireUp();
 // ---- nápověda při prvním hraní režimu ----
 const HINTS={pvpduel:["Čekej na PAL! – výstřel předtím = trest 1,5 s","Jedna rána rozhoduje"],pvp:["Tahem prstu doleva/doprava přepneš zbraň","Drž soupeře v mířidle – obrys zčervená = zásah","Hlava 3 · trup 2 · ruka/noha 1 život","🛡 Štít chytí 3 s kulek – jednou za 20 s"],
   zombie:["Zombíci jdou z tvých dveří – otáčej se","🧱 Zamiř na podlahu a postav zátaras","Hlava = dvojnásobné poškození"],
-  train:["Trefuj středy terčů – 100 bodů","Kombo zvyšuje body · zlaté terče ×3"],balloon:["Balónky letí vzhůru – praskni je dřív, než uletí","✨ Zlatý = 200 bodů · 💀 černý = bomba −150!"],hs:["Malé terče a 30 s – čím rychleji, tím víc bodů"],base:["Bedna se zelenou vlajkou je tvoje základna","Zombíci jdou po ní – nepusť je k ní, stav zátarasy"],time:["20 terčů se pohybuje – trefuj co nejrychleji","Každá rána vedle zhoršuje přesnost"],gun:["Každé 3 zásahy = další zbraň","Projdi všech 5 zbraní co nejrychleji"],tac:["Sejmi figurínu dřív, než vystřelí (žlutý kruh)","Rukojmí se zelenou páskou nestřílej!"]};
+  train:["Trefuj středy terčů – 100 bodů","Kombo zvyšuje body · zlaté terče ×3"],rhythm:["Zamiř tam, odkud mají terče letět, a zmáčkni PAL","Trefuj terče do rytmu – nejvíc bodů v bílém rámu","💀 nestřílej · minutý terč bere energii"],balloon:["Balónky letí vzhůru – praskni je dřív, než uletí","✨ Zlatý = 200 bodů · 💀 černý = bomba −150!"],hs:["Malé terče a 30 s – čím rychleji, tím víc bodů"],base:["Bedna se zelenou vlajkou je tvoje základna","Zombíci jdou po ní – nepusť je k ní, stav zátarasy"],time:["20 terčů se pohybuje – trefuj co nejrychleji","Každá rána vedle zhoršuje přesnost"],gun:["Každé 3 zásahy = další zbraň","Projdi všech 5 zbraní co nejrychleji"],tac:["Sejmi figurínu dřív, než vystřelí (žlutý kruh)","Rukojmí se zelenou páskou nestřílej!"]};
 function firstHints(mode){if(mode==='pvp'&&duel)mode='pvpduel';prof.seen=prof.seen||{};if(prof.seen[mode])return;prof.seen[mode]=1;saveProf();(HINTS[mode]||[]).forEach((h,i)=>setTimeout(()=>{if(playing)toast(h,"var(--acc)",2600)},3400+i*2800))}
 
 // ================= ONLINE ŽEBŘÍČEK (veřejný MQTT, uchované zprávy) =================
@@ -3640,7 +3746,7 @@ function loop(){
   }
   if(playing&&gmode==="tac"){drawTac();if(frame%2===0){locked=!!tacHitAt({x:ov.width/2,y:ov.height/2},3*dpr());$("dot").classList.toggle("lock",locked)}}
   if(playing&&(isTrain())){drawTargets();if(frame%2===0){locked=!!trainHitAt({x:ov.width/2,y:ov.height/2},3*dpr());$("dot").classList.toggle("lock",locked)}}
-  if(playing&&zmode){drawMines();if(gyro.ok)for(const dr of doors)floorRing(dr.yaw,dr.dist,"rgba(255,197,49,.55)");zombieDraw();grabUpdate();if(frame%2===0){locked=!!zombieHitAt({x:ov.width/2,y:ov.height/2},WEAPONS[weapon].rad*dpr());$("dot").classList.toggle("lock",locked)}}
+  if(playing&&zmode){drawMines();if(gyro.ok)for(const dr of doors){drawDoorPortal(dr);floorRing(dr.yaw,dr.dist,"rgba(255,197,49,.55)")}zombieDraw();grabUpdate();if(frame%2===0){locked=!!zombieHitAt({x:ov.width/2,y:ov.height/2},WEAPONS[weapon].rad*dpr());$("dot").classList.toggle("lock",locked)}}
   drawFx();
   if(playing){vmUpdate(dt);if(!fireHeld||!WEAPONS[weapon].auto)spreadNow=Math.max(0,spreadNow-dt*60);
     if(reloading){$("rlBar").style.width=Math.min(100,(now-reloadStart)/reloadDur*100)+"%"}
