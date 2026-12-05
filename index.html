@@ -186,6 +186,14 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
 .ach span{font-size:22px}.ach b{display:block;font:700 13px Rajdhani}.ach small{font-size:10px;color:var(--muted);line-height:1.2;display:block}
 .lbr{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:14px}
 .lbr.me{border-color:var(--acc)}.lbp{width:22px;color:var(--muted);font:700 14px Rajdhani}.lbn{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lbl{font:700 11px Rajdhani;color:var(--acc)}.lbr b{font:700 18px Rajdhani;min-width:44px;text-align:right}
+.loginbox{flex-direction:row;align-items:center;gap:10px}.loginbox b{font:700 16px Rajdhani}
+.ldays{display:flex;gap:4px;margin-top:4px}.ldays span{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font:700 11px Rajdhani;background:rgba(255,255,255,.08);color:var(--muted)}.ldays span.on{background:var(--warn);color:#1a1200}
+.pass{display:flex;gap:6px;overflow-x:auto;width:100%;padding:4px 2px 8px;scroll-behavior:smooth}
+.pst{flex:0 0 auto;min-width:78px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;opacity:.55}
+.pst small{font:700 10px Rajdhani;color:var(--muted)}.pst b{font:700 13px Rajdhani;white-space:nowrap}.pst.got{opacity:1;border-color:rgba(255,197,49,.6)}.pst.next{opacity:1;border-color:var(--acc);box-shadow:0 0 10px rgba(54,240,195,.35)}
+.dq.camp b{font:700 13px Rajdhani;color:var(--warn)}.dq.camp.done{opacity:.55}.dq.camp.done b{color:var(--acc)}.dq.camp.cur{border-color:var(--acc)}.dq.camp.lock{opacity:.4}
+.ach .dp{height:4px;background:rgba(255,255,255,.12);border-radius:9px;overflow:hidden;margin-top:3px}.ach .dp i{display:block;height:100%;background:var(--warn)}
+.ach.t1{border-color:#b07a45}.ach.t2{border-color:#c0c8d0}.ach.t3{border-color:#ffd23f;box-shadow:0 0 10px rgba(255,210,63,.3)}
 .reward{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font:700 20px Rajdhani}
 .reward span{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 12px}
 .reward .lu{color:var(--acc);border-color:var(--acc);animation:pulse 1s infinite}
@@ -262,6 +270,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
           <div class="names" id="nameBtns"><button class="btn" data-n="Daniel">Daniel</button><button class="btn" data-n="Jakub">Jakub</button></div>
           <input class="nick" id="nick" placeholder="nebo jiné jméno" maxlength="16">
         </div>
+        <div class="card2 loginbox" id="loginBox"></div>
         <div class="modes">
           <button class="mode on" data-m="pvp"><span class="mi">⚔️</span><b>Souboj 1 na 1</b><small>Proti kamarádovi přes internet</small></button>
           <button class="mode" data-m="zombie"><span class="mi">🧟</span><b>Zombie přežití</b><small>Vlny zombíků z tvých dveří</small></button>
@@ -304,8 +313,14 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
         <h3 class="th3">🏆 Online žebříček</h3>
         <div class="seg small" id="lbSeg"><button class="on" data-k="w">Výhry</button><button data-k="z">Zombie</button><button data-k="t">Střelnice</button><button data-k="h">Headshot</button></div>
         <div id="lbList" class="dlist"></div>
+        <h3 class="th3">⭐ Postup za levely</h3>
+        <div class="pass" id="pass"></div>
+        <h3 class="th3">🗺 Kampaň</h3>
+        <div id="camp" class="dlist"></div>
         <h3 class="th3">Denní úkoly</h3>
         <div id="daily" class="dlist"></div>
+        <h3 class="th3">Týdenní úkoly</h3>
+        <div id="weekly" class="dlist"></div>
         <h3 class="th3">Odznaky</h3>
         <div class="achs" id="achList"></div>
         <h3 class="th3">Statistiky</h3>
@@ -838,7 +853,7 @@ function zombieUpdate(dt){
       const dx=B.x-P.x,dy=B.y-P.y,dd=Math.hypot(dx,dy);
       if(dd>.6){const st=Math.min(dd-.6,z.speed*dt);P.x+=dx/dd*st;P.y+=dy/dd*st;z.yaw=(Math.atan2(P.x,P.y)*180/Math.PI+360)%360;z.dist=Math.max(.5,Math.hypot(P.x,P.y));z.wob+=dt*z.speed*5.5;z.atk=0}
       else{z.atk+=dt;z.wob+=dt*2;if(z.atk>1.1){z.atk=0;zBase.hp=Math.max(0,zBase.hp-ZT[z.t].dmg);zBase.hit=now;SND.wood();if(zBase.hp<=6&&zBase.hp>0&&Math.random()<.4)say("Základna padá!");
-        if(zBase.hp<=0){me.hp=0;const best=prof.stats.bestBase||0;showOver(wave-1>best?"NOVÝ REKORD!":"ZÁKLADNA PADLA",`Ubránil jsi ${wave-1} vln · ${kills} zabitých · ${zScore} bodů`);if(wave-1>best)prof.stats.bestBase=wave-1;grantRewards({mode:"zombie",score:zScore,zkills:kills,wave});return}}}
+        if(zBase.hp<=0){me.hp=0;const best=prof.stats.bestBase||0;showOver(wave-1>best?"NOVÝ REKORD!":"ZÁKLADNA PADLA",`Ubránil jsi ${wave-1} vln · ${kills} zabitých · ${zScore} bodů`);if(wave-1>best)prof.stats.bestBase=wave-1;grantRewards({mode:"base",score:zScore,zkills:kills,wave});return}}}
       if(Math.random()<dt*.08)SND.zombie();continue}
     const stop=b?b.dist+.35:.7;
     if(z.dist>stop){z.dist=Math.max(stop,z.dist-z.speed*dt);z.wob+=dt*z.speed*5.5;z.atk=0;
@@ -947,19 +962,22 @@ const DAILY_POOL=[
   {id:"hits50",t:"Zasáhni 50× cokoliv",g:50,ev:"hit"}
 ];
 const DAILY_REWARD=150;
-const ACH=[ // odznaky: podmínka nad statistikami, odměna v mincích
-  {id:"first",i:"🩸",n:"První krev",d:"Vyhraj první souboj",c:s=>s.wins>=1,r:100},
-  {id:"win10",i:"🏆",n:"Šampion",d:"Vyhraj 10 soubojů",c:s=>s.wins>=10,r:500},
-  {id:"hs50",i:"🎯",n:"Lovec hlav",d:"50 headshotů",c:s=>s.heads>=50,r:300},
-  {id:"z100",i:"🧟",n:"Zombie lovec",d:"Zabij 100 zombíků",c:s=>s.zkills>=100,r:400},
-  {id:"wave10",i:"🌊",n:"Přeživší",d:"Přežij 10. vlnu",c:s=>s.bestWave>=10,r:600},
-  {id:"t3000",i:"🥇",n:"Ostrostřelec",d:"3000 bodů na střelnici",c:s=>s.bestT>=3000,r:300},
-  {id:"acc",i:"🔬",n:"Chirurg",d:"Přesnost 60 % (min. 200 výstřelů)",c:s=>s.shots>=200&&s.hits/s.shots>=.6,r:400},
-  {id:"g25",i:"🎮",n:"Veterán",d:"Odehraj 25 her",c:s=>s.games>=25,r:300},
-  {id:"lvl10",i:"👑",n:"Legenda",d:"Dosáhni levelu 10",c:(s,p)=>lvlOf(p.xp)>=10,r:1000}
+const TIERN=["Bronz","Stříbro","Zlato"],TIERI=["🥉","🥈","🥇"];
+const ACH=[ // odznaky s úrovněmi bronz/stříbro/zlato: hodnota ze statistik, prahy, odměny
+  {id:"wins",i:"🏆",n:"Šampion",d:"Výhry v souboji",v:s=>s.wins,t:[1,10,50],r:[100,400,1200]},
+  {id:"heads",i:"🎯",n:"Lovec hlav",d:"Headshoty",v:s=>s.heads,t:[25,150,500],r:[150,400,1000]},
+  {id:"zk",i:"🧟",n:"Zombie lovec",d:"Zabití zombíci",v:s=>s.zkills,t:[50,300,1000],r:[150,400,1000]},
+  {id:"wave",i:"🌊",n:"Přeživší",d:"Nejvyšší vlna",v:s=>s.bestWave,t:[5,10,20],r:[150,500,1200]},
+  {id:"train",i:"🎯",n:"Ostrostřelec",d:"Rekord střelnice",v:s=>s.bestT,t:[2000,4000,7000],r:[150,400,900]},
+  {id:"tac",i:"🪖",n:"Operátor",d:"Rekord taktického výcviku",v:s=>s.bestTac||0,t:[2500,5000,8000],r:[150,400,900]},
+  {id:"acc",i:"🔬",n:"Chirurg",d:"Přesnost % (min. 200 ran)",v:s=>s.shots>=200?Math.round(s.hits/s.shots*100):0,t:[40,55,70],r:[200,500,1200]},
+  {id:"games",i:"🎮",n:"Veterán",d:"Odehrané hry",v:s=>s.games,t:[10,50,200],r:[100,300,800]},
+  {id:"streak",i:"🔥",n:"Věrný",d:"Dny v řadě",v:(s,p)=>(p.login||{}).best||0,t:[3,7,30],r:[100,300,1000]},
+  {id:"lvl",i:"👑",n:"Legenda",d:"Level",v:(s,p)=>lvlOf(p.xp),t:[5,10,20],r:[200,600,1500]}
 ];
-function checkAch(){prof.ach=prof.ach||[];let got=[];for(const a of ACH){if(!prof.ach.includes(a.id)&&a.c(prof.stats,prof)){prof.ach.push(a.id);prof.coins+=a.r;got.push(a)}}
-  if(got.length){saveProf();got.forEach((a,i)=>setTimeout(()=>{SND.head();toast(`${a.i} ODZNAK: ${a.n} · +${a.r} 🪙`,"var(--warn)",2200)},900+i*2300))}return got}
+function achTier(a){const v=a.v(prof.stats,prof);let t=0;for(let i=0;i<3;i++)if(v>=a.t[i])t=i+1;return t}
+function checkAch(){prof.achT=prof.achT||{};let got=[];for(const a of ACH){const cur=prof.achT[a.id]||0,t=achTier(a);for(let k=cur;k<t;k++){prof.coins+=a.r[k];got.push({i:TIERI[k],n:a.n+" "+TIERN[k],r:a.r[k]})}if(t>cur)prof.achT[a.id]=t}
+  if(got.length){saveProf();got.forEach((a,i)=>setTimeout(()=>{SND.head();toast(`${a.i} ODZNAK: ${a.n} · +${a.r} 🪙`,"var(--warn)",2200);say("Nový odznak!",1)},900+i*2300))}return got}
 function defProfile(){return{name:"",av:"🙂",xp:0,coins:200,owned:["weapon:std","dot:cyan","outline:cyan"],equip:{weapon:{pistol:"std",smg:"std",rifle:"std",shotgun:"std",sniper:"std"},dot:"cyan",outline:"cyan"},
   stats:{games:0,wins:0,losses:0,kills:0,zkills:0,shots:0,hits:0,heads:0,bestZ:0,bestT:0,bestHS:0,bestWave:0},daily:null,sound:true}}
 let prof=defProfile();
@@ -992,28 +1010,30 @@ function grantRewards(r){ // r: {mode, win, score, zkills, wave}
   const st=prof.stats;st.games++;st.shots+=stats.shots;st.hits+=stats.hits;st.heads+=stats.heads;
   let coins=0,xp=0;
   if(r.mode==="pvp"){if(r.series){coins+=200;xp+=300}if(r.win){st.wins++;coins+=100;xp+=220;dailyEvent("win")}else{st.losses++;coins+=30;xp+=80}st.kills+=r.win?1:0}
-  if(r.mode==="zombie"){coins+=Math.round(r.score/25);xp+=Math.round(r.score/8);st.zkills+=r.zkills||0;st.kills+=r.zkills||0;st.bestZ=Math.max(st.bestZ,r.score);st.bestWave=Math.max(st.bestWave,r.wave||0);dailyEvent("zkill",r.zkills||0);dailyEvent("wave",r.wave||0)}
+  if(r.mode==="zombie"||r.mode==="base"){coins+=Math.round(r.score/25);xp+=Math.round(r.score/8);st.zkills+=r.zkills||0;st.kills+=r.zkills||0;st.bestZ=Math.max(st.bestZ,r.score);st.bestWave=Math.max(st.bestWave,r.wave||0);dailyEvent("zkill",r.zkills||0);dailyEvent("wave",r.wave||0)}
   if(r.mode==="train"){coins+=Math.round(r.score/40);xp+=Math.round(r.score/12);st.bestT=Math.max(st.bestT,r.score);dailyEvent("train",r.score)}
   if(r.mode==="hs"){coins+=Math.round(r.score/30);xp+=Math.round(r.score/10);st.bestHS=Math.max(st.bestHS,r.score)}
-  if(r.mode==="gun"){coins+=Math.round(r.score/30);xp+=Math.round(r.score/10)}
+  if(r.mode==="gun"||r.mode==="time"){coins+=Math.round(r.score/30);xp+=Math.round(r.score/10)}
   if(r.mode==="tac"){coins+=Math.round(r.score/35);xp+=Math.round(r.score/10);st.bestTac=Math.max(st.bestTac||0,r.score)}
   xp+=stats.hits*2+stats.heads*5;coins=Math.max(5,coins);
   dailyEvent("game");dailyEvent("head",stats.heads);dailyEvent("hit",stats.hits);
-  const l0=lvlOf(prof.xp);prof.xp+=xp;prof.coins+=coins;const l1=lvlOf(prof.xp);let bonus=0;if(l1>l0){bonus=(l1-l0)*150;prof.coins+=bonus}
+  if(r.mode==="tac"&&r.ok)weeklyEvent("tacok",1);if(r.win)weeklyEvent("win",1);if(r.zkills)weeklyEvent("zkill",r.zkills);weeklyEvent("head",stats.heads);weeklyEvent("game",1);weeklyEvent("hit",stats.hits);if(r.wave)weeklyEvent("wave",r.wave);
+  const campC=campaignCheck(r);
+  const l0=lvlOf(prof.xp);prof.xp+=xp;prof.coins+=coins;const l1=lvlOf(prof.xp);let bonus=0;if(l1>l0){bonus=(l1-l0)*150;prof.coins+=bonus}const passGot=grantPass(l0,l1);
   saveProf();const ach=checkAch();renderMenu();lbPublish();
   const box=$("overReward");box.innerHTML="";const add=(t,c)=>{const s=document.createElement("span");s.textContent=t;if(c)s.className=c;box.append(s)};
-  add("🪙 +"+(coins+bonus));add("⭐ +"+xp+" XP");if(l1>l0)add("LEVEL "+l1+"!","lu");for(const a of ach)add(a.i+" "+a.n,"lu");
+  add("🪙 +"+(coins+bonus));add("⭐ +"+xp+" XP");if(l1>l0)add("LEVEL "+l1+"!","lu");for(const pg of passGot)add("🎁 "+pg,"lu");if(campC)add("🗺 +"+campC,"lu");for(const a of ach)add(a.i+" "+a.n,"lu");
   if(l1>l0)setTimeout(()=>{SND.head();toast("⬆ LEVEL "+l1+" · +"+bonus+" mincí","var(--acc)",2000)},500)}
 
 // ---- menu ----
 let gmode="pvp",shopCat="weapon",shopWpn="rifle",shopSel=null;
-function renderMenu(){ensureDaily();applyLook();
+function renderMenu(){ensureDaily();checkLogin();applyLook();
   const l=lvlOf(prof.xp),a=xpFor(l),b=xpFor(l+1);$("pAv").textContent=prof.av;$("pName").textContent=prof.name||"Nový hráč";$("pLvl").textContent="LVL "+l;$("pXp").style.width=Math.min(100,(prof.xp-a)/(b-a)*100)+"%";$("pCoins").textContent="🪙 "+prof.coins;
   $("nameAsk").classList.toggle("hidden",!!prof.name);
   $("bestZ").textContent=prof.stats.bestZ;$("bestT").textContent=gmode==="time"?(prof.stats.bestTime?prof.stats.bestTime+" s":"–"):gmode==="gun"?(prof.stats.bestGG?prof.stats.bestGG+" s":"–"):gmode==="hs"?prof.stats.bestHS:prof.stats.bestT;
   document.querySelectorAll(".mode").forEach(m=>m.classList.toggle("on",m.dataset.m===gmode));
   $("codeBox").classList.toggle("hidden",gmode!=="pvp");$("zBox").classList.toggle("hidden",!zmode);$("tBox").classList.toggle("hidden",gmode!=="train"&&gmode!=="hs"&&gmode!=="gun"&&gmode!=="time");$("tacBox").classList.toggle("hidden",gmode!=="tac");$("bestTac").textContent=prof.stats.bestTac||0;
-  renderShop();renderProfile()}
+  renderShop();renderProfile();renderProgress()}
 document.querySelectorAll(".mode").forEach(m=>m.onclick=()=>{gmode=m.dataset.m;zmode=gmode==="zombie"||gmode==="base";if(zmode&&!ZIMG.frames.length)loadZImgs();renderMenu()});
 document.querySelectorAll(".mnav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mnav button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("hidden",t.id!==b.dataset.t));$("start").querySelector(".mbody").scrollTop=0;renderMenu()});
 $("pchip").onclick=()=>document.querySelector('.mnav button[data-t="tabProf"]').click();
@@ -1044,12 +1064,12 @@ function shopClick(s,own){
 document.querySelectorAll("#shopSeg button").forEach(b=>b.onclick=()=>{shopCat=b.dataset.s;shopSel=null;renderShop()});
 function renderProfile(){const l=lvlOf(prof.xp);$("avBig").textContent=prof.av;if(document.activeElement!==$("profName"))$("profName").value=prof.name;
   $("profLvl").textContent=`Level ${l} · ${prof.xp} XP · další level za ${xpFor(l+1)-prof.xp} XP`;
-  const al=$("avList");al.innerHTML="";for(const[a,need]of AVATARS){const b=document.createElement("button");b.textContent=a;const lock=l<need;b.className=(a===prof.av?"on":"")+(lock?" lock":"");b.title=lock?`od levelu ${need}`:"";b.onclick=()=>{if(lock){toast(`Avatar od levelu ${need}`,"var(--warn)",1000);return}prof.av=a;saveProf();renderMenu()};al.append(b)}
+  const al=$("avList");al.innerHTML="";for(const[a,need]of AVATARS){const b=document.createElement("button");b.textContent=a;const lock=l<need&&!(PASS.some((r,lv)=>r&&r.av===a&&l>=lv));b.className=(a===prof.av?"on":"")+(lock?" lock":"");b.title=lock?`od levelu ${need}`:"";b.onclick=()=>{if(lock){toast(`Avatar od levelu ${need}`,"var(--warn)",1000);return}prof.av=a;saveProf();renderMenu()};al.append(b)}
   const dl=$("daily");dl.innerHTML="";for(const t of prof.daily.tasks){const q=DAILY_POOL.find(x=>x.id===t.id);if(!q)continue;const r=document.createElement("div");r.className="dq";
     const tx=document.createElement("div");tx.className="dt";tx.textContent=`${q.t} (${Math.min(t.prog,q.g)}/${q.g})`;const pb=document.createElement("div");pb.className="dp";const pi=document.createElement("i");pi.style.width=Math.min(100,t.prog/q.g*100)+"%";pb.append(pi);tx.append(pb);
     const bt=document.createElement("button");bt.className="btn";if(t.claimed){bt.textContent="✓";bt.disabled=true}else if(t.prog>=q.g){bt.textContent="🪙 "+DAILY_REWARD;bt.classList.add("on");bt.onclick=()=>{t.claimed=true;prof.coins+=DAILY_REWARD;saveProf();SND.head();renderMenu()}}else{bt.textContent="🪙 "+DAILY_REWARD;bt.disabled=true}
     r.append(tx,bt);dl.append(r)}
-  const ab=$("achList");ab.innerHTML="";for(const a of ACH){const own=(prof.ach||[]).includes(a.id);const d=document.createElement("div");d.className="ach"+(own?" own":"");const i=document.createElement("span");i.textContent=a.i;const t=document.createElement("div");const b=document.createElement("b");b.textContent=a.n;const sm=document.createElement("small");sm.textContent=a.d+" · "+a.r+" 🪙";t.append(b,sm);d.append(i,t);ab.append(d)}
+  const ab=$("achList");ab.innerHTML="";for(const a of ACH){const t=(prof.achT||{})[a.id]||0,v=a.v(prof.stats,prof),nx=a.t[Math.min(2,t)];const d=document.createElement("div");d.className="ach"+(t?" own t"+t:"");const i=document.createElement("span");i.textContent=t?TIERI[t-1]:a.i;const tx=document.createElement("div");const bb=document.createElement("b");bb.textContent=a.n+(t?" · "+TIERN[t-1]:"");const sm=document.createElement("small");sm.textContent=t>=3?`${a.d}: ${v} · MAX`:`${a.d}: ${v}/${nx} · +${a.r[t]} 🪙`;const pb=document.createElement("div");pb.className="dp";const pi=document.createElement("i");pi.style.width=(t>=3?100:Math.min(100,v/nx*100))+"%";pb.append(pi);tx.append(bb,sm,pb);d.append(i,tx);ab.append(d)}
   const s=prof.stats,acc=s.shots?Math.round(s.hits/s.shots*100):0;
   const items=[["Her",s.games],["Výhry",s.wins],["Prohry",s.losses],["Zabití",s.kills],["Přesnost",acc+" %"],["Headshoty",s.heads],["Rekord zombie",s.bestZ],["Max. vlna",s.bestWave],["Rekord střelnice",s.bestT],["Rekord výcvik",s.bestTac||0],["Headshot výzva",s.bestHS],["Gun Game (s)",s.bestGG||"–"],["Časovka (s)",s.bestTime||"–"],["Obrana – vlny",s.bestBase||0]];
   const sg=$("statGrid");sg.innerHTML="";for(const[n,v]of items){const d=document.createElement("div");const b=document.createElement("b");b.textContent=v;const sp=document.createElement("span");sp.textContent=n;d.append(b,sp);sg.append(d)}
@@ -1114,10 +1134,10 @@ function drawTargets(){const now=performance.now(),d=dpr();
 function finishTraining(){const hs=gmode==="hs";fireUp();
   if(gmode==="time"){const done=tLeft<=0,secs=(performance.now()-tStart)/1000,best=prof.stats.bestTime||0,rec=done&&(!best||secs<best);
     showOver(done?(rec?"NOVÝ REKORD!":"ČASOVKA HOTOVÁ"):"ČAS VYPRŠEL",done?`20 terčů za ${secs.toFixed(1)} s${best&&!rec?" · rekord "+best.toFixed(1)+" s":""} · přesnost ${stats.shots?Math.round(stats.hits/stats.shots*100):0} %`:`Trefil jsi ${20-tLeft}/20`);
-    if(rec)prof.stats.bestTime=+secs.toFixed(1);grantRewards({mode:"gun",score:done?Math.max(200,Math.round(3200-secs*40)):(20-tLeft)*60});tEnd=Infinity;targets=[];if(tTimeEl)tTimeEl.classList.add("hidden");return}
+    if(rec)prof.stats.bestTime=+secs.toFixed(1);grantRewards({mode:"time",tt:done?secs:0,score:done?Math.max(200,Math.round(3200-secs*40)):(20-tLeft)*60});tEnd=Infinity;targets=[];if(tTimeEl)tTimeEl.classList.add("hidden");return}
   if(gmode==="gun"){const done=ggIdx>=GG.length,secs=(performance.now()-ggStart)/1000,best=prof.stats.bestGG||0,rec=done&&(!best||secs<best);
     showOver(done?(rec?"NOVÝ REKORD!":"GUN GAME HOTOVO"):"ČAS VYPRŠEL",done?`Všech 5 zbraní za ${secs.toFixed(1)} s${best&&!rec?" · rekord "+best.toFixed(1)+" s":""}`:`Došel jsi ke zbrani ${ggIdx+1}/5`);
-    if(rec)prof.stats.bestGG=+secs.toFixed(1);grantRewards({mode:"gun",score:done?Math.max(200,Math.round(3000-secs*20)):ggIdx*150});tEnd=Infinity;targets=[];if(tTimeEl)tTimeEl.classList.add("hidden");return}
+    if(rec)prof.stats.bestGG=+secs.toFixed(1);grantRewards({mode:"gun",gg:done?secs:0,score:done?Math.max(200,Math.round(3000-secs*20)):ggIdx*150});tEnd=Infinity;targets=[];if(tTimeEl)tTimeEl.classList.add("hidden");return}
   const best=hs?prof.stats.bestHS:prof.stats.bestT;const rec=tScore>best;
   showOver(rec?"NOVÝ REKORD!":"KONEC ČASU",`${tScore} bodů · ${tHits} zásahů${rec?"":" · rekord "+best}`);
   grantRewards({mode:hs?"hs":"train",score:tScore});tEnd=Infinity;targets=[];if(tTimeEl)tTimeEl.classList.add("hidden")}
@@ -1199,7 +1219,59 @@ function drawTac(){const now=performance.now(),d=dpr();const list=[...tac].sort(
   for(const f of dmgPops){if(f.x==null)continue;const k=(now-f.t)/800;if(k<1){ctx.globalAlpha=1-k;ctx.fillStyle=f.head?"#ffd23f":"#36f0c3";ctx.font=`800 ${24*d}px Rajdhani, sans-serif`;ctx.textAlign="center";ctx.fillText(f.v,f.x,f.y-k*50*d);ctx.textAlign="left";ctx.globalAlpha=1}}}
 function finishTac(ok){fireUp();const avg=tacReact.length?tacReact.reduce((a,b)=>a+b,0)/tacReact.length/1000:0;const best=prof.stats.bestTac||0;const sc=ok?tacScore+me.hp*50:tacScore;
   showOver(ok?(sc>best?"NOVÝ REKORD!":"VÝCVIK SPLNĚN"):"PADL JSI",`${sc} bodů · průměrná reakce ${avg.toFixed(2)} s${ok?" · bonus za životy +"+me.hp*50:""}`);
-  grantRewards({mode:"tac",score:sc});tac=[];tacLeft=0;countUntil=Infinity}
+  grantRewards({mode:"tac",score:sc,ok});tac=[];tacLeft=0;countUntil=Infinity}
+
+// ================= DENNÍ ODMĚNA, TÝDENNÍ ÚKOLY, KAMPAŇ, BATTLE PASS =================
+const LOGIN_R=[50,75,100,125,150,200,500]; // 7. den bonus
+function dayKey(d){return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
+function checkLogin(){prof.login=prof.login||{last:"",streak:0,best:0,claimed:""};const L=prof.login,t=dayKey(new Date());if(L.last===t)return;
+  const y=new Date();y.setDate(y.getDate()-1);L.streak=L.last===dayKey(y)?L.streak+1:1;L.best=Math.max(L.best,L.streak);L.last=t;saveProf()}
+function loginRewardToday(){const L=prof.login;return LOGIN_R[(Math.max(1,L.streak)-1)%7]}
+function claimLogin(){const L=prof.login,t=dayKey(new Date());if(L.claimed===t)return;const r=loginRewardToday();L.claimed=t;prof.coins+=r;saveProf();SND.head();say("Denní odměna",1);toast(`🎁 DENNÍ ODMĚNA · den ${L.streak} · +${r} 🪙`,"var(--warn)",1800);checkAch();renderMenu()}
+// týdenní úkoly
+const WEEK_POOL=[{id:"w_win5",t:"Vyhraj 5 soubojů",g:5,ev:"win"},{id:"w_zk150",t:"Zabij 150 zombíků",g:150,ev:"zkill"},{id:"w_hs60",t:"Dej 60 headshotů",g:60,ev:"head"},
+  {id:"w_games15",t:"Odehraj 15 her",g:15,ev:"game"},{id:"w_tac",t:"Dokonči 3× taktický výcvik",g:3,ev:"tacok"},{id:"w_hits300",t:"Zasáhni 300×",g:300,ev:"hit"},{id:"w_wave8",t:"Přežij 8. vlnu",g:8,ev:"wave",max:true}];
+const WEEK_REWARD=500;
+function weekKey(){const d=new Date(),j=new Date(d.getFullYear(),0,1);return d.getFullYear()+"-W"+Math.ceil(((d-j)/864e5+j.getDay()+1)/7)}
+function ensureWeekly(){const k=weekKey();if(prof.weekly&&prof.weekly.key===k)return;let seed=k.split("").reduce((a,c)=>a*33+c.charCodeAt(0),5)%2147483648;const pool=[...WEEK_POOL],pick=[];
+  while(pick.length<3){seed=(seed*1103515245+12345)%2147483648;pick.push(pool.splice(seed%pool.length,1)[0])}prof.weekly={key:k,tasks:pick.map(q=>({id:q.id,prog:0,claimed:false}))};saveProf()}
+// kampaň – řetězec misí
+const CAMP=[
+  {t:"Odehraj Střelnici",ok:r=>r.mode==="train",rw:150},
+  {t:"Uhraj 1500 bodů na Střelnici",ok:r=>r.mode==="train"&&r.score>=1500,rw:200},
+  {t:"Zabij 15 zombíků v jedné hře",ok:r=>(r.mode==="zombie")&&(r.zkills||0)>=15,rw:250},
+  {t:"Dokonči Taktický výcvik",ok:r=>r.mode==="tac"&&r.ok,rw:250},
+  {t:"Projdi Gun Game pod 90 s",ok:r=>r.mode==="gun"&&r.gg&&r.gg<=90,rw:300},
+  {t:"Vyhraj souboj s kamarádem",ok:r=>r.mode==="pvp"&&r.win,rw:300},
+  {t:"Dej 10 headshotů v jedné hře",ok:r=>stats.heads>=10,rw:300},
+  {t:"Přežij 5. vlnu zombíků",ok:r=>r.mode==="zombie"&&(r.wave||0)>=5,rw:400},
+  {t:"Časovka pod 45 s",ok:r=>r.mode==="time"&&r.tt&&r.tt<=45,rw:400},
+  {t:"Ubraň základnu 4 vlny",ok:r=>r.mode==="base"&&(r.wave||0)>=5,rw:500},
+  {t:"Vyhraj sérii do 3 výher",ok:r=>r.mode==="pvp"&&r.series,rw:800}
+];
+function campaignCheck(r){prof.camp=prof.camp||0;let got=0;while(prof.camp<CAMP.length&&CAMP[prof.camp].ok(r)){prof.coins+=CAMP[prof.camp].rw;got+=CAMP[prof.camp].rw;const t=CAMP[prof.camp].t;prof.camp++;setTimeout(()=>{toast("🗺 MISE SPLNĚNA: "+t,"var(--acc)",2000);say("Mise splněna",1)},600)}return got}
+// battle pass – odměny za level
+const PASS=[null,null,{c:150},{skin:"noc"},{c:200},{av:"🥷"},{skin:"toxic"},{c:300},{skin:"arktida"},{c:300},{skin:"krev"},{c:400},{dot:"red"},{skin:"plazma"},{c:500},{outline:"magenta"},{c:600},{skin:"zlato"},{c:700},{c:800},{skin:"duha"}];
+function passLabel(r){if(!r)return"";if(r.c)return"🪙"+r.c;if(r.skin)return"🔫 "+(SKINS.weapon.find(s=>s.id===r.skin)||{}).n;if(r.av)return r.av;if(r.dot)return"🎯 mířidlo";if(r.outline)return"👤 obrys";return""}
+function grantPass(l0,l1){const got=[];for(let l=l0+1;l<=l1&&l<PASS.length;l++){const r=PASS[l];if(!r)continue;
+  if(r.c)prof.coins+=r.c;if(r.skin&&!prof.owned.includes("weapon:"+r.skin))prof.owned.push("weapon:"+r.skin);if(r.dot&&!prof.owned.includes("dot:"+r.dot))prof.owned.push("dot:"+r.dot);if(r.outline&&!prof.owned.includes("outline:"+r.outline))prof.owned.push("outline:"+r.outline);got.push(passLabel(r))}
+  return got}
+function weeklyEvent(ev,val){ensureWeekly();for(const t of prof.weekly.tasks){const q=WEEK_POOL.find(x=>x.id===t.id);if(!q||q.ev!==ev||t.claimed)continue;const before=t.prog;t.prog=q.max?Math.max(t.prog,val):t.prog+val;if(t.prog>=q.g&&before<q.g)toast("✅ Týdenní úkol: "+q.t,"var(--acc)",1600)}}
+function renderProgress(){
+  // denní odměna (záložka Hrát)
+  const lb=$("loginBox");if(lb){const L=prof.login,claimed=L.claimed===dayKey(new Date());lb.innerHTML="";const tx=document.createElement("div");tx.style.cssText="flex:1;text-align:left";const b=document.createElement("b");b.textContent=`🔥 Série ${L.streak} ${L.streak===1?"den":L.streak<5?"dny":"dní"}`;const sm=document.createElement("div");sm.className="tip";sm.textContent=claimed?"Dnešní odměna vybrána – přijď zítra":`Dnešní odměna: ${loginRewardToday()} 🪙 (7. den 500 🪙)`;tx.append(b,sm);
+    const days=document.createElement("div");days.className="ldays";for(let i=1;i<=7;i++){const s=document.createElement("span");s.textContent=i;s.className=((L.streak-1)%7)+1>=i?"on":"";days.append(s)}tx.append(days);
+    const bt=document.createElement("button");bt.className="btn"+(claimed?"":" big");bt.textContent=claimed?"✓":"🎁 Vyzvednout";bt.disabled=claimed;bt.onclick=claimLogin;lb.append(tx,bt)}
+  // týdenní úkoly
+  ensureWeekly();const wl=$("weekly");if(wl){wl.innerHTML="";for(const t of prof.weekly.tasks){const q=WEEK_POOL.find(x=>x.id===t.id);if(!q)continue;const r=document.createElement("div");r.className="dq";const tx=document.createElement("div");tx.className="dt";tx.textContent=`${q.t} (${Math.min(t.prog,q.g)}/${q.g})`;const pb=document.createElement("div");pb.className="dp";const pi=document.createElement("i");pi.style.width=Math.min(100,t.prog/q.g*100)+"%";pb.append(pi);tx.append(pb);
+    const bt=document.createElement("button");bt.className="btn";if(t.claimed){bt.textContent="✓";bt.disabled=true}else if(t.prog>=q.g){bt.textContent="🪙 "+WEEK_REWARD;bt.classList.add("on");bt.onclick=()=>{t.claimed=true;prof.coins+=WEEK_REWARD;saveProf();SND.head();renderMenu()}}else{bt.textContent="🪙 "+WEEK_REWARD;bt.disabled=true}r.append(tx,bt);wl.append(r)}}
+  // kampaň
+  const cl=$("camp");if(cl){cl.innerHTML="";const c=prof.camp||0;CAMP.forEach((q,i)=>{if(i>c+2)return;const r=document.createElement("div");r.className="dq camp"+(i<c?" done":i===c?" cur":" lock");const tx=document.createElement("div");tx.className="dt";tx.textContent=`${i+1}. ${q.t}`;const v=document.createElement("b");v.textContent=i<c?"✓":"🪙 "+q.rw;r.append(tx,v);cl.append(r)});
+    const p=document.createElement("div");p.className="tip";p.textContent=`Splněno ${c}/${CAMP.length} misí`;cl.append(p)}
+  // battle pass
+  const pl=$("pass");if(pl){pl.innerHTML="";const L=lvlOf(prof.xp);for(let l=2;l<PASS.length;l++){const r=PASS[l];if(!r)continue;const d=document.createElement("div");d.className="pst"+(L>=l?" got":"")+(l===L+1?" next":"");const lv=document.createElement("small");lv.textContent="LVL "+l;const v=document.createElement("b");v.textContent=passLabel(r);d.append(lv,v);pl.append(d)}
+    const nx=pl.querySelector(".next");if(nx)setTimeout(()=>{pl.scrollLeft=nx.offsetLeft-pl.clientWidth/2+nx.clientWidth/2},50)}
+}
 
 // ---------- nahrávání ----------
 let recorder=null,recChunks=[],recCanvas=null,recCtx=null;
