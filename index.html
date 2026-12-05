@@ -217,6 +217,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
 #grabUI{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;touch-action:none;user-select:none}#grabUI b{font:700 42px Oswald;color:#fff;text-shadow:0 3px 12px #000;animation:gshake .12s infinite}#grabUI span{font:600 15px Inter;color:#fff;text-shadow:0 2px 6px #000}
 .gbar{width:60vw;height:10px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.4);border-radius:6px;overflow:hidden}.gbar i{display:block;height:100%;width:0;background:var(--acc)}.gbar.t i{background:var(--hit);width:100%}
 @keyframes gshake{0%{transform:translate(2px,-1px)}50%{transform:translate(-2px,1px)}100%{transform:translate(1px,2px)}}
+#scanUI.slam #scanRing,#scanUI.slam .scanAim,#scanUI.slam h2{display:none}#scanUI.slam{background:none}
 </style>
 </head>
 <body>
@@ -279,7 +280,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
     <div class="scanAim"></div>
     <h2>SKEN MÍSTNOSTI</h2>
     <canvas id="scanRing"></canvas>
-    <p>Pomalu se otoč dokola (<b id="scanPct">0 %</b>). <small class="xrcred" style="display:block;color:var(--muted);font-size:10px">Prostorové sledování: 8th Wall © Niantic Spatial, Inc. (XR Engine License)</small><span id="scanTip">Zamiř na spodek dveří a klepni na 🚪. Označeno: </span><b id="scanDoors">0</b></p>
+    <p><span id="scanLead">Pomalu se otoč dokola</span> (<b id="scanPct">0 %</b>). <small class="xrcred" style="display:block;color:var(--muted);font-size:10px">Prostorové sledování: 8th Wall © Niantic Spatial, Inc. (XR Engine License)</small><span id="scanTip">Zamiř na spodek dveří a klepni na 🚪. Označeno: </span><b id="scanDoors">0</b></p>
     <div class="names"><button class="btn" id="doorBtn" style="font-size:18px">🚪 Tady jsou dveře</button><button class="btn big" id="scanDone">✓ Hotovo</button></div>
   </div>
 
@@ -324,7 +325,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 29</p>
+        <p class="ver">verze 30</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
@@ -2385,9 +2386,9 @@ $("sqPrintMenu").onclick=()=>sqPrintTags();
 // ================= BITEVNÍ POLE – z naskenované místnosti se stane bojiště s úkryty =================
 // Úkryty jsou ukotvené na podlaze (směr + vzdálenost od místa, kde stojíš).
 const COVERS={
-  sandbag:{n:"Pytle s pískem",w:1.3,hard:1},jersey:{n:"Betonová zábrana",w:1.6,hard:1},crates:{n:"Vojenské bedny",w:1.1,hard:1},barrels:{n:"Sudy",w:1.0,hard:1},
-  tires:{n:"Pneumatiky",w:.8,hard:1},hedgehog:{n:"Protitankový jež",w:1.2,hard:0},hesco:{n:"HESCO zeď",w:1.7,hard:1},wall:{n:"Rozbitá zeď",w:1.8,hard:1},
-  pallets:{n:"Palety",w:1.3,hard:1},mzMetal:{n:"Plechová stěna",w:1.25,hard:1,maze:1},mzConcrete:{n:"Betonová T-zeď",w:1.25,hard:1,maze:1},mzWood:{n:"Dřevěná stěna",w:1.25,hard:1,maze:1},mzNet:{n:"Stěna se sítí",w:1.25,hard:1,maze:1},bunker:{n:"Bunkr se sítí",w:1.8,hard:1},car:{n:"Vrak auta",w:3.2,hard:1},fence:{n:"Zábradlí",w:2.0,hard:0}};
+  sandbag:{n:"Pytle s pískem",w:2.07,hard:1},jersey:{n:"Betonová zábrana",w:1.81,hard:1},crates:{n:"Vojenské bedny",w:1.22,hard:1},barrels:{n:"Sudy",w:1.08,hard:1},
+  tires:{n:"Pneumatiky",w:0.77,hard:1},hedgehog:{n:"Protitankový jež",w:1.26,hard:0},hesco:{n:"HESCO zeď",w:2.25,hard:1},wall:{n:"Rozbitá zeď",w:1.94,hard:1},
+  pallets:{n:"Palety",w:1.72,hard:1},mzMetal:{n:"Plechová stěna",w:1.25,hard:1,maze:1},mzConcrete:{n:"Betonová T-zeď",w:1.25,hard:1,maze:1},mzWood:{n:"Dřevěná stěna",w:1.25,hard:1,maze:1},mzNet:{n:"Stěna se sítí",w:1.25,hard:1,maze:1},bunker:{n:"Bunkr se sítí",w:2.04,hard:1},car:{n:"Vrak auta",w:3.29,hard:1},fence:{n:"Zábradlí",w:1.99,hard:0}};
 const BF_PRESETS=[
   {n:"Vojenská základna",t:{sandbag:3,hesco:3,crates:2,bunker:2,jersey:1,barrels:1}},
   {n:"Městská zóna",t:{jersey:3,wall:3,car:1,barrels:2,fence:2,tires:1}},
@@ -2396,8 +2397,10 @@ const BF_PRESETS=[
   {n:"Sklad",t:{crates:4,pallets:3,barrels:2,jersey:1}},
   {n:"Náhodné",t:null},
   {n:"🌀 Labyrint – laser game",maze:true}];
+// výšky úkrytů ~ do půl těla (1–1,25 m) – šířka se dopočítá z poměru stran obrázku
+const COVER_H={sandbag:1.1,jersey:1.05,crates:1.2,barrels:1.0,tires:1.0,hedgehog:1.2,hesco:1.25,wall:1.6,pallets:1.1,bunker:1.2,car:1.5,fence:1.1};
 const BFIMG={};let bfImgsLoaded=false;
-function bfLoad(){if(bfImgsLoaded)return;bfImgsLoaded=true;for(const k in COVERS){const im=new Image();im.onload=()=>{im.ok=true};im.src="img/cv_"+k+".webp?v=1";BFIMG[k]=im}}
+function bfLoad(){if(bfImgsLoaded)return;bfImgsLoaded=true;for(const k in COVERS){const im=new Image();im.onload=()=>{im.ok=true;if(COVER_H[k])COVERS[k].w=+(COVER_H[k]*im.naturalWidth/im.naturalHeight).toFixed(2)};im.src="img/cv_"+k+".webp?v=1";BFIMG[k]=im}}
 const BF={on:false,items:[],preset:0,seed:1,edit:false,sel:-1,rects:[]};
 function bfRand(seed){let s=seed*9301+49297;return()=>{s=(s*9301+49297)%233280;return s/233280}}
 // vygeneruje rozložení podle naskenované místnosti (kam ses otočil) a dveří
@@ -2414,10 +2417,10 @@ function bfGenerate(){if(SLAM.on&&SLAM.ready){slamGenerate();bfSave();return}BF.
   BF.items=items;BF.sel=-1;bfSave()}
 function bfSave(){try{prof.bf={preset:BF.preset,seed:BF.seed,items:BF.items.map(o=>({t:o.t,yaw:+o.yaw.toFixed(1),dist:+o.dist.toFixed(2)}))};saveProf()}catch(e){}}
 function bfStart(){bfLoad();BF.on=true;if(!BF.items.length){const s=prof.bf;BF.preset=(s&&s.preset)||0;BF.seed=(s&&s.seed)||1;bfGenerate()}
-  $("bfBtn").classList.remove("hidden");toast(`🏗 BITEVNÍ POLE: ${BF_PRESETS[BF.preset].n} · ${BF.items.length} úkrytů`,"var(--acc)",1800)}
+  $("bfBtn").classList.remove("hidden");toast(BF_PRESETS[BF.preset].maze?"🌀 LABYRINT – najdi soupeře, střílet jde jen přes průchody":`🏗 BITEVNÍ POLE: ${BF_PRESETS[BF.preset].n} · ${BF.items.length} úkrytů`,"var(--acc)",2200);if(BF_PRESETS[BF.preset].maze)say("Labyrint. Najdi soupeře.",1)}
 function bfStop(){BF.on=false;BF.items=[];BF.edit=false;$("bfBtn").classList.add("hidden");$("bfPanel").classList.add("hidden")}
 // kreslení jednoho úkrytu (volá se seřazeně podle vzdálenosti spolu se zombíky)
-function bfDrawItem(o,i){const C=COVERS[o.t],im=BFIMG[o.t];const p=project(o.yaw,o.dist,0);if(!p.vis)return;const w=(o.w||C.w)*p.s,h=im&&im.ok?w*im.naturalHeight/im.naturalWidth:w*.5;
+function bfDrawItem(o,i){const C=COVERS[o.t],im=BFIMG[o.t];const p=project(o.yaw,o.dist,0);if(!p.vis)return;const w=(o.w||C.w)*p.s,h=C.maze?2.2*p.s:im&&im.ok?w*im.naturalHeight/im.naturalWidth:w*.5;
   const d=dpr();ctx.save();ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(p.x,p.y,w*.55,w*.09,0,0,7);ctx.fill();
   ctx.filter=typeof zLight==="function"?zLight({dist:o.dist}):"none";if(im&&im.ok)ctx.drawImage(im,p.x-w/2,p.y-h*.96,w,h);else{ctx.fillStyle="#6b6450";ctx.fillRect(p.x-w/2,p.y-h,w,h)}ctx.filter="none";
   if(BF.edit){ctx.strokeStyle=i===BF.sel?"#c8b878":"rgba(255,255,255,.35)";ctx.lineWidth=(i===BF.sel?3:1.5)*d;ctx.setLineDash([6*d,4*d]);ctx.strokeRect(p.x-w/2,p.y-h,w,h);ctx.setLineDash([]);
@@ -2520,15 +2523,40 @@ function slamStop(){if(!SLAM.on&&!SLAM.xrCanvas)return;try{const X=window.XR8;if
   SLAM.on=false;SLAM.ready=false;if(SLAM.xrCanvas){SLAM.xrCanvas.remove();SLAM.xrCanvas=null}vid=$("vid");vid.style.display="";BF.world=false;if(!camStream)startCam().catch(()=>{})}
 // ---- sken chůzí: sbírá body podlahy, na které se díváš ----
 function slamHit(x=.5,y=.5){try{const h=window.XR8.XrController.hitTest(x,y,["DETECTED_SURFACE","ESTIMATED_SURFACE"])||[];const g=h.find(q=>q.position&&Math.abs(q.position.y)<.35);return g?g.position:null}catch(e){return null}}
+// mřížka podlahy po 0,35 m: každá buňka, kterou kamera trefí, se „vybarví“ – vidíš, co máš hotové
+const CELL=.35;SLAM.cells=new Map();SLAM.walls=[];
+function cellKey(x,z){return Math.floor(x/CELL)+","+Math.floor(z/CELL)}
+function slamAddFloor(p,now){const k=cellKey(p.x,p.z);if(!SLAM.cells.has(k)){const [i,j]=k.split(",").map(Number);SLAM.cells.set(k,{i,j,t:now});SLAM.floor.push({x:(i+.5)*CELL,z:(j+.5)*CELL})}}
+function slamFeature(x,y){try{const h=window.XR8.XrController.hitTest(x,y,["FEATURE_POINT"])||[];return h.length?h[0].position:null}catch(e){return null}}
 function slamScanTick(){if(!scanning||!SLAM.on)return;const now=performance.now();
-  if(now-SLAM.scanT>150){SLAM.scanT=now;for(const [hx,hy] of [[.5,.55],[.3,.7],[.7,.7],[.5,.8]]){const p=slamHit(hx,hy);if(p){const close=SLAM.floor.some(f=>Math.hypot(f.x-p.x,f.z-p.z)<.35);if(!close)SLAM.floor.push({x:p.x,z:p.z});SLAM.lastHit=p}}
-    const pp=SLAM.path[SLAM.path.length-1];if(!pp||Math.hypot(pp.x-SLAM.cx,pp.z-SLAM.cz)>.3)SLAM.path.push({x:SLAM.cx,z:SLAM.cz})}
-  const a=slamArea();$("scanPct").textContent=`${SLAM.floor.length} bodů podlahy · ${a.toFixed(1)} m²`;$("scanDoors").textContent=doors.length;
-  // body podlahy jako jemná síť na zemi
+  if(now-SLAM.scanT>120){SLAM.scanT=now;
+    for(const hx of [.2,.5,.8])for(const hy of [.5,.65,.8,.92]){const p=slamHit(hx,hy);if(p){slamAddFloor(p,now);if(hx===.5&&hy===.65)SLAM.lastHit=p}}
+    // body nad podlahou = stěny, nábytek
+    for(const [hx,hy] of [[.5,.35],[.25,.4],[.75,.4]]){const f=slamFeature(hx,hy);if(f&&f.y>.35&&f.y<2.4&&!SLAM.walls.some(w=>Math.hypot(w.x-f.x,w.z-f.z)<.25))SLAM.walls.push({x:f.x,z:f.z,y:f.y,t:now})}
+    const pp=SLAM.path[SLAM.path.length-1];if(!pp||Math.hypot(pp.x-SLAM.cx,pp.z-SLAM.cz)>.25)SLAM.path.push({x:SLAM.cx,z:SLAM.cz})}
+  const a=slamArea();$("scanPct").textContent=`${a.toFixed(1)} m² podlahy`;$("scanDoors").textContent=doors.length;
+  $("scanDone").disabled=a<2;$("scanDone").textContent=a<2?"Skenuj dál…":"✓ Hotovo";
   requestAnimationFrame(slamScanTick)}
-function slamArea(){return SLAM.floor.length*.35*.35*1.3}
-function slamDrawFloor(){if(!SLAM.on||!scanning)return;const d=dpr();ctx.fillStyle="rgba(200,184,120,.55)";for(const f of SLAM.floor){const p=slamProjectW(f.x,0,f.z);if(p.vis&&p.depth<12){const r=Math.max(1.5*d,.04*p.s);ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.45,0,0,7);ctx.fill()}}
-  if(SLAM.lastHit){const p=slamProjectW(SLAM.lastHit.x,0,SLAM.lastHit.z);if(p.vis){ctx.strokeStyle="#c8b878";ctx.lineWidth=2*d;ctx.beginPath();ctx.ellipse(p.x,p.y,.3*p.s,.12*p.s,0,0,7);ctx.stroke()}}}
+function slamArea(){return SLAM.cells.size*CELL*CELL}
+// podlaha jako dlaždice ve 3D + stěny jako svislé tečky
+function slamDrawFloor(){if(!SLAM.on||!scanning)return;const d=dpr(),now=performance.now();
+  for(const c of SLAM.cells.values()){const x0=c.i*CELL,z0=c.j*CELL;if(Math.hypot(x0-SLAM.cx,z0-SLAM.cz)>9)continue;
+    const A=slamProjectW(x0,0,z0),B=slamProjectW(x0+CELL,0,z0),C=slamProjectW(x0+CELL,0,z0+CELL),D=slamProjectW(x0,0,z0+CELL);if(A.depth==null||B.depth==null||C.depth==null||D.depth==null)continue;
+    const fresh=Math.max(0,1-(now-c.t)/700);ctx.fillStyle=`rgba(200,184,120,${.16+fresh*.45})`;ctx.strokeStyle=`rgba(236,235,228,${.25+fresh*.5})`;ctx.lineWidth=1*d;
+    ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.lineTo(C.x,C.y);ctx.lineTo(D.x,D.y);ctx.closePath();ctx.fill();ctx.stroke()}
+  for(const w of SLAM.walls){const p=slamProjectW(w.x,w.y,w.z);if(p.vis&&p.depth<9){ctx.fillStyle="rgba(127,167,201,.8)";ctx.beginPath();ctx.arc(p.x,p.y,Math.max(2*d,.03*p.s),0,7);ctx.fill()}}
+  if(SLAM.lastHit){const p=slamProjectW(SLAM.lastHit.x,0,SLAM.lastHit.z);if(p.vis){ctx.strokeStyle="#c8b878";ctx.lineWidth=2.5*d;ctx.beginPath();ctx.ellipse(p.x,p.y,.3*p.s,.12*p.s,0,0,7);ctx.stroke()}}
+  slamMinimap()}
+// mapa místnosti shora: naskenovaná podlaha, stěny, tvoje cesta a kam se díváš
+function slamMinimap(){const d=dpr(),S=130*d,x0=ov.width-S-10*d,y0=ov.height*.16;ctx.fillStyle="rgba(10,11,9,.72)";ctx.fillRect(x0,y0,S,S);ctx.strokeStyle="rgba(200,184,120,.5)";ctx.lineWidth=1*d;ctx.strokeRect(x0,y0,S,S);
+  const pts=[...SLAM.floor,{x:SLAM.cx,z:SLAM.cz}];let a=1e9,b=-1e9,c=1e9,e=-1e9;for(const p of pts){a=Math.min(a,p.x);b=Math.max(b,p.x);c=Math.min(c,p.z);e=Math.max(e,p.z)}
+  const span=Math.max(3,b-a,e-c)+1,sc=(S-12*d)/span,cx=(a+b)/2,cz=(c+e)/2,mx=x=>x0+S/2+(x-cx)*sc,mz=z=>y0+S/2+(z-cz)*sc;
+  ctx.fillStyle="rgba(200,184,120,.55)";for(const q of SLAM.cells.values())ctx.fillRect(mx(q.i*CELL),mz(q.j*CELL),CELL*sc+.5,CELL*sc+.5);
+  ctx.fillStyle="#7fa7c9";for(const w of SLAM.walls)ctx.fillRect(mx(w.x)-1.5*d,mz(w.z)-1.5*d,3*d,3*d);
+  ctx.strokeStyle="rgba(236,235,228,.6)";ctx.beginPath();SLAM.path.forEach((p,i)=>i?ctx.lineTo(mx(p.x),mz(p.z)):ctx.moveTo(mx(p.x),mz(p.z)));ctx.stroke();
+  for(const dr of doors){const wx=SLAM.cx+Math.sin(dr.yaw*D2R)*dr.dist,wz=SLAM.cz-Math.cos(dr.yaw*D2R)*dr.dist;ctx.fillStyle="#ffc531";ctx.fillRect(mx(wx)-3*d,mz(wz)-3*d,6*d,6*d)}
+  const px=mx(SLAM.cx),pz=mz(SLAM.cz),ang=gyro.yaw*D2R;ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(px+Math.sin(ang)*8*d,pz-Math.cos(ang)*8*d);ctx.lineTo(px+Math.sin(ang+2.5)*5*d,pz-Math.cos(ang+2.5)*5*d);ctx.lineTo(px+Math.sin(ang-2.5)*5*d,pz-Math.cos(ang-2.5)*5*d);ctx.fill();
+  ctx.fillStyle="#ecebe4";ctx.font=`600 ${10*d}px Oswald`;ctx.fillText(`MAPA · ${slamArea().toFixed(1)} m²`,x0+6*d,y0+S-6*d)}
 // ---- bitevní pole ve světových souřadnicích: úkryty pevně na podlaze, natočené jako skutečné předměty ----
 function slamBounds(){const pts=SLAM.floor.length>=8?SLAM.floor:[{x:-3,z:-3},{x:3,z:3}];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of pts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}
   if(x1-x0<3){const c=(x0+x1)/2;x0=c-1.5;x1=c+1.5}if(z1-z0<3){const c=(z0+z1)/2;z0=c-1.5;z1=c+1.5}return{x0,x1,z0,z1}}
@@ -2542,7 +2570,7 @@ function slamGenerate(){const P=BF_PRESETS[BF.preset],R=bfRand(BF.seed*53+BF.pre
     items.push({t:k,wx:fp.x,wz:fp.z,rot:R()*360,w:COVERS[k].w});pool.splice(pool.indexOf(k),1)}
   BF.items=items;BF.sel=-1}
 // pravoúhlé bludiště přes celou naskenovanou místnost
-function slamMaze(R){const B=slamBounds(),C=1.6,nx=Math.max(2,Math.round((B.x1-B.x0)/C)),nz=Math.max(2,Math.round((B.z1-B.z0)/C));
+function slamMaze(R){const B=slamBounds(),C=Math.max(1.15,Math.min(1.7,Math.min(B.x1-B.x0,B.z1-B.z0)/3)),nx=Math.max(2,Math.round((B.x1-B.x0)/C)),nz=Math.max(2,Math.round((B.z1-B.z0)/C));
   const ox=(B.x0+B.x1)/2-nx*C/2,oz=(B.z0+B.z1)/2-nz*C/2;const vis=[],H=[],V=[];for(let i=0;i<nx;i++){vis.push(new Array(nz).fill(false))}
   for(let i=0;i<=nx;i++){V.push(new Array(nz).fill(true))}for(let j=0;j<=nz;j++){H.push(new Array(nx).fill(true))}
   const si=Math.max(0,Math.min(nx-1,Math.floor((SLAM.cx-ox)/C))),sj=Math.max(0,Math.min(nz-1,Math.floor((SLAM.cz-oz)/C)));const st=[[si,sj]];vis[si][sj]=true;
@@ -2560,7 +2588,7 @@ function tri(im,u0,v0,u1,v1,u2,v2,p0,p1,p2){ctx.save();ctx.beginPath();ctx.moveT
   const a=(p0.x*(v1-v2)+p1.x*(v2-v0)+p2.x*(v0-v1))/den,b=(p0.y*(v1-v2)+p1.y*(v2-v0)+p2.y*(v0-v1))/den,c=(p0.x*(u2-u1)+p1.x*(u0-u2)+p2.x*(u1-u0))/den,d=(p0.y*(u2-u1)+p1.y*(u0-u2)+p2.y*(u1-u0))/den,
   e2=(p0.x*(u1*v2-u2*v1)+p1.x*(u2*v0-u0*v2)+p2.x*(u0*v1-u1*v0))/den,f=(p0.y*(u1*v2-u2*v1)+p1.y*(u2*v0-u0*v2)+p2.y*(u0*v1-u1*v0))/den;
   ctx.setTransform(a,b,c,d,e2,f);ctx.drawImage(im,0,0);ctx.restore()}
-function slamDrawItem(o,i){const C=COVERS[o.t],im=BFIMG[o.t];const w=o.w||C.w,h=im&&im.ok?w*im.naturalHeight/im.naturalWidth:w*.5,ca=Math.cos(o.rot*D2R),sa=Math.sin(o.rot*D2R);
+function slamDrawItem(o,i){const C=COVERS[o.t],im=BFIMG[o.t];const w=o.w||C.w,h=C.maze?2.2:(im&&im.ok?w*im.naturalHeight/im.naturalWidth:w*.5),ca=Math.cos(o.rot*D2R),sa=Math.sin(o.rot*D2R);
   const ax=o.wx-ca*w/2,az=o.wz-sa*w/2,bx=o.wx+ca*w/2,bz=o.wz+sa*w/2;const A=slamProjectW(ax,h,az),B=slamProjectW(bx,h,bz),Cc=slamProjectW(bx,0,bz),D=slamProjectW(ax,0,az);
   if(!A.vis&&!B.vis||A.depth==null||B.depth==null||Cc.depth==null||D.depth==null)return;const dd=dpr();
   ctx.save();ctx.filter=typeof zLight==="function"?zLight({dist:Math.max(A.depth,B.depth)}):"none";if(im&&im.ok)drawImgQuad(im,A,B,Cc,D);else{ctx.fillStyle="#6b6450";ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.lineTo(Cc.x,Cc.y);ctx.lineTo(D.x,D.y);ctx.fill()}ctx.restore();
@@ -2570,9 +2598,9 @@ function slamItemDist(o){return Math.hypot(o.wx-SLAM.cx,o.wz-SLAM.cz)}
 // skenovací obrazovka v režimu chůze
 async function slamScan(after){$("startMsg").textContent="Spouštím prostorové sledování…";const ok=await slamStart();$("startMsg").textContent="";
   if(!ok){after(false);return}
-  scanning=true;SLAM.floor=[];SLAM.path=[];doors=[];$("scanUI").classList.remove("hidden");$("scanUI").classList.add("slam");$("doorBtn").classList.toggle("hidden",!zmode);
+  scanning=true;SLAM.floor=[];SLAM.path=[];SLAM.cells.clear();SLAM.walls=[];doors=[];$("scanLead").textContent="Projdi celou místnost, míř na podlahu";$("scanUI").classList.remove("hidden");$("scanUI").classList.add("slam");$("doorBtn").classList.toggle("hidden",!zmode);
   $("scanTip").textContent="Projdi pomalu celou místnost a míř telefonem na podlahu – body podlahy se ukládají. "+(zmode?"Na spodek dveří zamiř a klepni 🚪. Dveře: ":"Dveře: ");
-  slamScanTick();$("scanDone").onclick=()=>{$("scanUI").classList.remove("slam");$("scanDone").onclick=scanDoneDefault;after(true)}}
+  slamScanTick();$("scanDone").onclick=()=>{$("scanDone").disabled=false;$("scanDone").textContent="✓ Hotovo";$("scanUI").classList.remove("slam");$("scanLead").textContent="Pomalu se otoč dokola";$("scanDone").onclick=scanDoneDefault;after(true)}}
 
 // ================= PROFIL, MINCE, XP, OBCHOD, DENNÍ ÚKOLY =================
 const AVATARS=[["🙂",1],["😎",1],["🤠",1],["🥷",2],["👽",3],["🤖",4],["💀",5],["🦊",6],["🐺",7],["🦅",8],["🐉",10],["👑",12]];
