@@ -360,6 +360,8 @@ body.inplay .lwtop{display:flex}
 .invc .ibio{display:block;font-size:10px;line-height:1.3;opacity:.65;margin-top:3px;text-align:left}
 body.vm3d.ingame:not(.ads) .dot{opacity:1!important;width:6px;height:6px;margin:-3px 0 0 -3px;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.55)}
 body.vm3d.ads .dot{opacity:0!important}
+body.ingame:not(.ads) .dot{opacity:1!important;width:6px;height:6px;margin:-3px 0 0 -3px;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.55)}
+body.ads .dot{opacity:0!important}
 </style>
 </head>
 <body>
@@ -490,7 +492,7 @@ body.vm3d.ads .dot{opacity:0!important}
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 51</p>
+        <p class="ver">verze 52</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
@@ -621,11 +623,11 @@ const MAXHP=10,PROTO=6,ZFRAMES=4;
 const VMS={"pistol": {"src": "img/vm_pistol.webp?v=r3", "w": 1400, "h": 874, "ax": 0.501, "ay": 0.001, "mask": "img/mask_pistol.webp?v=r3"}, "smg": {"src": "img/vm_smg.webp?v=r3", "w": 1400, "h": 820, "ax": 0.4997, "ay": 0.0928, "mask": "img/mask_smg.webp?v=r3"}, "rifle": {"src": "img/vm_rifle.webp?v=r3", "w": 1400, "h": 863, "ax": 0.4892, "ay": 0.0798, "mask": "img/mask_rifle.webp?v=r3"}, "shotgun": {"src": "img/vm_shotgun.webp?v=r2", "w": 1380, "h": 869, "ax": 0.479, "ay": 0.0938, "mask": "img/mask_shotgun.webp?v=r3"}, "sniper": {"src": "img/vm_sniper.webp?v=r2", "w": 1400, "h": 923, "ax": 0.5013, "ay": 0.2172, "mask": "img/mask_sniper.webp?v=r3"}},VMS_RD={"pistol": {"src": "img/vm_pistol_rd.webp?v=r2", "w": 1400, "h": 924, "ax": 0.5, "ay": 0.0646, "mask": "img/mask_pistol_rd.webp?v=r2"}, "smg": {"src": "img/vm_smg_rd.webp?v=r2", "w": 1400, "h": 876, "ax": 0.4993, "ay": 0.0968, "mask": "img/mask_smg_rd.webp?v=r2"}, "rifle": {"src": "img/vm_rifle_rd.webp?v=r2", "w": 1400, "h": 887, "ax": 0.4993, "ay": 0.1367, "mask": "img/mask_rifle_rd.webp?v=r2"}};
 function vmOf(k){try{return(prof.optic||{})[k]&&VMS_RD[k]?VMS_RD[k]:VMS[k]}catch(e){return VMS[k]}}
 const WEAPONS={
-  pistol:{flash:.75,n:"Colt 1911",s:"PST",mag:12,mult:1,cd:230,reload:1150,rad:9,kick:.55,info:"Přesná a nejrychleji přebitá"},
-  smg:{flash:.8,n:"PPŠ-41",s:"SMG",mag:32,mult:.42,cd:72,reload:1750,rad:12,kick:.24,auto:true,spread:9,info:"Obří kadence – drž spoušť, na blízko"},
-  rifle:{flash:1,n:"AK-47",s:"PUŠKA",mag:30,mult:.62,cd:110,reload:2100,rad:8,kick:.36,auto:true,spread:6,info:"Univerzální – drž spoušť, krátké dávky"},
-  shotgun:{flash:1.5,n:"Winchester 1897",s:"BROK",mag:6,mult:2.4,cd:760,reload:520,shell:true,rad:12,kick:1.25,pellets:9,cone:34,info:"Zblízka ničivá, zdálky slabá"},
-  sniper:{flash:1.3,n:"Kar98k",s:"SNP",mag:5,mult:3.5,cd:1250,reload:2500,rad:3,kick:1.4,zoom:true,info:"Zoom 2–8×, headshot = konec"}
+  pistol:{flash:.75,n:"Pistole",s:"PST",mag:12,mult:1,cd:230,reload:1150,rad:9,kick:.55,info:"Přesná a nejrychleji přebitá"},
+  smg:{flash:.8,n:"Samopal",s:"SMG",mag:32,mult:.42,cd:72,reload:1750,rad:12,kick:.24,auto:true,spread:9,info:"Obří kadence – drž spoušť, na blízko"},
+  rifle:{flash:1,n:"Útočná puška",s:"PUŠKA",mag:30,mult:.62,cd:110,reload:2100,rad:8,kick:.36,auto:true,spread:6,info:"Univerzální – drž spoušť, krátké dávky"},
+  shotgun:{flash:1.5,n:"Brokovnice",s:"BROK",mag:6,mult:2.4,cd:760,reload:520,shell:true,rad:12,kick:1.25,pellets:9,cone:34,info:"Zblízka ničivá, zdálky slabá"},
+  sniper:{flash:1.3,n:"Sniperka",s:"SNP",mag:5,mult:3.5,cd:1250,reload:2500,rad:3,kick:1.4,zoom:true,info:"Zoom 2–8×, headshot = konec"}
 };
 const TRAIN_M=["train","hs","gun","time","balloon","rhythm"];function isTrain(){return TRAIN_M.includes(gmode)}
 const PARTS={head:{n:"HLAVA",d:3},torso:{n:"TRUP",d:2},limb:{n:"RUKA/NOHA",d:1}};
@@ -940,7 +942,11 @@ function vmUpdate(dt){
   vmS.sw=Math.max(0,vmS.sw-dt*3.2);const H=innerHeight;let x=0,y=0,r=0;
   if(reloading){const W=WEAPONS[weapon];const p=Math.min(1,(performance.now()-reloadStart)/reloadDur);const dip=W.shell?Math.sin(p*Math.PI)*.35:Math.sin(p*Math.PI);y+=dip*H*(W.shell?.12:.42);r+=dip*(W.shell?-6:-22);x+=dip*30}
   if(vmS.sw>0){const e=vmS.sw*vmS.sw;y+=e*H*.6;r+=e*-14}
-  const tf=(x||y||r)?`translate(${x.toFixed(0)}px,${y.toFixed(0)}px) rotate(${r.toFixed(1)}deg)`:"none";if(tf!==vmS.tf){vmWrap.style.transform=tf;vmS.tf=tf}
+  // fotkový styl: od boku malá zbraň dole vpravo (střílí se na tečku), při míření najede doprostřed – muška přesně na středu
+  {const tgt=(typeof adsOn!=="undefined"&&adsOn)?1:0;vmS.ads=(vmS.ads==null?tgt:vmS.ads+(tgt-vmS.ads)*Math.min(1,dt*12));if(Math.abs(vmS.ads-tgt)<.003)vmS.ads=tgt}
+  const ea=vmS.ads<.5?2*vmS.ads*vmS.ads:1-Math.pow(-2*vmS.ads+2,2)/2,W0=innerWidth,port=H>W0,hs=1-(1-(port?.7:.64))*(1-ea);
+  x+=(1-ea)*W0*(port?.14:.17);y+=(1-ea)*H*(port?.13:.17);r+=(1-ea)*-3;
+  const tf=`translate(${x.toFixed(0)}px,${y.toFixed(0)}px) rotate(${r.toFixed(1)}deg) scale(${hs.toFixed(3)})`;if(tf!==vmS.tf){vmWrap.style.transform=tf;vmS.tf=tf}
   vmS.flash=Math.max(0,vmS.flash-dt);const sf=skinFilter(weapon),fl=(sf+" "+(vmS.flash>0?"brightness(1.55)":"")).trim()||"none";if(fl!==vmS.fl){vm.style.filter=fl;vmS.fl=fl}
 }
 const VM_PRE={};function preloadVMs(){for(const k in WEAPONS){const src=vmOf(k).src;if(VM_PRE[src])continue;const im=new Image();im.decoding="async";im.src=src;VM_PRE[src]=im;if(im.decode)im.decode().catch(()=>{})}}
@@ -3890,7 +3896,7 @@ function renderInv(){const sum=$("invSum"),body=$("invBody");if(!sum||!body)retu
   for(const k in WEAPONS){const cur=(prof.equip.weapon||{})[k]||"std",sk=SKINS.weapon.find(s=>s.id===cur)||SKINS.weapon[0];const c=document.createElement("button");c.className="invc r"+(sk.r||0)+(invOpen===k?" open":"");
     const pv=document.createElement("div");pv.className="ipv";const nm=document.createElement("b");nm.textContent=WEAPONS[k].n;const sm=document.createElement("small");sm.textContent=sk.n+" · "+RAR[sk.r||0];
     const up=document.createElement("small");up.className="iup";up.textContent=Object.keys(UPG).map(u=>UPG[u].i+((prof.upg||{})[k]||{})[u]||0).join("  ").replace(/undefined/g,"0");
-    const bio=document.createElement("small");bio.className="ibio";bio.textContent=WBIO[k]||"";c.append(pv,nm,sm,up,bio);c.onclick=()=>{invOpen=invOpen===k?null:k;renderInv()};wg.append(c);requestAnimationFrame(()=>vmPreview(k,pv,sk.f,{scale:1.6,tex:sk.tex}));
+    const bio=document.createElement("small");bio.className="ibio";bio.textContent="";c.append(pv,nm,sm,up,bio);c.onclick=()=>{invOpen=invOpen===k?null:k;renderInv()};wg.append(c);requestAnimationFrame(()=>vmPreview(k,pv,sk.f,{scale:1.6,tex:sk.tex}));
     if(invOpen===k){const pick=document.createElement("div");pick.className="invpick";const mine=SKINS.weapon.filter(s=>!s.p||owned("weapon",s.id));
       for(const s of mine){const b=document.createElement("button");b.className="btn"+(s.id===cur?" on":"");b.textContent=(s.id===cur?"✓ ":"")+s.n;b.onclick=e=>{e.stopPropagation();prof.equip.weapon[k]=s.id;saveProf();SND.reloadIn();renderInv();renderMenu()};pick.append(b)}
       const more=document.createElement("button");more.className="btn";more.textContent="🛒 Další skiny v obchodě";more.onclick=e=>{e.stopPropagation();shopCat="weapon";shopWpn=k;document.querySelector('.mnav button[data-t="tabShop"]').click()};pick.append(more);wg.append(pick)}}
@@ -4292,7 +4298,8 @@ function lwOrient(){const land=innerWidth>innerHeight;document.body.classList.to
 let lwPortraitOk=false;try{lwPortraitOk=localStorage.getItem("ars_portrait")==="1"}catch(e){}
 $("rotOk").onclick=()=>{lwPortraitOk=true;try{localStorage.setItem("ars_portrait","1")}catch(e){}lwOrient()};
 addEventListener("resize",lwOrient);addEventListener("orientationchange",()=>setTimeout(lwOrient,200));lwOrient();
-setTimeout(()=>{try{vm3Load()}catch(e){}},900);
+// 3D zbraně vypnuté – fotkový styl (3D model zůstává v kódu pro budoucí verze)
+const USE_3D=false;if(USE_3D)setTimeout(()=>{try{vm3Load()}catch(e){}},900);
 
 // náhledy zbraní z 3D modelů (místo starých fotek)
 {const _vmp=vmPreview;vmPreview=function(k,box,f,o){const u=vm3Thumb(k);if(!u)return _vmp(k,box,f,o);box.innerHTML="";if(getComputedStyle(box).position==="static")box.style.position="relative";const im=new Image();im.src=u;im.alt="";im.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;filter:"+(f||"none");box.append(im)}}
