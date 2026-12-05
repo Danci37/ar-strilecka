@@ -178,7 +178,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
     <div class="scanAim"></div>
     <h2>SKEN MÍSTNOSTI</h2>
     <canvas id="scanRing"></canvas>
-    <p>Pomalu se otoč dokola (<b id="scanPct">0 %</b>). Když kamera míří na <b>dveře nebo okno</b>, klepni na 🚪 – odtud budou chodit zombíci. Označeno: <b id="scanDoors">0</b></p>
+    <p>Pomalu se otoč dokola (<b id="scanPct">0 %</b>). Zamiř na <b>spodek dveří</b> (kde se dotýkají podlahy) a klepni na 🚪 – odtud přijdou zombíci a hra pozná, jak daleko dveře jsou. Označeno: <b id="scanDoors">0</b></p>
     <div class="names"><button class="btn" id="doorBtn" style="font-size:18px">🚪 Tady jsou dveře</button><button class="btn big" id="scanDone">✓ Hotovo</button></div>
   </div>
 
@@ -197,6 +197,13 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
     <div id="zBox" class="hidden tip">Nejdřív naskenuješ místnost a označíš dveře. Rekord: <b id="bestZ">0</b></div>
     <button class="btn big" id="goBtn">▶ HRÁT</button>
     <p id="startMsg" style="font-size:13px"></p>
+    <button class="btn" id="helpBtn" style="font-size:13px;padding:6px 12px">❔ Jak hrát</button>
+    <div id="help" class="hidden tip" style="max-width:400px;text-align:left;line-height:1.55;background:rgba(8,12,16,.8);border:1px solid var(--line);border-radius:12px;padding:10px 14px">
+      <b>Souboj:</b> oba zadejte stejný kód. Po odpočtu miř mířidlem na soupeře – když na něm jsi, obrys zčervená. Hlava 3, trup 2, ruka/noha 1 život (× síla zbraně). 🛡 Štít na 3 s chytá všechny kulky (jednou za 20 s).<br>
+      <b>Zbraně:</b> pistole přesná, samopal a puška drž spoušť, brokovnice zblízka, sniperka se zoomem 2–8×. Každá zbraň má svůj zásobník.<br>
+      <b>Zombie mód:</b> otoč se dokola, zamiř na spodek dveří a označ je 🚪. Zombíci chodí odtud po podlaze. 🧱 postaví zátaras tam, kam míříš na podlahu – zombíci ho musí rozbít.<br>
+      <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku jako aplikace.
+    </div>
     <p class="ver">verze 16</p>
   </div>
 
@@ -288,6 +295,7 @@ document.querySelectorAll("#nameBtns .btn").forEach(b=>b.onclick=()=>{$("nick").
 if(me.name){if(["Daniel","Jakub"].includes(me.name))selName(me.name);else $("nick").value=me.name}
 $("nick").oninput=e=>{document.querySelectorAll("#nameBtns .btn").forEach(x=>x.classList.remove("on"));me.name=e.target.value.trim()};
 function setMode(z){zmode=z;$("modePvp").classList.toggle("on",!z);$("modeZ").classList.toggle("on",z);$("codeBox").classList.toggle("hidden",z);$("zBox").classList.toggle("hidden",!z);$("bestZ").textContent=bestZ}
+$("helpBtn").onclick=()=>$("help").classList.toggle("hidden");
 $("modePvp").onclick=()=>setMode(false);$("modeZ").onclick=()=>{setMode(true);if(!ZIMG.frames.length)loadZImgs()};
 $("goBtn").onclick=async()=>{
   if(!me.name){$("startMsg").textContent="Nejdřív vyber jméno.";return}
@@ -306,7 +314,10 @@ function showHud(){["hud","controls","status","score","newBtn"].forEach(i=>$(i).
 function beginPvp(){showHud();$("abilBtn").classList.remove("hidden");$("barBtn").classList.add("hidden");initPose();initRoom();countdown()}
 function beginZombies(){if(!ZIMG.frames.length)loadZImgs();$("scanUI").classList.add("hidden");scanning=false;showHud();$("abilBtn").classList.add("hidden");initZombies()}
 $("scanDone").onclick=()=>beginZombies();
-$("doorBtn").onclick=()=>{if(!gyro.ok)return;if(doors.some(d=>Math.abs(angDiff(d,gyro.yaw))<20)){toast("Tady už dveře jsou","var(--muted)",700);return}doors.push(gyro.yaw);SND.wood();toast("🚪 DVEŘE OZNAČENY","var(--warn)",700)};
+$("doorBtn").onclick=()=>{if(!gyro.ok)return;if(doors.some(d=>Math.abs(angDiff(d.yaw,gyro.yaw))<20)){toast("Tady už dveře jsou","var(--muted)",700);return}
+  // vzdálenost dveří z náklonu telefonu: míříš na spodek dveří (kde se dotýkají podlahy)
+  let dist=4;if(gyro.pitch<-4)dist=EYE/Math.tan(-gyro.pitch*Math.PI/180);dist=Math.max(1.5,Math.min(8,dist));
+  doors.push({yaw:gyro.yaw,dist});SND.wood();toast(`🚪 DVEŘE · ${dist.toFixed(1)} m`,"var(--warn)",900)};
 $("menuBtn").onclick=$("overMenu").onclick=()=>location.reload();
 
 // ---------- rozpoznání postavy ----------
@@ -427,7 +438,9 @@ function drawSilhouette(){if(!maskOk||performance.now()-maskAt>600)return;const 
   if(colC.width!==tintC.width||colC.height!==tintC.height){colC.width=tintC.width;colC.height=tintC.height}
   colX.globalCompositeOperation="source-over";colX.clearRect(0,0,colC.width,colC.height);colX.drawImage(tintC,0,0);colX.globalCompositeOperation="source-in";
   colX.fillStyle=enemyShieldUntil>performance.now()?"#4aa8ff":locked?"#ff3b4e":"#36f0c3";colX.fillRect(0,0,colC.width,colC.height);
-  ctx.save();ctx.globalAlpha=locked?.45:.3;ctx.drawImage(colC,(r.W-dw)/2,(r.H-dh)/2,dw,dh);ctx.restore()}
+  // posun podle rychlosti pohybu postavy → obrys nezaostává za člověkem
+  const age=Math.min(250,performance.now()-lmCap);let ox=bodyVel.x*age*dw,oy=bodyVel.y*age*dh;const lim=40*dpr();ox=Math.max(-lim,Math.min(lim,ox));oy=Math.max(-lim,Math.min(lim,oy));
+  ctx.save();ctx.globalAlpha=locked?.45:.3;ctx.drawImage(colC,(r.W-dw)/2+ox,(r.H-dh)/2+oy,dw,dh);ctx.restore()}
 function bodyScale(){const ls=V(11),rs=V(12);if(!ls||!rs)return 0;const m=mapper(),a=m(ls),b=m(rs);return Math.hypot(a.x-b.x,a.y-b.y)/ov.width*zoom}
 function torsoColor(){
   const ls=V(11),rs=V(12),lh=V(23),rh=V(24);if(!ls||!rs)return null;
@@ -620,10 +633,12 @@ function initZombies(){me.round=1;me.hp=MAXHP;wave=0;kills=0;zScore=0;zombies=[]
   $("barBtn").classList.remove("hidden");updBarBtn();
   setStatus(gyro.ok?(doors.length?`<b>●</b> Zombie mód · ${doors.length}× dveře`:"<b>●</b> Zombie mód · zombíci odevšad"):"<b style='color:var(--warn)'>●</b> Zombie mód · bez gyroskopu (otáčení nefunguje)")}
 function zScoreHud(){$("score").innerHTML=`<span style="color:var(--acc)">${zScore}</span><small>${kills} ZABITO · VLNA ${Math.max(1,wave)}</small>`}
-function spawnYaw(){if(doors.length){const d=doors[Math.floor(Math.random()*doors.length)];return(d+(Math.random()*10-5)+360)%360}return(zDir()+(Math.random()*300-150)+360)%360}
+function spawnPos(){if(doors.length){const d=doors[Math.floor(Math.random()*doors.length)];return{yaw:(d.yaw+(Math.random()*8-4)+360)%360,dist:d.dist+.2+Math.random()*.6}}
+  // bez dveří: kolem dokola, ale ne přímo za zády hned na začátku
+  return{yaw:(zDir()+(Math.random()*260-130)+360)%360,dist:4+Math.random()*3}}
 function spawnWave(){wave++;const n=2+wave+Math.floor(wave*wave/6);
   for(let i=0;i<n;i++){let t="walker";const r=Math.random();if(wave>=2&&r<.25+wave*.03)t="runner";if(wave>=3&&r>.9-wave*.015)t="brute";const T=ZT[t];
-    zombies.push({t,yaw:spawnYaw(),dist:doors.length?6+Math.random()*3:8+Math.random()*6,speed:T.speed*(1+wave*.06)*(.85+Math.random()*.3),hp:T.hp+Math.floor(wave/3),max:T.hp+Math.floor(wave/3),wob:Math.random()*6,hit:0,delay:i*(1100-Math.min(700,wave*60)),atk:0,side:(Math.random()-.5)*.6,lean:0,dying:0})}
+    const sp=spawnPos();zombies.push({t,yaw:sp.yaw,dist:sp.dist,speed:T.speed*(1+wave*.06)*(.85+Math.random()*.3),hp:T.hp+Math.floor(wave/3),max:T.hp+Math.floor(wave/3),wob:Math.random()*6,hit:0,delay:i*(1100-Math.min(700,wave*60)),atk:0,side:(Math.random()-.5)*.6,lean:0,dying:0})}
   if(wave>1){barLeft=Math.min(5,barLeft+1);updBarBtn()}
   toast(`🧟 VLNA ${wave}`,"var(--warn)",1600);$("enHp").textContent=`vlna ${wave} · ${n} zombíků`;SND.zombie();setTimeout(()=>SND.zombie(),400)}
 const HFOV=60,EYE=1.45;
@@ -655,8 +670,8 @@ function zombieUpdate(dt){
     if(z.delay>0){z.delay-=dt*1000;continue}
     const b=barrierFor(z);const stop=b?b.dist+.35:.7;
     if(z.dist>stop){z.dist=Math.max(stop,z.dist-z.speed*dt);z.wob+=dt*z.speed*5.5;z.atk=0;
-      // zombíci se trochu stáčí k hráči
-      if(gyro.ok&&!b){const d=angDiff(gyro.yaw,z.yaw);z.yaw=(z.yaw+Math.sign(d)*Math.min(Math.abs(d),dt*4*(z.dist<4?2:1))+360)%360}}
+      // jde rovně k hráči; nepřekrývat se s ostatními (rozestup do stran)
+      for(const o of zombies){if(o===z||o.dying||o.delay>0)continue;const da=angDiff(z.yaw,o.yaw),dd=Math.abs(z.dist-o.dist);const minA=Math.atan(.45/Math.max(.8,z.dist))*180/Math.PI;if(Math.abs(da)<minA&&dd<.6){z.yaw=(z.yaw+(da>=0?1:-1)*dt*12+360)%360}}}
     else{z.atk+=dt;z.wob+=dt*2;
       if(b){if(z.atk>1.1){z.atk=0;b.hp-=ZT[z.t].dmg;b.hit=now;SND.wood();if(b.hp<=0){toast("🧱 ZÁTARAS PADL","var(--warn)",1000)}}}
       else if(z.atk>1&&now-zLastHurt>700){z.atk=0;zLastHurt=now;me.hp=Math.max(0,me.hp-ZT[z.t].dmg);hurtFx(ZT[z.t].dmg,"ZOMBÍK");updateHud();
@@ -695,9 +710,9 @@ function zombieDraw(){const d=devicePixelRatio||1,now=performance.now();
   // radar
   if(gyro.ok){const r=34*d,cx=ov.width-r-12*d,cy=ov.height*.2+r;ctx.fillStyle="rgba(0,0,0,.45)";ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.strokeStyle="rgba(54,240,195,.5)";ctx.lineWidth=1.5*d;ctx.stroke();
     ctx.fillStyle="rgba(54,240,195,.18)";ctx.beginPath();ctx.moveTo(cx,cy);const hf=Math.atan(ov.width/2/focal());ctx.arc(cx,cy,r,-Math.PI/2-hf,-Math.PI/2+hf);ctx.fill();
-    for(const dy of doors){const a=angDiff(dy,gyro.yaw)*Math.PI/180-Math.PI/2;ctx.fillStyle="#ffc531";ctx.fillRect(cx+Math.cos(a)*r*.92-2*d,cy+Math.sin(a)*r*.92-2*d,4*d,4*d)}
-    for(const b of barricades){const a=angDiff(b.yaw,gyro.yaw)*Math.PI/180-Math.PI/2,rr=Math.min(1,b.dist/10)*r;ctx.fillStyle="#b98a52";ctx.fillRect(cx+Math.cos(a)*rr-3*d,cy+Math.sin(a)*rr-2*d,6*d,4*d)}
-    for(const z of zombies){if(z.delay>0||z.dying)continue;const a=angDiff(z.yaw,gyro.yaw)*Math.PI/180-Math.PI/2,rr=Math.min(1,z.dist/12)*r;ctx.fillStyle=z.t==="brute"?"#ffc531":"#ff3b4e";ctx.beginPath();ctx.arc(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,2.6*d,0,7);ctx.fill()}
+    for(const dr of doors){const a=angDiff(dr.yaw,gyro.yaw)*Math.PI/180-Math.PI/2,rr=Math.min(1,dr.dist/8)*r;ctx.fillStyle="#ffc531";ctx.fillRect(cx+Math.cos(a)*rr-3*d,cy+Math.sin(a)*rr-3*d,6*d,6*d)}
+    for(const b of barricades){const a=angDiff(b.yaw,gyro.yaw)*Math.PI/180-Math.PI/2,rr=Math.min(1,b.dist/8)*r;ctx.fillStyle="#b98a52";ctx.fillRect(cx+Math.cos(a)*rr-3*d,cy+Math.sin(a)*rr-2*d,6*d,4*d)}
+    for(const z of zombies){if(z.delay>0||z.dying)continue;const a=angDiff(z.yaw,gyro.yaw)*Math.PI/180-Math.PI/2,rr=Math.min(1,z.dist/8)*r;ctx.fillStyle=z.t==="brute"?"#ffc531":"#ff3b4e";ctx.beginPath();ctx.arc(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,2.6*d,0,7);ctx.fill()}
     ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(cx,cy,2.5*d,0,7);ctx.fill()}
 }
 function drawBarricade(b){const p=project(b.yaw,b.dist,0);if(!p.vis)return;const w=b.wm*p.s,h=w*(ZIMG.barReady?ZIMG.bar.naturalHeight/ZIMG.bar.naturalWidth:.45);
@@ -720,7 +735,7 @@ function scanTick(){if(!scanning)return;if(gyro.ok){scanBins[Math.floor(((gyro.y
 function drawScanRing(){const c=$("scanRing"),x=c.getContext("2d"),d=2,R=70*d;c.width=c.height=170*d;x.clearRect(0,0,c.width,c.height);
   for(let i=0;i<36;i++){const a0=(i*10-90)*Math.PI/180,a1=((i+1)*10-90-1)*Math.PI/180;x.strokeStyle=scanBins[i]?"#36f0c3":"rgba(255,255,255,.15)";x.lineWidth=10*d;x.beginPath();x.arc(85*d,85*d,R,a0,a1);x.stroke()}
   if(gyro.ok){const a=(gyro.yaw-90)*Math.PI/180;x.fillStyle="#fff";x.beginPath();x.arc(85*d+Math.cos(a)*R,85*d+Math.sin(a)*R,7*d,0,7);x.fill()}
-  for(const dy of doors){const a=(dy-90)*Math.PI/180;x.font=`${18*d}px sans-serif`;x.textAlign="center";x.textBaseline="middle";x.fillText("🚪",85*d+Math.cos(a)*(R-24*d),85*d+Math.sin(a)*(R-24*d))}}
+  for(const dr of doors){const a=(dr.yaw-90)*Math.PI/180;x.font=`${18*d}px sans-serif`;x.textAlign="center";x.textBaseline="middle";x.fillText("🚪",85*d+Math.cos(a)*(R-24*d),85*d+Math.sin(a)*(R-24*d))}}
 
 // ---------- nahrávání ----------
 let recorder=null,recChunks=[],recCanvas=null,recCtx=null;
@@ -791,7 +806,7 @@ function loop(){
     if(!poseHasBody()&&faces.length&&now-faceAt<700&&showSkel){const m=mapper(),d=dpr();ctx.strokeStyle="rgba(255,197,49,.9)";ctx.lineWidth=3*d;for(const b of faces){const p1=m({x:b.xCenter-b.width/2,y:b.yCenter-b.height/2}),p2=m({x:b.xCenter+b.width/2,y:b.yCenter+b.height/2});const w=p2.x-p1.x,h=p2.y-p1.y,l=Math.min(w,h)*.25;ctx.beginPath();[[p1.x,p1.y,1,1],[p2.x,p1.y,-1,1],[p1.x,p2.y,1,-1],[p2.x,p2.y,-1,-1]].forEach(([x,y,sx,sy])=>{ctx.moveTo(x,y+sy*l);ctx.lineTo(x,y);ctx.lineTo(x+sx*l,y)});ctx.stroke()}}
     drawEnemyTag();
   }
-  if(playing&&zmode){zombieDraw();if(frame%2===0){locked=!!zombieHitAt({x:ov.width/2,y:ov.height/2},WEAPONS[weapon].rad*dpr());$("dot").classList.toggle("lock",locked)}}
+  if(playing&&zmode){if(gyro.ok)for(const dr of doors)floorRing(dr.yaw,dr.dist,"rgba(255,197,49,.55)");zombieDraw();if(frame%2===0){locked=!!zombieHitAt({x:ov.width/2,y:ov.height/2},WEAPONS[weapon].rad*dpr());$("dot").classList.toggle("lock",locked)}}
   drawFx();
   if(playing){vmUpdate(dt);if(!fireHeld||!WEAPONS[weapon].auto)spreadNow=Math.max(0,spreadNow-dt*60);
     if(reloading){$("rlBar").style.width=Math.min(100,(now-reloadStart)/reloadDur*100)+"%"}
@@ -802,7 +817,12 @@ function loop(){
   if(recorder&&recCtx)drawRec();
   requestAnimationFrame(loop);
 }
-function drawScanAim(){}
+function floorRing(yaw,dist,col,label){const p=project(yaw,dist,0);if(!p.vis)return;const d=dpr(),rx=.45*p.s,ry=rx*Math.max(.18,Math.min(1,EYE/Math.hypot(dist,EYE)));
+  ctx.save();ctx.strokeStyle=col;ctx.lineWidth=3*d;ctx.setLineDash([8*d,6*d]);ctx.beginPath();ctx.ellipse(p.x,p.y,rx,ry,0,0,7);ctx.stroke();ctx.restore();
+  if(label){ctx.fillStyle=col;ctx.font=`700 ${15*d}px Rajdhani, sans-serif`;ctx.textAlign="center";ctx.fillText(label,p.x,p.y-ry-6*d);ctx.textAlign="left"}}
+function aimFloorDist(){return gyro.pitch<-4?Math.max(.8,Math.min(9,EYE/Math.tan(-gyro.pitch*Math.PI/180))):null}
+function drawScanAim(){if(!gyro.ok)return;for(const dr of doors)floorRing(dr.yaw,dr.dist,"#ffc531","🚪 "+dr.dist.toFixed(1)+" m");
+  const dd=aimFloorDist();if(dd){floorRing(gyro.yaw,dd,"#36f0c3",dd.toFixed(1)+" m")}}
 
 // ---------- HUD ----------
 function updateHud(){
