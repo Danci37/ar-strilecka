@@ -683,7 +683,7 @@ function onMsg(d){
   if(d.g||(d.t==="st"&&d.v!==PROTO)){if(!verWarn){verWarn=true;toast("⚠ Soupeř má jinou verzi – oba obnovte stránku","var(--warn)",4000)}setStatus("<b style='color:var(--hit)'>●</b> Soupeř má jinou verzi hry – obnovte stránku");return}
   verWarn=false;
   if(d.t==="st"){const r=+d.round||0;
-    if(r>me.round){me.round=r;me.hp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];$("over").classList.add("hidden");refill();sendState();countdown()}
+    if(r>me.round){seriesReset();me.round=r;me.hp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];$("over").classList.add("hidden");refill();sendState();countdown()}
     if(r===me.round){const pend=pendingHits.filter(h=>h.round===r).reduce((a,h)=>a+h.dmg,0);const first=!enemy;enemy={name:String(d.name||"Soupeř").slice(0,16),hp:Math.max(0,Math.min(MAXHP,(+d.hp)-pend)),wins:Math.max(0,Math.min(999,+d.wins||0))};if(first){toast(`⚔ ${enemy.name} je ve hře`,"var(--acc)",1400);SND.shield()}}
     if(enemy)enemy.wins=Math.max(0,Math.min(999,+d.wins||0));render()}
   else if(d.t==="hit"){send({t:"ack",id:d.id});if(seenHits.has(d.id))return;seenHits.add(d.id);
@@ -702,14 +702,18 @@ function render(){if(gmode!=="pvp"||!playing)return;
   if(enemy){$("enName").textContent=enemy.name;$("enHp").textContent=`${Math.ceil(enemy.hp)} / ${MAXHP}`;$("enBar").style.width=enemy.hp/MAXHP*100+"%"}
   else{$("enName").textContent="Čekám na soupeře…";$("enHp").textContent="stejný kód na 2. telefonu";$("enBar").style.width="0%"}
   setStatus(live?`<b>●</b> Hra ${code} · propojeno s ${escapeHtml(enemy.name)}`:enemy?`<b style="color:var(--hit)">●</b> Hra ${code} · spojení ztraceno, obnovuji…`:`<b style="color:var(--warn)">●</b> Hra ${code} · čekám na soupeře`);
-  $("score").innerHTML=`<span style="color:var(--acc)">${me.wins}</span> : <span style="color:var(--hit)">${enemy?enemy.wins||0:0}</span><small>SÉRIE</small>`;
+  $("score").innerHTML=`<span style="color:var(--acc)">${me.wins}</span> : <span style="color:var(--hit)">${enemy?enemy.wins||0:0}</span><small>SÉRIE DO 3</small>`;
   updateHud();
   if(!overShown&&(me.hp<=0||(enemy&&enemy.hp<=0))){overShown=true;if(me.hp>0){me.wins++;sendState()}
-    showOver(me.hp<=0?"PADL JSI":"VÍTĚZSTVÍ!",me.hp<=0?`${enemy?enemy.name:"Soupeř"} tě sejmul.`:`Sejmul jsi ${enemy.name}!`);grantRewards({mode:"pvp",win:me.hp>0})}}
+    const ew=enemy?enemy.wins||0:0,series=me.wins>=SERIES||(me.hp<=0&&ew+1>=SERIES);
+    let title=me.hp<=0?"PADL JSI":"VÍTĚZSTVÍ!",txt=me.hp<=0?`${enemy?enemy.name:"Soupeř"} tě sejmul.`:`Sejmul jsi ${enemy.name}!`;
+    if(series){title=me.hp>0?"🏆 VÍTĚZ SÉRIE!":"SÉRIE PROHRÁNA";txt+=` Série do ${SERIES} výher skončila ${me.wins}:${me.hp>0?ew:ew+1}.`}
+    showOver(title,txt);grantRewards({mode:"pvp",win:me.hp>0,series:series&&me.hp>0})}}
+const SERIES=3;function seriesReset(){if(me.wins>=SERIES||(enemy&&(enemy.wins||0)>=SERIES)){me.wins=0;if(enemy)enemy.wins=0}}
 function showOver(t,x){fireUp();$("overReward").innerHTML="";$("againBtn").textContent=gmode==="pvp"?"↻ Odveta":"↻ Hrát znovu";$("overTitle").textContent=t;$("overText").textContent=x;const acc=stats.shots?Math.round(stats.hits/stats.shots*100):0;$("overStats").textContent=`Výstřelů ${stats.shots} · zásahů ${stats.hits} (${acc} %) · hlavou ${stats.heads}`;$("over").classList.remove("hidden");(t==="PADL JSI"||t==="SEŽRALI TĚ"?SND.hurt:SND.head)()}
 function refill(){for(const k in WEAPONS)ammoBy[k]=WEAPONS[k].mag;if(reloading)cancelReload();stats={shots:0,hits:0,heads:0,kills:0};updateHud()}
 function newRound(){refill();$("overReward").innerHTML="";if(gmode==="train"||gmode==="hs"){$("over").classList.add("hidden");me.hp=MAXHP;initTraining(gmode==="hs");updateHud();return}if(zmode){$("over").classList.add("hidden");initZombies();updateHud();return}
-  me.round=Date.now();me.hp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];if(enemy)enemy.hp=MAXHP;$("over").classList.add("hidden");sendState();render();countdown()}
+  seriesReset();me.round=Date.now();me.hp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];if(enemy)enemy.hp=MAXHP;$("over").classList.add("hidden");sendState();render();countdown()}
 function countdown(){const el=$("count");countUntil=performance.now()+3000;let i=3;const step=()=>{el.textContent=i>0?i:"BOJ!";el.classList.remove("go");void el.offsetWidth;el.classList.add("go");i>0?SND.reloadIn():SND.shield();if(i-->0)setTimeout(step,1000)};step()}
 $("camBtn").onclick=()=>restartCam();
 $("gearBtn").onclick=()=>{const o=$("settings").classList.toggle("open");$("gearBtn").classList.toggle("on",o)};
@@ -773,7 +777,7 @@ function zombieUpdate(dt){
   if(now-zComboT>2500)zCombo=0;
   for(const z of zombies){
     if(z.dying){z.dying+=dt;continue}
-    if(z.delay>0){z.delay-=dt*1000;continue}
+    if(z.delay>0){z.delay-=dt*1000;if(z.delay<=0)z.born=now;continue}
     const b=barrierFor(z);const stop=b?b.dist+.35:.7;
     if(z.dist>stop){z.dist=Math.max(stop,z.dist-z.speed*dt);z.wob+=dt*z.speed*5.5;z.atk=0;
       // jde rovně k hráči; nepřekrývat se s ostatními (rozestup do stran)
@@ -798,7 +802,7 @@ function zombieDraw(){const d=devicePixelRatio||1,now=performance.now();
     if(it.k==="b"){drawBarricade(it.o);continue}
     const z=it.o,p=zProject(z);
     if(!p.vis){if(z.dying)continue;const side=p.dx>0?1:-1;const near=z.dist<3;ctx.fillStyle=near?"rgba(255,59,78,.95)":"rgba(255,197,49,.85)";ctx.font=`700 ${(near?26:20)*d}px sans-serif`;ctx.textAlign="center";ctx.fillText(side>0?"🧟▶":"◀🧟",side>0?ov.width-34*d:34*d,ov.height*.42+(z.wob%1)*4*d);ctx.textAlign="left";continue}
-    const fade=z.dying?Math.max(0,1-z.dying/.9):1;
+    const born=Math.min(1,(now-(z.born||0))/700);const fade=(z.dying?Math.max(0,1-z.dying/.9):1)*born;
     ctx.save();ctx.globalAlpha=.3*fade;ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(p.x,p.y,p.w*.38,p.w*.09,0,0,7);ctx.fill();ctx.restore();
     ctx.save();ctx.globalAlpha=fade;
     const bob=Math.abs(Math.sin(z.wob*Math.PI))*p.h*.025,sway=Math.sin(z.wob*Math.PI)*.05;
@@ -807,7 +811,9 @@ function zombieDraw(){const d=devicePixelRatio||1,now=performance.now();
     else ctx.rotate(sway+(z.atk>0?Math.sin(z.atk*9)*.08:0));
     if(now-z.hit<110)ctx.filter="brightness(2.2) sepia(1) saturate(6) hue-rotate(-30deg)";
     const flip=z.side<0;
-    if(ZIMG.ready){const fr=ZIMG.frames[Math.floor(z.wob*2)%ZFRAMES];const ih=p.h,iw=ih*fr.naturalWidth/fr.naturalHeight;if(flip)ctx.scale(-1,1);ctx.drawImage(fr,-iw/2,-ih,iw,ih)}
+    if(z.atk>0&&!z.dying){const l=Math.max(0,Math.sin(z.atk*Math.PI/1.05));ctx.scale(1+l*.07,1+l*.07)} // výpad při útoku
+    if(ZIMG.ready){const ph=z.wob*2,i0=Math.floor(ph)%ZFRAMES,i1=(i0+1)%ZFRAMES,fa=ph-Math.floor(ph);const f0=ZIMG.frames[i0],f1=ZIMG.frames[i1];const ih=p.h,iw=ih*f0.naturalWidth/f0.naturalHeight;if(flip)ctx.scale(-1,1);
+      const ga=ctx.globalAlpha;ctx.drawImage(f0,-iw/2,-ih,iw,ih);if(fa>.5){ctx.globalAlpha=ga*(fa-.5)*2;ctx.drawImage(f1,-iw/2,-ih,iw,ih);ctx.globalAlpha=ga}}
     else{ctx.font=`${p.h*.95}px serif`;ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillText("🧟",0,p.h*.08)}
     ctx.restore();ctx.filter="none";
     if(!z.dying&&z.hp<z.max){const bw=p.w*.7,y=p.y-p.h-10*d;ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(p.x-bw/2,y,bw,5*d);ctx.fillStyle="#ff3b4e";ctx.fillRect(p.x-bw/2,y,bw*Math.max(0,z.hp)/z.max,5*d)}
@@ -907,7 +913,7 @@ function dailyEvent(ev,val=1){ensureDaily();let ch=false;for(const t of prof.dai
 function grantRewards(r){ // r: {mode, win, score, zkills, wave}
   const st=prof.stats;st.games++;st.shots+=stats.shots;st.hits+=stats.hits;st.heads+=stats.heads;
   let coins=0,xp=0;
-  if(r.mode==="pvp"){if(r.win){st.wins++;coins+=100;xp+=220;dailyEvent("win")}else{st.losses++;coins+=30;xp+=80}st.kills+=r.win?1:0}
+  if(r.mode==="pvp"){if(r.series){coins+=200;xp+=300}if(r.win){st.wins++;coins+=100;xp+=220;dailyEvent("win")}else{st.losses++;coins+=30;xp+=80}st.kills+=r.win?1:0}
   if(r.mode==="zombie"){coins+=Math.round(r.score/25);xp+=Math.round(r.score/8);st.zkills+=r.zkills||0;st.kills+=r.zkills||0;st.bestZ=Math.max(st.bestZ,r.score);st.bestWave=Math.max(st.bestWave,r.wave||0);dailyEvent("zkill",r.zkills||0);dailyEvent("wave",r.wave||0)}
   if(r.mode==="train"){coins+=Math.round(r.score/40);xp+=Math.round(r.score/12);st.bestT=Math.max(st.bestT,r.score);dailyEvent("train",r.score)}
   if(r.mode==="hs"){coins+=Math.round(r.score/30);xp+=Math.round(r.score/10);st.bestHS=Math.max(st.bestHS,r.score)}
