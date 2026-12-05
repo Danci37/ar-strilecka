@@ -329,7 +329,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 31</p>
+        <p class="ver">verze 32</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
@@ -942,9 +942,9 @@ function zombieDraw(){const d=devicePixelRatio||1,now=performance.now();updLuma(
   const items=[...(BF.on?BF.items.map((o,i)=>({k:"cv",o,i,dist:BF.world?slamItemDist(o):o.dist})):[]),...zombies.filter(z=>z.delay<=0).map(z=>({k:"z",o:z,dist:z.dist})),...barricades.map(b=>({k:"b",o:b,dist:b.dist})),...(zBase?[{k:"base",o:zBase,dist:zBase.dist}]:[])].sort((a,b)=>b.dist-a.dist);
   for(const it of items){
     if(it.k==="b"){drawBarricade(it.o);continue}
-    if(it.k==="cv"){BF.world?slamDrawItem(it.o,it.i):bfDrawItem(it.o,it.i);continue}
+    if(it.k==="cv"){if(BF.world){if(!S3.group)slamDrawItem(it.o,it.i)}else bfDrawItem(it.o,it.i);continue}
     if(it.k==="base"){drawBase(it.o);continue}
-    const z=it.o,p=zProject(z);
+    ctx.save();try{if(BF.world&&S3.group)s3ClipBehind(it.dist);const z=it.o,p=zProject(z);
     if(!p.vis){if(z.dying)continue;const side=p.dx>0?1:-1;const near=z.dist<3;ctx.fillStyle=near?"rgba(255,59,78,.95)":"rgba(255,197,49,.85)";ctx.font=`700 ${(near?26:20)*d}px sans-serif`;ctx.textAlign="center";ctx.fillText(side>0?"🧟▶":"◀🧟",side>0?ov.width-34*d:34*d,ov.height*.42+(z.wob%1)*4*d);ctx.textAlign="left";continue}
     const born=Math.min(1,(now-(z.born||0))/700);const anim=ZANIM_T[z.t],aDie=z.dying&&anim&&ZIMG.dieReady,aAtk=!z.dying&&z.atk>0&&anim&&ZIMG.atkReady;const fade=(z.dying?(aDie?Math.max(0,Math.min(1,(ZDIE_T-z.dying)/.6)):Math.max(0,1-z.dying/.9)):1)*born;
     ctx.save();ctx.globalAlpha=.3*fade;ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(p.x,p.y,p.w*.38,p.w*.09,0,0,7);ctx.fill();ctx.restore();
@@ -963,7 +963,7 @@ function zombieDraw(){const d=devicePixelRatio||1,now=performance.now();updLuma(
     ctx.restore();ctx.filter="none";
     if(!z.dying&&z.hp<z.max){const bw=p.w*.7,y=p.y-p.h-10*d;ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(p.x-bw/2,y,bw,5*d);ctx.fillStyle="#ff3b4e";ctx.fillRect(p.x-bw/2,y,bw*Math.max(0,z.hp)/z.max,5*d)}
     if(!z.dying&&(z.t==="brute"||ZT[z.t].n)){ctx.fillStyle=z.t==="boss"?"rgba(255,59,78,.95)":"rgba(255,197,49,.9)";ctx.font=`700 ${(z.t==="boss"?14:11)*d}px Oswald`;ctx.textAlign="center";ctx.fillText(z.t==="brute"?"TANK":ZT[z.t].n,p.x,p.y-p.h-14*d);ctx.textAlign="left"}
-  }
+  }finally{ctx.restore()}}
   // radar
   if(gyro.ok){const r=34*d,cx=ov.width-r-12*d,cy=ov.height*.2+r;ctx.fillStyle="rgba(0,0,0,.45)";ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.strokeStyle="rgba(200,184,120,.5)";ctx.lineWidth=1.5*d;ctx.stroke();
     ctx.fillStyle="rgba(200,184,120,.18)";ctx.beginPath();ctx.moveTo(cx,cy);const hf=Math.atan(ov.width/2/focal());ctx.arc(cx,cy,r,-Math.PI/2-hf,-Math.PI/2+hf);ctx.fill();
@@ -2419,7 +2419,7 @@ function bfGenerate(){if(SLAM.on&&SLAM.ready){slamGenerate();bfSave();return}BF.
     if(items.some(o=>Math.abs(angDiff(o.yaw,yaw))<half+Math.atan(COVERS[o.t].w/2/o.dist)*180/Math.PI-2&&Math.abs(o.dist-dist)<1.4))continue;
     items.push({t:k,yaw:(yaw+360)%360,dist});pool.splice(pool.indexOf(k),1)}
   BF.items=items;BF.sel=-1;bfSave()}
-function bfSave(){try{prof.bf={preset:BF.preset,seed:BF.seed,items:BF.items.map(o=>({t:o.t,yaw:+o.yaw.toFixed(1),dist:+o.dist.toFixed(2)}))};saveProf()}catch(e){}}
+function bfSave(){S3.dirty=true;try{prof.bf={preset:BF.preset,seed:BF.seed};saveProf()}catch(e){}}
 function bfStart(){bfLoad();BF.on=true;if(!BF.items.length){const s=prof.bf;if(!BF.kindPicked){BF.preset=(s&&s.preset)||0}BF.seed=(s&&s.seed)||1;bfGenerate()}
   $("bfBtn").classList.remove("hidden");toast(BF_PRESETS[BF.preset].maze?"🌀 LABYRINT – najdi soupeře, střílet jde jen přes průchody":`🏗 BITEVNÍ POLE: ${BF_PRESETS[BF.preset].n} · ${BF.items.length} úkrytů`,"var(--acc)",2200);if(BF_PRESETS[BF.preset].maze)say("Labyrint. Najdi soupeře.",1)}
 function bfStop(){BF.on=false;BF.items=[];BF.edit=false;$("bfBtn").classList.add("hidden");$("bfPanel").classList.add("hidden")}
@@ -2430,9 +2430,9 @@ function bfDrawItem(o,i){const C=COVERS[o.t],im=BFIMG[o.t];const p=project(o.yaw
   if(BF.edit){ctx.strokeStyle=i===BF.sel?"#c8b878":"rgba(255,255,255,.35)";ctx.lineWidth=(i===BF.sel?3:1.5)*d;ctx.setLineDash([6*d,4*d]);ctx.strokeRect(p.x-w/2,p.y-h,w,h);ctx.setLineDash([]);
     if(i===BF.sel){ctx.fillStyle="#c8b878";ctx.font=`600 ${12*d}px Oswald`;ctx.textAlign="center";ctx.fillText(C.n+" · "+o.dist.toFixed(1)+" m",p.x,p.y-h-6*d)}}
   ctx.restore();BF.rects.push({i,x0:p.x-w/2,x1:p.x+w/2,y0:p.y-h*.9,y1:p.y,dist:o.dist,hard:C.hard})}
-function bfDraw(){if(!BF.on)return;BF.rects=[];if(BF.world){const list=BF.items.map((o,i)=>({o,i,d:slamItemDist(o)})).sort((a,b)=>b.d-a.d);for(const it of list)slamDrawItem(it.o,it.i);return}const list=BF.items.map((o,i)=>({o,i})).sort((a,b)=>b.o.dist-a.o.dist);for(const it of list)bfDrawItem(it.o,it.i)}
+function bfDraw(){if(!BF.on)return;if(BF.world&&S3.group)return;BF.rects=[];if(BF.world){const list=BF.items.map((o,i)=>({o,i,d:slamItemDist(o)})).sort((a,b)=>b.d-a.d);for(const it of list)slamDrawItem(it.o,it.i);return}const list=BF.items.map((o,i)=>({o,i})).sort((a,b)=>b.o.dist-a.o.dist);for(const it of list)bfDrawItem(it.o,it.i)}
 // je bod zakrytý úkrytem, který je blíž než cíl ve vzdálenosti tdist?
-function bfBlocks(pt,tdist){if(!BF.on)return null;for(const r of BF.rects){if(pt.x>=r.x0&&pt.x<=r.x1&&pt.y>=r.y0&&pt.y<=r.y1&&r.dist<tdist-.25)return r}return null}
+function bfBlocks(pt,tdist){if(!BF.on)return null;for(const r of BF.rects){if(pt.x>=r.x0&&pt.x<=r.x1&&pt.y>=r.y0&&pt.y<=r.y1&&r.dist<tdist-.25&&(!r.poly||inPoly(pt,r.poly)))return r}return null}
 // odhad vzdálenosti člověka v záběru z šířky ramen (~0,42 m)
 function personDist(){const s=bodyScale();if(!s)return 99;const px=s*ov.width/zoom;return Math.max(.5,Math.min(30,.42*focal()/zoom/Math.max(1,px)))}
 function bfCoverHit(r,pt){addImpact(pt,false);SND[r.hard?"block":"wood"]();toast("🧱 KRYT – střela se zastavila","var(--muted)",700);fx.push({t:performance.now(),type:"spark",x:pt.x,y:pt.y,vx:0,vy:-1,hit:false})}
@@ -2441,7 +2441,7 @@ function bfPanel(){const P=$("bfPanel");P.innerHTML=`<div class="lbl">🏗 Bitev
   <div class="seg small" id="bfKind2"><button data-k="field" class="${BF_PRESETS[BF.preset].maze?"":"on"}">🏗 Bitevní pole</button><button data-k="maze" class="${BF_PRESETS[BF.preset].maze?"on":""}">🌀 Labyrint</button></div>
   <div class="row bfnav"><button class="btn" id="bfPrev">◀</button><b id="bfName">${BF_PRESETS[BF.preset].n} · varianta ${BF.seed}</b><button class="btn" id="bfNext">▶</button></div>
   <div class="row"><button class="btn" id="bfNew">🔄 Reset – postavit znovu</button><button class="btn${BF.edit?" primary":""}" id="bfEdit">✏️ Upravit</button></div>
-  ${BF.edit?`<div class="row bftools"><select id="bfType">${Object.keys(COVERS).map(k=>`<option value="${k}">${COVERS[k].n}</option>`).join("")}</select><button class="btn" id="bfAdd">➕ Sem</button><button class="btn" id="bfMove">⇄ Přesunout sem</button><button class="btn" id="bfDel">🗑</button></div><small style="color:var(--muted)">Ťukni na úkryt = vybrat. Zamiř na místo na podlaze a dej „Sem“ nebo „Přesunout sem“.</small>`:""}
+  ${BF.edit?`<div class="row bftools"><select id="bfType">${Object.keys(COVERS).map(k=>`<option value="${k}">${COVERS[k].n}</option>`).join("")}</select><button class="btn" id="bfAdd">➕ Sem</button><button class="btn" id="bfMove">⇄ Přesunout sem</button><button class="btn" id="bfRot">⟳ Otočit</button><button class="btn" id="bfDel">🗑</button></div>${BF.world&&BF.sel>=0&&BF.items[BF.sel]?`<div class="row bftools"><span class="lbl">Šířka ${(BF.items[BF.sel].w||0).toFixed(1)} m</span><button class="btn" data-sz="w-">−</button><button class="btn" data-sz="w+">+</button><span class="lbl">Výška ${bfH(BF.items[BF.sel]).toFixed(1)} m</span><button class="btn" data-sz="h-">−</button><button class="btn" data-sz="h+">+</button><span class="lbl">Hloubka</span><button class="btn" data-sz="d-">−</button><button class="btn" data-sz="d+">+</button>`:""}</div><small style="color:var(--muted)">${BF.world?"Ťukni na čtvereček podlahy = postaví se tam. Úkryt chyť prstem a táhni po podlaze. Vybranému nastavíš šířku, výšku, hloubku, otočení.":"Ťukni na úkryt = vybrat. Zamiř na místo na podlaze a dej „Sem“ nebo „Přesunout sem“."}</small>`:""}
   <div class="row"><button class="btn" id="bfOff">Vypnout bojiště</button><button class="btn primary" id="bfClose">Hotovo</button></div>`;
   $("bfPrev").onclick=()=>{BF.preset=(BF.preset+BF_PRESETS.length-1)%BF_PRESETS.length;BF.seed=1;bfGenerate();bfPanel()};
   $("bfNext").onclick=()=>{BF.preset=(BF.preset+1)%BF_PRESETS.length;BF.seed=1;bfGenerate();bfPanel()};
@@ -2452,11 +2452,18 @@ function bfPanel(){const P=$("bfPanel");P.innerHTML=`<div class="lbl">🏗 Bitev
   if(BF.edit){const sel=$("bfType");if(BF.sel>=0&&BF.items[BF.sel])sel.value=BF.items[BF.sel].t;sel.onchange=()=>{if(BF.sel>=0&&BF.items[BF.sel]){BF.items[BF.sel].t=sel.value;bfSave()}};
     $("bfAdd").onclick=()=>{if(BF.world){const h=slamHit(.5,.6);if(!h){toast("Zamiř na podlahu","var(--warn)",800);return}BF.items.push({t:sel.value,wx:h.x,wz:h.z,rot:gyro.yaw,w:COVERS[sel.value].w});BF.sel=BF.items.length-1;SND.wood();bfPanel();return}const a=bfAimFloor();if(!a)return;BF.items.push({t:sel.value,yaw:a.yaw,dist:a.dist});BF.sel=BF.items.length-1;bfSave();SND.wood();bfPanel()};
     $("bfMove").onclick=()=>{if(BF.world){const h=slamHit(.5,.6);if(!h||BF.sel<0)return;Object.assign(BF.items[BF.sel],{wx:h.x,wz:h.z,rot:gyro.yaw});SND.reloadIn();return}const a=bfAimFloor();if(!a||BF.sel<0)return;Object.assign(BF.items[BF.sel],a);bfSave();SND.reloadIn()};
+    P.querySelectorAll("[data-sz]").forEach(b=>b.onclick=()=>{const o=BF.items[BF.sel];if(!o)return;const k=b.dataset.sz[0],sg=b.dataset.sz[1]==="+"?1:-1;
+      if(k==="w")o.w=Math.max(.3,Math.min(6,(o.w||COVERS[o.t].w)+sg*.2));if(k==="h")o.h=Math.max(.3,Math.min(2.6,bfH(o)+sg*.1));if(k==="d")o.d=Math.max(.08,Math.min(3,(o.d||COVER_D[o.t]||.5)+sg*.1));bfSave();bfPanel()});
+    $("bfRot").onclick=()=>{const o=BF.items[BF.sel];if(!o)return;if(BF.world)o.rot=((o.rot||0)+45)%360;else o.yaw=(o.yaw+5)%360;bfSave();SND.reloadOut()};
     $("bfDel").onclick=()=>{if(BF.sel<0)return;BF.items.splice(BF.sel,1);BF.sel=-1;bfSave();bfPanel()}}}
 function bfAimFloor(){if(!gyro.ok){toast("Potřebuje gyroskop","var(--warn)");return null}let dist=2.5;if(gyro.pitch<-5)dist=EYE/Math.tan(-gyro.pitch*Math.PI/180);return{yaw:gyro.yaw,dist:Math.max(1,Math.min(8,dist))}}
 $("bfBtn").onclick=()=>{const P=$("bfPanel");P.classList.toggle("hidden");if(!P.classList.contains("hidden"))bfPanel()};
 // výběr úkrytu ťuknutím v režimu úprav
-window.addEventListener("pointerdown",e=>{if(!BF.on||!BF.edit||e.target.closest("button,select,.sqpanel,.bfpanel,.bottom"))return;const r=ov.getBoundingClientRect(),x=(e.clientX-r.left)*ov.width/r.width,y=(e.clientY-r.top)*ov.height/r.height;
+window.addEventListener("pointerdown",e=>{if(!BF.on||!BF.edit||e.target.closest("button,select,.sqpanel,.bfpanel,.bottom"))return;
+  if(BF.world){const r0=ov.getBoundingClientRect(),x=(e.clientX-r0.left)*ov.width/r0.width,y=(e.clientY-r0.top)*ov.height/r0.height;
+    const hit=BF.rects.filter(q=>q.poly&&inPoly({x,y},q.poly)).sort((a,b)=>a.dist-b.dist)[0];if(hit){BF.sel=hit.i;const o=BF.items[hit.i],f0=slamRay(x/ov.width,y/ov.height);bfDrag={i:hit.i,ox:f0?f0.x-o.wx:0,oz:f0?f0.z-o.wz:0,moved:false};bfPanel();return}
+    const f=slamRay(x/ov.width,y/ov.height);if(!f){toast("Ťukni na podlahu","var(--warn)",800);return}let fx=f.x,fz=f.z;if(SLAM.cells.size){const k=cellKey(fx,fz);const c=SLAM.cells.get(k);if(c){fx=(c.i+.5)*CELL;fz=(c.j+.5)*CELL}}
+    const t=($("bfType")&&$("bfType").value)||"sandbag";BF.items.push({t,wx:fx,wz:fz,rot:gyro.yaw,w:COVERS[t].w});BF.sel=BF.items.length-1;bfSave();SND.wood();bfPanel();return}const r=ov.getBoundingClientRect(),x=(e.clientX-r.left)*ov.width/r.width,y=(e.clientY-r.top)*ov.height/r.height;
   let best=-1;for(const q of BF.rects)if(x>=q.x0&&x<=q.x1&&y>=q.y0-30&&y<=q.y1+10)best=q.i;if(best>=0){BF.sel=best;bfPanel()}});
 
 // ---- LABYRINT: soustředné stěny kolem tebe s průchody (polární bludiště, DFS + pár smyček pro náhodná setkání) ----
@@ -2488,6 +2495,13 @@ function bfKindSet(k){const mz=BF_PRESETS.length-1;BF.preset=k==="maze"?mz:(BF.p
 function bfKindUI(){const mz=BF.preset===BF_PRESETS.length-1;document.querySelectorAll("#bfKind button").forEach(b=>b.classList.toggle("on",(b.dataset.k==="maze")===mz))}
 document.querySelectorAll("#bfKind button").forEach(b=>b.onclick=()=>{bfKindSet(b.dataset.k)});
 
+function bfH(o){if(o.h)return o.h;const C=COVERS[o.t],im=BFIMG[o.t];return C.maze?2.2:(im&&im.ok?(o.w||C.w)*im.naturalHeight/im.naturalWidth:1.1)}
+// tažení vybraného úkrytu prstem po podlaze (přichytí se na čtverečky)
+let bfDrag=null;
+window.addEventListener("pointermove",e=>{if(!bfDrag||!BF.world)return;const r0=ov.getBoundingClientRect(),x=(e.clientX-r0.left)*ov.width/r0.width,y=(e.clientY-r0.top)*ov.height/r0.height;const f=slamRay(x/ov.width,y/ov.height);if(!f)return;
+  const o=BF.items[bfDrag.i];if(!o)return;let fx=f.x-bfDrag.ox,fz=f.z-bfDrag.oz;if(SLAM.cells.size){const c=SLAM.cells.get(cellKey(fx,fz));if(c){fx=(c.i+.5)*CELL;fz=(c.j+.5)*CELL}}o.wx=fx;o.wz=fz;S3.dirty=true;bfDrag.moved=true});
+window.addEventListener("pointerup",()=>{if(bfDrag&&bfDrag.moved){bfSave();SND.reloadIn()}bfDrag=null});
+
 // ================= PŘESNÉ UKOTVENÍ (SLAM) – sken místnosti chůzí, úkryty pevně na podlaze =================
 // Používá 8th Wall engine (Niantic Spatial) – sleduje pohyb telefonu v prostoru (6DoF) a najde podlahu.
 const XR8_URL="https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr.js";
@@ -2516,15 +2530,17 @@ function slamOnPose(r){if(!r||!r.rotation||!r.position)return;SLAM.q=r.rotation;
 // náhradní „video“ pro AI rozpoznávání postavy / visaček – kopie toho, co engine právě vykreslil
 function slamProxy(){const c=document.createElement("canvas");c.width=480;c.height=640;SLAM.camX=c.getContext("2d",{willReadFrequently:true});
   Object.defineProperties(c,{videoWidth:{get:()=>c.width},videoHeight:{get:()=>c.height},readyState:{value:4,writable:true},paused:{value:false,writable:true},currentTime:{get:()=>performance.now()}});c.play=()=>Promise.resolve();return c}
-async function slamStart(){if(SLAM.on)return true;try{const XR8=await slamLoad();
+async function slamStart(){if(SLAM.on)return true;try{await loadThree();const XR8=await slamLoad();
     const cv=document.createElement("canvas");cv.id="xrCanvas";const d=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*d;cv.height=innerHeight*d;cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;z-index:0";
     $("vid").after(cv);SLAM.xrCanvas=cv;
     try{camStream&&camStream.getTracks().forEach(t=>t.stop())}catch(e){}camStream=null;$("vid").style.display="none";
     SLAM.cam=slamProxy();vid=SLAM.cam;
-    XR8.XrController.configure({scale:"responsive"});
-    XR8.addCameraPipelineModules([XR8.GlTextureRenderer.pipelineModule(),XR8.XrController.pipelineModule(),{name:"arstrilecka",
-      onStart:()=>{try{XR8.XrController.updateCameraProjectionMatrix({origin:{x:0,y:EYE,z:0},facing:{w:1,x:0,y:0,z:0}})}catch(e){}},
-      onUpdate:({processCpuResult})=>{const r=processCpuResult&&processCpuResult.reality;if(r)slamOnPose(r)},
+    XR8.XrController.configure({scale:"responsive",enableWorldPoints:true});
+    XR8.addCameraPipelineModules([XR8.GlTextureRenderer.pipelineModule(),XR8.Threejs.pipelineModule(),XR8.XrController.pipelineModule(),{name:"arstrilecka",
+      onStart:()=>{try{s3Init()}catch(e){console.warn("s3",e);try{XR8.XrController.updateCameraProjectionMatrix({origin:{x:0,y:EYE,z:0},facing:{w:1,x:0,y:0,z:0}})}catch(_){}}},
+      onUpdate:({processCpuResult})=>{const r=processCpuResult&&processCpuResult.reality;if(!r)return;
+        if(S3.camera){const c=S3.camera;c.updateMatrixWorld();slamOnPose({rotation:{w:c.quaternion.w,x:c.quaternion.x,y:c.quaternion.y,z:c.quaternion.z},position:{x:c.position.x,y:c.position.y,z:c.position.z},intrinsics:c.projectionMatrix.elements,trackingStatus:r.trackingStatus});s3AddWallPoints(r.worldPoints);try{s3Frame()}catch(e){}}
+        else slamOnPose(r)},
       onRender:()=>{const c=SLAM.cam,s=Math.min(1,640/Math.max(cv.width,cv.height)),w=Math.round(cv.width*s),h=Math.round(cv.height*s);if(c.width!==w||c.height!==h){c.width=w;c.height=h}try{SLAM.camX.drawImage(cv,0,0,w,h)}catch(e){}},
       onException:e=>{console.warn("XR8",e)}}]);
     XR8.run({canvas:cv,allowedDevices:XR8.XrConfig.device().ANY});SLAM.on=true;
@@ -2620,6 +2636,53 @@ async function slamScan(after){$("startMsg").textContent="Spouštím prostorové
   scanning=true;SLAM.scanStart=performance.now();SLAM.floor=[];SLAM.path=[];SLAM.cells.clear();SLAM.walls=[];doors=[];$("scanLead").textContent="Projdi celou místnost, míř na podlahu";$("scanUI").classList.remove("hidden");$("scanUI").classList.add("slam");$("doorBtn").classList.toggle("hidden",!zmode);
   $("scanTip").textContent="Projdi pomalu celou místnost a míř telefonem na podlahu – body podlahy se ukládají. "+(zmode?"Na spodek dveří zamiř a klepni 🚪. Dveře: ":"Dveře: ");
   slamScanTick();$("scanDone").onclick=()=>{$("scanDone").disabled=false;$("scanDone").textContent="✓ Hotovo";$("scanUI").classList.remove("slam");$("scanLead").textContent="Pomalu se otoč dokola";$("scanDone").onclick=scanDoneDefault;after(true)}}
+
+// ================= SKUTEČNÉ 3D ÚKRYTY V PROSTORU (three.js scéna 8th Wall enginu) =================
+// Úkryty jsou 3D tělesa postavená na naskenované podlaze, se stínem. Kamera enginu je drží přesně na místě.
+const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js";
+const S3={scene:null,camera:null,renderer:null,group:null,dirty:true,tex:{},meshes:[],wallGrid:new Map(),hulls:[]};
+// hloubka (tloušťka) jednotlivých úkrytů v metrech
+const COVER_D={sandbag:.7,jersey:.6,crates:1.0,barrels:.62,tires:.75,hedgehog:1.1,hesco:1.05,wall:.28,pallets:.35,bunker:1.3,car:1.6,fence:.12,mzMetal:.12,mzConcrete:.25,mzWood:.14,mzNet:.12};
+function loadThree(){return new Promise((ok,ko)=>{if(window.THREE)return ok();const s=document.createElement("script");s.src=THREE_URL;s.crossOrigin="anonymous";s.onload=()=>ok();s.onerror=()=>ko(new Error("3D knihovna se nenačetla"));document.head.append(s)})}
+function s3Init(){const {scene,camera,renderer}=window.XR8.Threejs.xrScene();S3.scene=scene;S3.camera=camera;S3.renderer=renderer;const T=window.THREE;
+  camera.position.set(0,EYE,0);window.XR8.XrController.updateCameraProjectionMatrix({origin:camera.position,facing:camera.quaternion});
+  scene.add(new T.HemisphereLight(0xdfe7ff,0x5a5040,1.1));const sun=new T.DirectionalLight(0xffffff,1.3);sun.position.set(2,6,3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const sc=sun.shadow.camera;sc.left=-8;sc.right=8;sc.top=8;sc.bottom=-8;sc.far=25;scene.add(sun);S3.sun=sun;
+  try{renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap}catch(e){}
+  const ground=new T.Mesh(new T.PlaneGeometry(60,60),new T.ShadowMaterial({opacity:.38}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);S3.ground=ground;
+  S3.group=new T.Group();scene.add(S3.group);S3.dirty=true}
+function s3Tex(k){if(S3.tex[k])return S3.tex[k];const im=BFIMG[k];if(!im||!im.ok)return null;const T=window.THREE;const t=new T.Texture(im);t.needsUpdate=true;t.colorSpace=T.SRGBColorSpace||t.colorSpace;t.anisotropy=4;S3.tex[k]=t;return t}
+// postaví 3D těleso: přední i zadní stěna = fotografie předmětu, boky z té samé textury, vršek tmavší
+function s3Mesh(o){const T=window.THREE,C=COVERS[o.t],im=BFIMG[o.t],tex=s3Tex(o.t);const w=o.w||C.w,h=o.h||(C.maze?2.2:(im&&im.ok?w*im.naturalHeight/im.naturalWidth:1.1)),d=o.d||COVER_D[o.t]||.5;
+  const grp=new T.Group();
+  if(tex){const face=new T.MeshStandardMaterial({map:tex,transparent:false,alphaTest:.45,side:T.DoubleSide,roughness:.9,metalness:.05});
+    const g=new T.PlaneGeometry(w,h);for(const z of [d/2,-d/2]){const m=new T.Mesh(g,face);m.position.set(0,h/2,z);if(z<0)m.rotation.y=Math.PI;m.castShadow=true;m.receiveShadow=true;grp.add(m)}
+    if(!C.maze&&o.t!=="fence"&&o.t!=="hedgehog"){const side=new T.MeshStandardMaterial({map:tex,alphaTest:.45,side:T.DoubleSide,roughness:.95});const gs=new T.PlaneGeometry(d*.98,h*.97);
+      for(const sx of [-1,1]){const m=new T.Mesh(gs,side);m.position.set(sx*w*.46,h*.485,0);m.rotation.y=Math.PI/2;m.castShadow=true;grp.add(m)}
+      const top=new T.Mesh(new T.PlaneGeometry(w*.9,d*.95),new T.MeshStandardMaterial({color:0x4a4638,roughness:1}));top.rotation.x=-Math.PI/2;top.position.y=h*.9;grp.add(top)}
+    if(C.maze){const core=new T.Mesh(new T.BoxGeometry(w,h,d*.9),new T.MeshStandardMaterial({color:0x3b3a33,roughness:1}));core.position.y=h/2;core.castShadow=true;core.receiveShadow=true;grp.add(core)}
+    if(o.t==="hedgehog"){const m=new T.Mesh(g,face);m.position.set(0,h/2,0);m.rotation.y=Math.PI/2;m.castShadow=true;grp.add(m)}}
+  else{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:0x6b6450}));m.position.y=h/2;m.castShadow=true;grp.add(m)}
+  grp.position.set(o.wx,SLAM.groundY||0,o.wz);grp.rotation.y=-(o.rot||0)*D2R;grp.userData={o,w,h,d};return grp}
+function s3Rebuild(){if(!S3.group)return;for(const c of [...S3.group.children])S3.group.remove(c);S3.meshes=[];if(BF.on&&BF.world)for(let i=0;i<BF.items.length;i++){const m=s3Mesh(BF.items[i]);m.userData.i=i;S3.group.add(m);S3.meshes.push(m)}S3.dirty=false}
+// ---- skutečné zdi místnosti z bodů prostoru (worldPoints) → za rohem se úkryt schová ----
+const WCELL=.3;
+function s3AddWallPoints(pts){if(!pts)return;const n=pts.length||0;for(let i=0;i<n;i++){const p=pts[i].position||pts[i];if(!p||p.y<1.0||p.y>2.3)continue;const k=Math.floor(p.x/WCELL)+","+Math.floor(p.z/WCELL);S3.wallGrid.set(k,(S3.wallGrid.get(k)||0)+1)}}
+function s3Wall(x,z){return (S3.wallGrid.get(Math.floor(x/WCELL)+","+Math.floor(z/WCELL))||0)>=3}
+// je mezi kamerou a bodem skutečná zeď?
+function s3Hidden(x,z){const cx=SLAM.cx,cz=SLAM.cz,dd=Math.hypot(x-cx,z-cz);if(dd<.8||!S3.wallGrid.size)return false;const n=Math.ceil(dd/(WCELL*.5));
+  for(let s=1;s<n;s++){const t=s/n;if(dd*(1-t)<.5)break;const px=cx+(x-cx)*t,pz=cz+(z-cz)*t;if(s3Wall(px,pz))return true}return false}
+// každý snímek: viditelnost (za zdí skryj) + obrysy pro zásahy a překrytí zombíků
+function s3Frame(){if(!S3.group)return;if(S3.dirty)s3Rebuild();const T=window.THREE,cam=S3.camera,W=ov.width,H=ov.height;S3.hulls=[];BF.rects=[];
+  if(S3.sun){S3.sun.position.set(SLAM.cx+2,6,SLAM.cz+3);S3.sun.target.position.set(SLAM.cx,0,SLAM.cz);S3.sun.target.updateMatrixWorld()}
+  for(const m of S3.meshes){const {o,w,h,d}=m.userData;const hid=s3Hidden(o.wx,o.wz);m.visible=!hid;if(hid)continue;
+    const pts=[];const ca=Math.cos(-(o.rot||0)*D2R),sa=Math.sin(-(o.rot||0)*D2R);
+    for(const [lx,lz] of [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]])for(const ly of [0,h*.92]){const v=new T.Vector3(o.wx+lx*ca+lz*sa,ly+(SLAM.groundY||0),o.wz-lx*sa+lz*ca).applyMatrix4(cam.matrixWorldInverse);if(v.z>-.05)continue;v.applyMatrix4(cam.projectionMatrix);pts.push({x:(v.x+1)/2*W,y:(1-v.y)/2*H})}
+    if(pts.length<3)continue;const hull=convexHull(pts),xs=hull.map(p=>p.x),ys=hull.map(p=>p.y);const dist=Math.hypot(o.wx-SLAM.cx,o.wz-SLAM.cz)-d/2;
+    S3.hulls.push({hull,dist});BF.rects.push({i:m.userData.i,x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys),dist,hard:COVERS[o.t].hard,poly:hull})}}
+function convexHull(P){const p=P.slice().sort((a,b)=>a.x-b.x||a.y-b.y);if(p.length<3)return p;const cr=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x);const lo=[],up=[];
+  for(const q of p){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}for(let i=p.length-1;i>=0;i--){const q=p[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}up.pop();lo.pop();return lo.concat(up)}
+// zombík za 3D úkrytem: vyřízni z něj tvar úkrytu, který je blíž
+function s3ClipBehind(dist){const hs=S3.hulls.filter(q=>q.dist<dist-.2);if(!hs.length)return false;ctx.beginPath();ctx.rect(0,0,ov.width,ov.height);for(const q of hs){q.hull.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath()}ctx.clip("evenodd");return true}
 
 // ================= PROFIL, MINCE, XP, OBCHOD, DENNÍ ÚKOLY =================
 const AVATARS=[["🙂",1],["😎",1],["🤠",1],["🥷",2],["👽",3],["🤖",4],["💀",5],["🦊",6],["🐺",7],["🦅",8],["🐉",10],["👑",12]];
