@@ -183,6 +183,8 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
 .ach{display:flex;gap:8px;align-items:center;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 9px;opacity:.45;filter:grayscale(1)}
 .ach.own{opacity:1;filter:none;border-color:rgba(255,197,49,.6)}
 .ach span{font-size:22px}.ach b{display:block;font:700 13px Rajdhani}.ach small{font-size:10px;color:var(--muted);line-height:1.2;display:block}
+.lbr{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:14px}
+.lbr.me{border-color:var(--acc)}.lbp{width:22px;color:var(--muted);font:700 14px Rajdhani}.lbn{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lbl{font:700 11px Rajdhani;color:var(--acc)}.lbr b{font:700 18px Rajdhani;min-width:44px;text-align:right}
 .reward{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font:700 20px Rajdhani}
 .reward span{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 12px}
 .reward .lu{color:var(--acc);border-color:var(--acc);animation:pulse 1s infinite}
@@ -291,6 +293,9 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
         <h2 class="th">👤 Profil</h2>
         <div class="card2 profhead"><div class="avbig" id="avBig">🙂</div><div style="flex:1;min-width:0"><input class="nick" id="profName" maxlength="16" style="width:100%"><div class="tip" id="profLvl"></div></div></div>
         <div class="avs" id="avList"></div>
+        <h3 class="th3">🏆 Online žebříček</h3>
+        <div class="seg small" id="lbSeg"><button class="on" data-k="w">Výhry</button><button data-k="z">Zombie</button><button data-k="t">Střelnice</button><button data-k="h">Headshot</button></div>
+        <div id="lbList" class="dlist"></div>
         <h3 class="th3">Denní úkoly</h3>
         <div id="daily" class="dlist"></div>
         <h3 class="th3">Odznaky</h3>
@@ -414,8 +419,8 @@ $("goBtn").onclick=async()=>{
 function backToMenu(){document.body.classList.remove("ingame");playing=false;fireUp();if(reloading)cancelReload();["hud","controls","status","score","newBtn","over","scanUI"].forEach(i=>$(i).classList.add("hidden"));scanning=false;
   zombies=[];barricades=[];targets=[];tEnd=Infinity;if(tTimeEl)tTimeEl.classList.add("hidden");
   try{mq&&mq.end(true)}catch(e){}mq=null;mqOk=false;clearInterval(tickT);enemy=null;overShown=false;me.round=0;setZoom(1);$("settings").classList.remove("open");
-  $("start").classList.remove("hidden");renderMenu()}
-function showHud(){document.body.classList.add("ingame");firstHints(gmode);["hud","controls","status","score","newBtn"].forEach(i=>$(i).classList.remove("hidden"));$("meName").textContent=me.name+" (ty)";playing=true;renderWeapons();setWeapon(weapon,true);updateHud()}
+  $("start").classList.remove("hidden");renderMenu();lbConnect()}
+function showHud(){document.body.classList.add("ingame");lbDisconnect();firstHints(gmode);["hud","controls","status","score","newBtn"].forEach(i=>$(i).classList.remove("hidden"));$("meName").textContent=me.name+" (ty)";playing=true;renderWeapons();setWeapon(weapon,true);updateHud()}
 function beginPvp(){showHud();$("abilBtn").classList.remove("hidden");$("barBtn").classList.add("hidden");initPose();initRoom();countdown()}
 function beginZombies(){if(!ZIMG.frames.length)loadZImgs();$("scanUI").classList.add("hidden");scanning=false;showHud();$("abilBtn").classList.add("hidden");initZombies()}
 function beginTrain(){showHud();$("abilBtn").classList.add("hidden");$("barBtn").classList.add("hidden");initTraining(gmode==="hs")}
@@ -925,7 +930,7 @@ function grantRewards(r){ // r: {mode, win, score, zkills, wave}
   xp+=stats.hits*2+stats.heads*5;coins=Math.max(5,coins);
   dailyEvent("game");dailyEvent("head",stats.heads);dailyEvent("hit",stats.hits);
   const l0=lvlOf(prof.xp);prof.xp+=xp;prof.coins+=coins;const l1=lvlOf(prof.xp);let bonus=0;if(l1>l0){bonus=(l1-l0)*150;prof.coins+=bonus}
-  saveProf();const ach=checkAch();renderMenu();
+  saveProf();const ach=checkAch();renderMenu();lbPublish();
   const box=$("overReward");box.innerHTML="";const add=(t,c)=>{const s=document.createElement("span");s.textContent=t;if(c)s.className=c;box.append(s)};
   add("🪙 +"+(coins+bonus));add("⭐ +"+xp+" XP");if(l1>l0)add("LEVEL "+l1+"!","lu");for(const a of ach)add(a.i+" "+a.n,"lu");
   if(l1>l0)setTimeout(()=>{SND.head();toast("⬆ LEVEL "+l1+" · +"+bonus+" mincí","var(--acc)",2000)},500)}
@@ -1040,6 +1045,23 @@ const HINTS={pvp:["Drž soupeře v mířidle – obrys zčervená = zásah","Hla
   train:["Trefuj středy terčů – 100 bodů","Kombo zvyšuje body · zlaté terče ×3"],hs:["Malé terče a 30 s – čím rychleji, tím víc bodů"]};
 function firstHints(mode){prof.seen=prof.seen||{};if(prof.seen[mode])return;prof.seen[mode]=1;saveProf();(HINTS[mode]||[]).forEach((h,i)=>setTimeout(()=>{if(playing)toast(h,"var(--acc)",2600)},3400+i*2800))}
 
+// ================= ONLINE ŽEBŘÍČEK (veřejný MQTT, uchované zprávy) =================
+let lbc=null,lb={},lbId=null;
+try{lbId=localStorage.getItem("ars_lbid");if(!lbId){lbId=Math.random().toString(36).slice(2,10);localStorage.setItem("ars_lbid",lbId)}}catch(e){lbId=Math.random().toString(36).slice(2,10)}
+const LBT="arstrilecka-danci37/lb/";
+function lbConnect(){if(lbc||!window.mqtt)return;try{const c=mqtt.connect(BROKERS[0],{clientId:"arslb_"+lbId+"_"+(Date.now()%10000),clean:true,connectTimeout:6000,reconnectPeriod:5000,keepalive:30});lbc=c;
+  c.on("connect",()=>{c.subscribe(LBT+"+",{qos:0});lbPublish()});
+  c.on("message",(t,buf)=>{const id=t.slice(LBT.length).replace(/[^a-z0-9]/g,"").slice(0,12);let d;try{d=JSON.parse(buf.toString())}catch(e){return}if(!d||typeof d!=="object")return;
+    lb[id]={name:String(d.n||"?").slice(0,16),av:String(d.a||"🙂").slice(0,4),lvl:Math.max(1,Math.min(999,+d.l||1)),w:Math.max(0,+d.w||0),z:Math.max(0,+d.z||0),t:Math.max(0,+d.t||0),h:Math.max(0,+d.h||0),at:+d.at||0,me:id===lbId};renderLb()});
+  c.on("error",()=>{})}catch(e){}}
+function lbPublish(){if(!lbc||!lbc.connected||!prof.name)return;const s=prof.stats;try{lbc.publish(LBT+lbId,JSON.stringify({n:prof.name,a:prof.av,l:lvlOf(prof.xp),w:s.wins,z:s.bestZ,t:s.bestT,h:s.bestHS,at:Date.now()}),{qos:0,retain:true})}catch(e){}}
+function lbDisconnect(){try{lbc&&lbc.end(true)}catch(e){}lbc=null}
+let lbSort="w";
+function renderLb(){const box=$("lbList");if(!box)return;const rows=Object.values(lb).filter(r=>r.name&&Date.now()-r.at<1000*60*60*24*120).sort((a,b)=>b[lbSort]-a[lbSort]||b.lvl-a.lvl).slice(0,20);
+  box.innerHTML="";if(!rows.length){const p=document.createElement("div");p.className="tip";p.textContent=lbc?"Načítám žebříček…":"Žebříček je offline.";box.append(p);return}
+  rows.forEach((r,i)=>{const d=document.createElement("div");d.className="lbr"+(r.me?" me":"");const a=document.createElement("span");a.className="lbp";a.textContent=(i+1)+".";const n=document.createElement("span");n.className="lbn";n.textContent=r.av+" "+r.name;const l=document.createElement("span");l.className="lbl";l.textContent="LVL "+r.lvl;const v=document.createElement("b");v.textContent=r[lbSort];d.append(a,n,l,v);box.append(d)})}
+document.querySelectorAll("#lbSeg button").forEach(b=>b.onclick=()=>{lbSort=b.dataset.k;document.querySelectorAll("#lbSeg button").forEach(x=>x.classList.toggle("on",x===b));renderLb()});
+
 // ---------- nahrávání ----------
 let recorder=null,recChunks=[],recCanvas=null,recCtx=null;
 $("recBtn").onclick=async()=>{
@@ -1144,7 +1166,7 @@ function shotFx(W){(SND[weapon]||SND.pistol)();muzzle();vmS.kv+=W.kick*9;vmS.rzv
   navigator.vibrate&&navigator.vibrate(W.kick>1?35:12)}
 function setStatus(h){$("status").innerHTML=h}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-renderMenu();
+renderMenu();setTimeout(lbConnect,800);
 if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
 
 </script>
