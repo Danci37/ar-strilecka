@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Test telefonu – AR Střílečka</title>
+<style>
+:root{--bg:#0e0f0c;--card:#191a15;--line:#3a3b30;--ink:#ecebe4;--muted:#9a9888;--acc:#c8b878;--ok:#7bc47f;--warn:#e0a84a;--bad:#e06a5a}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+#app{max-width:640px;margin:0 auto;padding:16px;padding-top:max(16px,env(safe-area-inset-top))}
+h1{font-size:22px;margin:4px 0 2px;letter-spacing:.5px}h2{font-size:16px;margin:18px 0 8px;color:var(--acc);text-transform:uppercase;letter-spacing:1px}
+p,small{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}input,select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0b0c09;color:var(--ink);font-size:16px}
+.btn{display:block;width:100%;padding:13px;margin:8px 0;border-radius:10px;border:1px solid var(--line);background:#24251d;color:var(--ink);font-size:16px;font-weight:600;text-align:left}
+.btn b{float:right;color:var(--acc);font-weight:600}.btn.p{background:var(--acc);color:#14140f;border-color:var(--acc)}.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px}.row .btn{flex:1;text-align:center}
+#live{position:fixed;inset:0;background:#000;display:none;z-index:10}#live video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#live canvas{position:absolute;inset:0;width:100%;height:100%}
+#hud{position:absolute;left:0;right:0;top:0;padding:12px;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#000c,#0000)}
+#hud b{font-size:18px}#hint{font-size:15px;margin-top:4px}#bar{height:6px;background:#fff2;border-radius:4px;margin-top:8px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--acc)}
+#stats{position:absolute;left:12px;bottom:max(12px,env(safe-area-inset-bottom));right:12px;font:13px ui-monospace,Menlo,monospace;background:#000a;padding:8px;border-radius:8px;white-space:pre-wrap}
+#stop{position:absolute;right:12px;top:max(12px,env(safe-area-inset-top));padding:8px 12px;border-radius:8px;border:1px solid #fff5;background:#0008;color:#fff}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal}th{color:var(--muted);font-weight:600}
+.g{color:var(--ok)}.m{color:var(--warn)}.r{color:var(--bad)}.me{background:#c8b87814}
+.scroll{overflow-x:auto}
+#res div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:5px 0}#res div>span:first-child{color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>🔬 Test telefonu</h1>
+  <p>Změří, jak rychle a jak přesně tvůj telefon čte postavu – stejným modelem a ve stejném rozlišení jako hra. Výsledky se dají porovnat mezi telefony.</p>
+
+  <div class="card">
+    <label>Model telefonu (Nastavení → Obecné → Informace)</label>
+    <select id="model"></select>
+    <input id="modelOther" placeholder="Přesný model (např. Samsung Galaxy S23)" style="display:none;margin-top:6px">
+    <label>Tvoje jméno</label><input id="name" maxlength="16" placeholder="Daniel">
+  </div>
+
+  <h2>1 · Výkon <small>(20 s)</small></h2>
+  <p>Namiř na kamaráda, ať je vidět celý (2–3 m). Telefon v ruce jako při hře.</p>
+  <button class="btn p" id="tPerf">▶ Spustit test výkonu <b id="sPerf"></b></button>
+
+  <h2>2 · Přesnost na vzdálenost <small>(3× 12 s)</small></h2>
+  <p>Kamarád stojí ve vzdálenosti 2, 4 a 6 m (≈ 3, 5 a 8 kroků), čelem k tobě. Prvních 6 s stojí v klidu, pak 6 s přešlapuje a hýbe rukama. Ty míříš křížem doprostřed jeho hrudi.</p>
+  <div class="row"><button class="btn" data-d="2">2 m <b id="s2"></b></button><button class="btn" data-d="4">4 m <b id="s4"></b></button><button class="btn" data-d="6">6 m <b id="s6"></b></button></div>
+
+  <h2>3 · Zahřátí <small>(3 min, volitelné)</small></h2>
+  <p>Telefon 3 minuty v kuse čte postavu. Ukáže, jestli se starší telefon při delší hře zpomalí.</p>
+  <button class="btn" id="tHeat">▶ Spustit zátěžový test <b id="sHeat"></b></button>
+
+  <h2>Výsledky tohoto telefonu</h2>
+  <div class="card" id="res"><small>Zatím nic – spusť testy.</small></div>
+  <button class="btn p" id="send">📤 Odeslat do porovnání</button>
+  <small id="sendMsg"></small>
+
+  <h2>📊 Porovnání telefonů</h2>
+  <div class="card scroll"><table id="cmp"><tr><td><small>Načítám…</small></td></tr></table></div>
+  <small>Zelená = v pořádku pro férovou hru, oranžová = hraniční, červená = nevýhoda. Odezva = čas, za který telefon přečte jeden snímek. Čtení/s = kolikrát za sekundu „vidí“ postavu. Zachycení = v kolika snímcích postavu našel. Chvění = jak moc kostra skáče, i když člověk stojí. Na těle = jak často je kříž opravdu na těle, když míříš na hruď.</small>
+  <p style="margin-top:24px"><a href="./" style="color:var(--acc)">← zpět do hry</a></p>
+</div>
+
+<div id="live"><video id="v" playsinline muted autoplay></video><canvas id="c"></canvas>
+  <div id="hud"><b id="title"></b><div id="hint"></div><div id="bar"><i id="pb"></i></div></div>
+  <button id="stop">✕ Zrušit</button><div id="stats"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const MODELS=["iPhone 11","iPhone 11 Pro","iPhone SE (2./3. gen.)","iPhone 12 mini","iPhone 12","iPhone 12 Pro","iPhone 13 mini","iPhone 13","iPhone 13 Pro","iPhone 14","iPhone 14 Plus","iPhone 14 Pro","iPhone 15","iPhone 15 Pro","iPhone 16","iPhone 16 Pro","iPhone 16e","iPhone 17","iPhone 17 Pro","iPhone Air","Android – jiný (napiš)","Jiný (napiš)"];
+$("model").innerHTML="<option value=''>– vyber –</option>"+MODELS.map(m=>`<option>${m}</option>`).join("");
+const TOPIC="arstrilecka-danci37/bench/",BROKER="wss://broker.hivemq.com:8884/mqtt";
+let S={};try{S=JSON.parse(localStorage.getItem("ars_bench")||"{}")}catch(e){}
+if(!S.id)S.id=Math.random().toString(36).slice(2,10);S.r=S.r||{};
+function save(){try{localStorage.setItem("ars_bench",JSON.stringify(S))}catch(e){}}
+$("model").value=S.model&&MODELS.includes(S.model)?S.model:(S.model?"Jiný (napiš)":"");$("modelOther").value=S.model&&!MODELS.includes(S.model)?S.model:"";$("name").value=S.name||"";
+const syncModel=()=>{const o=/napiš/.test($("model").value);$("modelOther").style.display=o?"":"none";S.model=o?$("modelOther").value.trim():$("model").value;S.name=$("name").value.trim();save()};
+$("model").onchange=$("modelOther").oninput=$("name").oninput=syncModel;syncModel();
+
+// ---------- kamera + model (stejné nastavení jako hra) ----------
+const v=$("v"),cv=$("c"),cx=cv.getContext("2d"),inC=document.createElement("canvas"),inX=inC.getContext("2d",{willReadFrequently:true});
+let stream=null,pose=null,curCx=-1,last=null,running=false,cam={n:0,t0:0};
+async function startCam(){if(stream)return;stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},audio:false});v.srcObject=stream;await v.play();
+  if(v.requestVideoFrameCallback){const f=()=>{cam.n++;v.requestVideoFrameCallback(f)};v.requestVideoFrameCallback(f)}}
+function stopCam(){try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}stream=null}
+async function getPose(cxty){if(!pose){pose=new Pose({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/"+f});pose.onResults(r=>{last=r});await pose.initialize()}
+  if(curCx!==cxty){pose.setOptions({modelComplexity:cxty,smoothLandmarks:true,enableSegmentation:true,smoothSegmentation:false,minDetectionConfidence:.5,minTrackingConfidence:.5});curCx=cxty;
+    // zahřátí po změně modelu (první snímky jsou pomalé – do měření se nepočítají)
+    for(let i=0;i<4;i++){feed();await pose.send({image:inC})}}return pose}
+function feed(){const vw=v.videoWidth||16,vh=v.videoHeight||9,L=480,sc=L/Math.max(vw,vh),w=Math.round(vw*sc),h=Math.round(vh*sc);if(inC.width!==w||inC.height!==h){inC.width=w;inC.height=h}inX.drawImage(v,0,0,w,h)}
+function luma(){const d=inX.getImageData(0,0,inC.width,inC.height).data;let s=0,n=0;for(let i=0;i<d.length;i+=4*97){s+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];n++}return s/n}
+// ---------- geometrie ----------
+const KP=[0,11,12,13,14,15,16,23,24,25,26,27,28];
+function scr(p){const W=cv.width,H=cv.height,vw=v.videoWidth,vh=v.videoHeight,s=Math.max(W/vw,H/vh);return{x:(W-vw*s)/2+p.x*vw*s,y:(H-vh*s)/2+p.y*vh*s}}
+function hull(P){const p=P.slice().sort((a,b)=>a.x-b.x||a.y-b.y);if(p.length<3)return p;const cr=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x),lo=[],up=[];for(const q of p){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}for(let i=p.length-1;i>=0;i--){const q=p[i];while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}up.pop();lo.pop();return lo.concat(up)}
+function inPoly(pt,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){if((P[i].y>pt.y)!==(P[j].y>pt.y)&&pt.x<(P[j].x-P[i].x)*(pt.y-P[i].y)/(P[j].y-P[i].y)+P[i].x)c=!c}return c}
+// tělo jako mnohoúhelník (hlava, ramena, lokty, boky, kolena) – zhruba to, co hra počítá jako zásah
+function bodyPoly(lm){const pts=[0,11,12,13,14,23,24,25,26].map(i=>lm[i]).filter(p=>p&&(p.visibility??1)>.5).map(scr);if(pts.length<4)return null;
+  const sw=Math.hypot(scr(lm[11]).x-scr(lm[12]).x,scr(lm[11]).y-scr(lm[12]).y),c={x:pts.reduce((a,p)=>a+p.x,0)/pts.length,y:pts.reduce((a,p)=>a+p.y,0)/pts.length};
+  return hull(pts.map(p=>{const dx=p.x-c.x,dy=p.y-c.y,l=Math.hypot(dx,dy)||1;return{x:p.x+dx/l*sw*.12,y:p.y+dy/l*sw*.12}}))}
+const q=(a,f)=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(f*s.length))]};
+// ---------- živý pohled ----------
+let drawOn=false,rafN=0,lastPoly=null;
+function draw(){if(!drawOn)return;rafN++;const d=Math.min(2,devicePixelRatio||1);if(cv.width!==innerWidth*d){cv.width=innerWidth*d;cv.height=innerHeight*d}cx.clearRect(0,0,cv.width,cv.height);
+  const lm=last&&last.poseLandmarks;if(lm&&v.videoWidth){cx.lineWidth=3*d;cx.strokeStyle="#7bc47f";const L=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+    cx.beginPath();for(const [a,b] of L){if((lm[a].visibility??1)<.5||(lm[b].visibility??1)<.5)continue;const p=scr(lm[a]),r=scr(lm[b]);cx.moveTo(p.x,p.y);cx.lineTo(r.x,r.y)}cx.stroke();
+    lastPoly=bodyPoly(lm);if(lastPoly){cx.fillStyle="rgba(123,196,127,.15)";cx.beginPath();lastPoly.forEach((p,i)=>i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y));cx.closePath();cx.fill()}}
+  const X=cv.width/2,Y=cv.height/2,on=lastPoly&&inPoly({x:X,y:Y},lastPoly);cx.strokeStyle=on?"#7bc47f":"#fff";cx.lineWidth=2*d;cx.beginPath();cx.moveTo(X-14*d,Y);cx.lineTo(X+14*d,Y);cx.moveTo(X,Y-14*d);cx.lineTo(X,Y+14*d);cx.stroke();
+  requestAnimationFrame(draw)}
+let cancel=false;$("stop").onclick=()=>{cancel=true};
+async function live(title,hint){$("live").style.display="block";$("title").textContent=title;$("hint").textContent=hint;$("pb").style.width="0";$("stats").textContent="Spouštím kameru a model…";
+  await startCam();drawOn=true;cancel=false;requestAnimationFrame(draw)}
+function endLive(){drawOn=false;$("live").style.display="none";stopCam()}
+// měřicí smyčka: čte co nejrychleji, stejně jako hra
+async function measure(sec,cxty,onRes,label){const P=await getPose(cxty);const out={ms:[],n:0,t:0};const t0=performance.now(),cam0=cam.n,raf0=rafN;
+  while(!cancel){const now=performance.now();if(now-t0>sec*1000)break;feed();const s=performance.now();await P.send({image:inC});const ms=performance.now()-s;out.ms.push(ms);out.n++;if(onRes)onRes(last,now-t0);
+    const el=(performance.now()-t0)/1000;$("pb").style.width=Math.min(100,el/sec*100)+"%";if(out.n%4===0)$("stats").textContent=`${label}\nodezva ${q(out.ms,.5).toFixed(0)} ms (90 %: ${q(out.ms,.9).toFixed(0)} ms) · ${(out.n/el).toFixed(1)} čtení/s\nkamera ${((cam.n-cam0)/el).toFixed(0)} fps · obraz ${((rafN-raf0)/el).toFixed(0)} fps · ${v.videoWidth}×${v.videoHeight}`}
+  out.t=(performance.now()-t0)/1000;out.hz=out.n/out.t;out.cam=(cam.n-cam0)/out.t;out.raf=(rafN-raf0)/out.t;return out}
+const r1=x=>Math.round(x*10)/10;
+// ---------- test 1: výkon ----------
+$("tPerf").onclick=async()=>{try{await live("Test výkonu","Namiř na kamaráda celou postavou a drž telefon jako při hře.");
+  const a=await measure(10,1,null,"Plný model (jako hra)");if(cancel)return endLive();const b=await measure(10,0,null,"Lehký model (úsporný režim)");if(cancel)return endLive();
+  S.r.perf={m1:{p50:r1(q(a.ms,.5)),p90:r1(q(a.ms,.9)),hz:r1(a.hz)},m0:{p50:r1(q(b.ms,.5)),p90:r1(q(b.ms,.9)),hz:r1(b.hz)},cam:Math.round(a.cam),raf:Math.round(a.raf),res:v.videoWidth+"×"+v.videoHeight,at:Date.now()};save();endLive();render()}catch(e){endLive();alert2("Test se nepovedl: "+(e.message||e))}};
+// ---------- test 2: vzdálenost ----------
+document.querySelectorAll("[data-d]").forEach(b=>b.onclick=async()=>{const D=+b.dataset.d;try{await live(`Vzdálenost ${D} m`,"0–6 s: kamarád stojí v klidu · míř křížem na hruď");
+  const st={n:0,det:0,vis:[],jit:[],aim:0,aimN:0},prev={p:null};let L=[];
+  const out=await measure(12,1,(r,el)=>{if(el>6000)$("hint").textContent="6–12 s: kamarád přešlapuje a hýbe rukama · pořád míř na hruď";st.n++;const lm=r&&r.poseLandmarks;
+    const ok=lm&&(lm[11].visibility??1)>.5&&(lm[12].visibility??1)>.5;if(ok){st.det++;st.vis.push(KP.reduce((a,i)=>a+(lm[i].visibility??1),0)/KP.length);
+      const sw=Math.hypot(lm[11].x-lm[12].x,lm[11].y-lm[12].y),m={x:(lm[11].x+lm[12].x)/2,y:(lm[11].y+lm[12].y)/2};
+      if(el<6000&&prev.p&&sw>0)st.jit.push(Math.hypot(m.x-prev.p.x,m.y-prev.p.y)/sw*100);prev.p=m}else prev.p=null;
+    // míření: je střed obrazovky na těle? (počítá se i snímek, kde tělo vůbec nenašel)
+    st.aimN++;const poly=lm?bodyPoly(lm):null;if(poly&&inPoly({x:cv.width/2,y:cv.height/2},poly))st.aim++;if(st.n%6===0)L.push(luma())},`Vzdálenost ${D} m`);
+  if(cancel)return endLive();S.r["d"+D]={det:Math.round(st.det/Math.max(1,st.n)*100),vis:Math.round((st.vis.reduce((a,x)=>a+x,0)/Math.max(1,st.vis.length))*100),jit:r1(q(st.jit,.5)??0),aim:Math.round(st.aim/Math.max(1,st.aimN)*100),hz:r1(out.hz),lux:Math.round(q(L,.5)??0),at:Date.now()};save();endLive();render()}catch(e){endLive();alert2("Test se nepovedl: "+(e.message||e))}});
+// ---------- test 3: zahřátí ----------
+$("tHeat").onclick=async()=>{try{await live("Zátěž 3 minuty","Namiř na kamaráda nebo na sebe v zrcadle, nech běžet.");const ms=[];
+  const o=await measure(180,1,(r,el)=>{},"Zátěž");if(cancel)return endLive();const n=o.ms.length,a=o.ms.slice(0,Math.floor(n*.12)),z=o.ms.slice(Math.floor(n*.88));
+  const s=q(a,.5),e=q(z,.5);S.r.heat={start:r1(s),end:r1(e),drop:Math.round((e/s-1)*100),at:Date.now()};save();endLive();render()}catch(e){endLive();alert2("Test se nepovedl: "+(e.message||e))}};
+function alert2(t){$("sendMsg").textContent=t}
+// ---------- výsledky ----------
+const cls=(x,g,m,lower)=>x==null?"":lower?(x<=g?"g":x<=m?"m":"r"):(x>=g?"g":x>=m?"m":"r");
+function render(){const R=S.r,rows=[];const P=R.perf;
+  if(P){rows.push(["Odezva – plný model",`<span class="${cls(P.m1.p50,60,110,1)}">${P.m1.p50} ms</span> (90 %: ${P.m1.p90} ms)`],["Čtení za sekundu – plný",`<span class="${cls(P.m1.hz,14,8)}">${P.m1.hz}/s</span>`],["Odezva – lehký model",`${P.m0.p50} ms · ${P.m0.hz}/s`],["Kamera",`${P.res} · ${P.cam} fps`])}
+  for(const D of [2,4,6]){const d=R["d"+D];if(!d)continue;rows.push([`${D} m – zachycení / jistota`,`<span class="${cls(d.det,95,80)}">${d.det} %</span> / ${d.vis} %`],[`${D} m – chvění / kříž na těle`,`<span class="${cls(d.jit,2,5,1)}">${d.jit} %</span> / <span class="${cls(d.aim,80,60)}">${d.aim} %</span>`])}
+  if(R.heat)rows.push(["Zahřátí 3 min",`${R.heat.start} → ${R.heat.end} ms (<span class="${cls(R.heat.drop,15,35,1)}">${R.heat.drop>0?"+":""}${R.heat.drop} %</span>)`]);
+  $("res").innerHTML=rows.length?rows.map(r=>`<div><span>${r[0]}</span><span>${r[1]}</span></div>`).join(""):"<small>Zatím nic – spusť testy.</small>";
+  $("sPerf").textContent=P?"✓":"";for(const D of [2,4,6])$("s"+D).textContent=R["d"+D]?"✓":"";$("sHeat").textContent=R.heat?"✓":""}
+render();
+// ---------- porovnání přes MQTT (zachované zprávy) ----------
+let mc=null;const ALL={};
+function conn(){if(mc||!window.mqtt)return;mc=mqtt.connect(BROKER,{clientId:"arsb_"+S.id+"_"+(Date.now()%10000),clean:true,connectTimeout:8000,reconnectPeriod:4000});
+  mc.on("connect",()=>mc.subscribe(TOPIC+"+"));mc.on("message",(t,b)=>{const id=t.slice(TOPIC.length).replace(/[^a-z0-9]/g,"").slice(0,12);let d;try{d=JSON.parse(b.toString())}catch(e){return}if(d&&typeof d==="object"&&d.r){ALL[id]=d;table()}});mc.on("error",()=>{})}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=x=>typeof x==="number"&&isFinite(x)?x:null;
+function table(){const L=Object.entries(ALL).sort((a,b)=>((num(a[1].r.perf&&a[1].r.perf.m1.p50))??999)-((num(b[1].r.perf&&b[1].r.perf.m1.p50))??999));
+  if(!L.length){$("cmp").innerHTML="<tr><td><small>Zatím žádné výsledky.</small></td></tr>";return}
+  const c=(x,g,m,lo,suf="")=>x==null?"<td>–</td>":`<td class="${cls(x,g,m,lo)}">${x}${suf}</td>`;
+  $("cmp").innerHTML="<tr><th>Telefon</th><th>Odezva</th><th>Čtení/s</th><th>Lehký</th><th>Zach. 2/4/6 m</th><th>Chvění 4 m</th><th>Na těle 4 m</th><th>Zahřátí</th></tr>"+L.map(([id,d])=>{const R=d.r,P=R.perf;
+    const z=[2,4,6].map(D=>R["d"+D]?`<span class="${cls(num(R["d"+D].det),95,80)}">${num(R["d"+D].det)??"–"}</span>`:"–").join("/");
+    return `<tr class="${id===S.id?"me":""}"><td><b>${esc(d.model||"?")}</b><br><small>${esc(d.name||"")}</small></td>${c(P&&num(P.m1.p50),60,110,1," ms")}${c(P&&num(P.m1.hz),14,8,0)}<td>${P&&num(P.m0.p50)!=null?num(P.m0.p50)+" ms":"–"}</td><td>${z}</td>${c(R.d4&&num(R.d4.jit),2,5,1," %")}${c(R.d4&&num(R.d4.aim),80,60,0," %")}${c(R.heat&&num(R.heat.drop),15,35,1," %")}</tr>`}).join("")}
+$("send").onclick=()=>{syncModel();if(!S.model){$("sendMsg").textContent="Vyber model telefonu.";return}if(!S.r.perf){$("sendMsg").textContent="Nejdřív spusť aspoň test výkonu.";return}conn();
+  const msg=JSON.stringify({model:S.model.slice(0,40),name:(S.name||"").slice(0,16),r:S.r,ua:navigator.userAgent.slice(0,160),dpr:devicePixelRatio,at:Date.now()});
+  const go=()=>{mc.publish(TOPIC+S.id,msg,{qos:1,retain:true},e=>{$("sendMsg").textContent=e?"Nepovedlo se odeslat – zkus znovu.":"✓ Odesláno – výsledek je v porovnání."})};mc.connected?go():mc.once("connect",go)};
+conn();
+</script>
+</body>
+</html>
