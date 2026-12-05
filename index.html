@@ -238,6 +238,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
         <button class="btn" id="menuBtn">🏠 Hlavní menu</button>
       </div>
       <div class="row"><button class="btn gear" id="gearBtn" title="Nastavení">⚙️</button><button class="btn abil" id="abilBtn">🛡 Štít<span class="cd" id="abilCd"></span></button><button class="btn hidden" id="barBtn">🧱 3</button></div>
+      <div class="row" id="itemRow"></div>
       <div class="weapons" id="weapons"></div>
     </div>
     <div class="right">
@@ -282,6 +283,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
           <button class="mode" data-m="tac"><span class="mi">🪖</span><b>Taktický výcvik</b><small>Figuríny střílí zpět, nestřílej rukojmí</small></button>
         </div>
         <div id="codeBox" class="card2"><div class="lbl" style="margin-bottom:6px">Kód hry (oba stejný)</div><input class="nick" id="code" inputmode="numeric" maxlength="8" placeholder="např. 4721"><div class="seg small" id="duelSeg" style="margin-top:4px"><button class="on" data-d="0">⚔️ Klasika (10 životů)</button><button data-d="1">🤠 Rychlotasení (1 rána)</button></div></div>
+        <div id="modBox" class="card2 hidden"><div class="lbl">Výzva (víc mincí)</div><div class="seg small" id="modSeg" style="flex-wrap:wrap"></div></div>
         <div id="zBox" class="hidden tip">Nejdřív naskenuješ místnost a označíš dveře. Rekord: <b id="bestZ">0</b></div>
         <div id="tacBox" class="hidden tip">20 figurín. Sejmi je dřív, než vystřelí. Rekord: <b id="bestTac">0</b></div>
         <div id="tBox" class="hidden tip">Otáčej se kolem dokola – terče se objevují všude v místnosti. Rekord: <b id="bestT">0</b></div>
@@ -295,12 +297,12 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 19</p>
+        <p class="ver">verze 20</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
         <h2 class="th">🛒 Obchod</h2>
-        <div class="seg" id="shopSeg"><button class="on" data-s="weapon">Skiny zbraní</button><button data-s="dot">Mířidlo</button><button data-s="outline">Obrys soupeře</button></div>
+        <div class="seg" id="shopSeg"><button class="on" data-s="weapon">Skiny zbraní</button><button data-s="dot">Mířidlo</button><button data-s="outline">Obrys soupeře</button><button data-s="items">Doplňky</button></div>
         <div id="shopWpn" class="seg small"></div>
         <div class="preview" id="shopPrev"><img id="prevImg" alt=""></div>
         <div class="grid" id="shopGrid"></div>
@@ -450,10 +452,10 @@ $("goBtn").onclick=async()=>{
   if(!loopOn){loopOn=true;requestAnimationFrame(loop)}
 };
 function backToMenu(){document.body.classList.remove("ingame");playing=false;fireUp();if(reloading)cancelReload();["hud","controls","status","score","newBtn","over","scanUI"].forEach(i=>$(i).classList.add("hidden"));scanning=false;
-  zombies=[];barricades=[];targets=[];tac=[];tacLeft=0;tEnd=Infinity;if(tTimeEl)tTimeEl.classList.add("hidden");
+  zombies=[];barricades=[];mines=[];targets=[];tac=[];tacLeft=0;tEnd=Infinity;if(tTimeEl)tTimeEl.classList.add("hidden");
   try{mq&&mq.end(true)}catch(e){}mq=null;mqOk=false;clearInterval(tickT);enemy=null;overShown=false;me.round=0;setZoom(1);$("settings").classList.remove("open");
   $("start").classList.remove("hidden");renderMenu();lbConnect()}
-function showHud(){document.body.classList.add("ingame");lbDisconnect();firstHints(gmode);["hud","controls","status","score","newBtn"].forEach(i=>$(i).classList.remove("hidden"));$("meName").textContent=me.name+" (ty)";playing=true;renderWeapons();setWeapon(weapon,true);updateHud()}
+function showHud(){document.body.classList.add("ingame");mines=[];adrUntil=0;setTimeout(()=>{applyModStart();renderItems()},50);lbDisconnect();firstHints(gmode);["hud","controls","status","score","newBtn"].forEach(i=>$(i).classList.remove("hidden"));$("meName").textContent=me.name+" (ty)";playing=true;renderWeapons();setWeapon(weapon,true);updateHud()}
 function beginPvp(){showHud();$("abilBtn").classList.remove("hidden");$("barBtn").classList.add("hidden");initPose();initRoom();countdown()}
 function beginZombies(){if(!ZIMG.frames.length)loadZImgs();$("scanUI").classList.add("hidden");scanning=false;showHud();$("abilBtn").classList.add("hidden");initZombies()}
 function beginTrain(){showHud();$("abilBtn").classList.add("hidden");$("barBtn").classList.add("hidden");if(gmode==="tac")initTac();else initTraining(gmode==="hs")}
@@ -618,7 +620,7 @@ function vmUpdate(dt){
   vmWrap.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${r.toFixed(2)}deg) scale(${s.toFixed(3)})`;
   vmS.flash=Math.max(0,vmS.flash-dt);const sf=skinFilter(weapon);vm.style.filter=(sf+" "+(vmS.flash>0?"brightness(1.55) ":"")+"drop-shadow(0 -2px 10px rgba(0,0,0,.35))").trim();
 }
-function setWeapon(k,instant){if(reloading)cancelReload();weapon=k;if(!instant){vmS.sw=1;SND.reloadOut()}vm.src=VMS[k].src;if(vm.complete)layoutVM();vm.onload=layoutVM;setZoom(WEAPONS[k].zoom?4:1);renderWeapons();updateHud();if(!instant)toast(WEAPONS[k].n.toUpperCase()+" · "+WEAPONS[k].info,"var(--acc)",1500)}
+function setWeapon(k,instant){if(modOn("pistol")&&k!=="pistol"&&playing){toast("Výzva: jen pistole","var(--warn)",700);return}if(reloading)cancelReload();weapon=k;if(!instant){vmS.sw=1;SND.reloadOut()}vm.src=VMS[k].src;if(vm.complete)layoutVM();vm.onload=layoutVM;setZoom(WEAPONS[k].zoom?4:1);renderWeapons();updateHud();if(!instant)toast(WEAPONS[k].n.toUpperCase()+" · "+WEAPONS[k].info,"var(--acc)",1500)}
 function renderWeapons(){const box=$("weapons");box.innerHTML="";
   for(const k in WEAPONS){const b=document.createElement("button");b.className="btn wpn"+(k===weapon?" on":"");const pv=document.createElement("div");pv.className="wpv";const sp=document.createElement("span");sp.textContent=WEAPONS[k].s;b.append(pv,sp);requestAnimationFrame(()=>vmPreview(k,pv,skinFilter(k),{scale:3}));b.onclick=()=>{if(k!==weapon)setWeapon(k)};box.appendChild(b)}}
 addEventListener("resize",()=>{resize();layoutVM()});
@@ -631,7 +633,7 @@ function fire(){
   if(!playing||me.hp<=0)return;const W=WEAPONS[weapon],now=performance.now();
   if(now<countUntil){if(gmode==="pvp"&&duel&&playing&&now>earlyUntil){earlyUntil=now+1500;countUntil=Math.max(countUntil,now+1500);toast("⛔ MOC BRZY! +1,5 s trest","var(--warn)",1200);say("Moc brzy!",1)}return}
   if(reloading){if(W.shell&&ammoBy[weapon]>0)cancelReload();else return}
-  if(now-lastShot<W.cd)return;
+  if(now-lastShot<W.cd*(now<adrUntil?.5:1))return;
   if(ammoBy[weapon]<=0){SND.empty();toast("PRÁZDNO – PŘEBIJ","var(--warn)",600);reload();return}
   lastShot=now;if(now>infUntil)ammoBy[weapon]--;stats.shots++;updateHud();shotFx(W);
   const c={x:ov.width/2,y:ov.height/2},d=dpr();
@@ -670,18 +672,18 @@ function applyHit(part,dmg,pt,note){
   hitMarker(part==="head",kill);(part==="head"?SND.head:SND.hit)();
   if(kill){stats.kills++;toast(`☠ ${enemy.name} SEJMUT`,"var(--hit)",1200);say("Sejmut!",1)}else if(!WEAPONS[weapon].auto)toast(`${PARTS[part].n}${note} −${dmg}`,"var(--hit)",650);
   navigator.vibrate&&navigator.vibrate(part==="head"?[20,30,40]:20)}
-function damageZombie(z,head,mult,quiet){if(z.dying)return;let dmg=(head?2:1)*mult;z.hp-=dmg;z.hit=performance.now();z.dist+=weapon==="shotgun"?.12:.08;if(!quiet){stats.hits++;if(head)stats.heads++}
+function damageZombie(z,head,mult,quiet){if(z.dying)return;if(modOn('head')&&!head){addImpact({x:ov.width/2,y:ov.height/2},false);return}let dmg=(head?2:1)*mult*(head?1:(ZT[z.t].armor||1));if(ZT[z.t].armor&&!head&&!quiet&&Math.random()<.3)toast('🛡 VESTA – miř na hlavu','var(--warn)',700);z.hp-=dmg;z.hit=performance.now();z.dist+=weapon==="shotgun"?.12:.08;if(!quiet){stats.hits++;if(head)stats.heads++}
   if(!quiet){hitMarker(head,z.hp<=0);(head?SND.head:SND.hit)()}
   if(z.hp<=0)killZombie(z,head)}
 function missFx(){}
 function reload(){
   const W=WEAPONS[weapon];if(reloading||!playing)return;if(ammoBy[weapon]>=W.mag){toast("Zásobník je plný","var(--muted)",600);return}
-  reloading=true;reloadStart=performance.now();reloadDur=W.reload;SND.reloadOut();if(!W.shell){const wk0=weapon;setTimeout(()=>{if(reloading&&weapon===wk0)SND.magclick()},W.reload*.55)}$("rl").classList.add("show");$("reloadBtn").textContent="⟳ …";
+  reloading=true;reloadStart=performance.now();reloadDur=W.reload*(performance.now()<adrUntil?.5:1);SND.reloadOut();if(!W.shell){const wk0=weapon;setTimeout(()=>{if(reloading&&weapon===wk0)SND.magclick()},W.reload*.55)}$("rl").classList.add("show");$("reloadBtn").textContent="⟳ …";
   const wk=weapon;
-  reloadTimer=setTimeout(function step(){if(!reloading||weapon!==wk)return;
-    if(W.shell){ammoBy[wk]++;SND.reloadIn();updateHud();if(ammoBy[wk]<W.mag){reloadStart=performance.now();reloadTimer=setTimeout(step,W.reload);return}SND.pump()}
+  const rDur=reloadDur;reloadTimer=setTimeout(function step(){if(!reloading||weapon!==wk)return;
+    if(W.shell){ammoBy[wk]++;SND.reloadIn();updateHud();if(ammoBy[wk]<W.mag){reloadStart=performance.now();reloadTimer=setTimeout(step,rDur);return}SND.pump()}
     else{ammoBy[wk]=W.mag;SND.reloadIn()}
-    reloading=false;$("rl").classList.remove("show");$("reloadBtn").textContent="⟳ Přebít";updateHud()},W.reload);
+    reloading=false;$("rl").classList.remove("show");$("reloadBtn").textContent="⟳ Přebít";updateHud()},rDur);
 }
 let reloadTimer=0;
 function cancelReload(){clearTimeout(reloadTimer);reloading=false;$("rl").classList.remove("show");$("reloadBtn").textContent="⟳ Přebít";if(WEAPONS[weapon].shell)SND.pump()}
@@ -762,7 +764,7 @@ const SERIES=3;let duel=false;try{duel=!!JSON.parse(localStorage.getItem('ars_se
 function seriesReset(){if(me.wins>=SERIES||(enemy&&(enemy.wins||0)>=SERIES)){me.wins=0;if(enemy)enemy.wins=0}}
 function showOver(t,x){fireUp();say(t.replace(/[^\p{L}\s!]/gu,"").trim(),1);$("overReward").innerHTML="";$("againBtn").textContent=gmode==="pvp"?"↻ Odveta":"↻ Hrát znovu";$("overTitle").textContent=t;$("overText").textContent=x;const acc=stats.shots?Math.round(stats.hits/stats.shots*100):0;$("overStats").textContent=`Výstřelů ${stats.shots} · zásahů ${stats.hits} (${acc} %) · hlavou ${stats.heads}`;$("over").classList.remove("hidden");(t==="PADL JSI"||t==="SEŽRALI TĚ"?SND.hurt:SND.head)()}
 function refill(){streak=0;dblUntil=0;infUntil=0;for(const k in WEAPONS)ammoBy[k]=WEAPONS[k].mag;if(reloading)cancelReload();stats={shots:0,hits:0,heads:0,kills:0};updateHud()}
-function newRound(){refill();$("overReward").innerHTML="";if(gmode==="tac"){$("over").classList.add("hidden");initTac();return}if(gmode==="train"||gmode==="hs"||gmode==="gun"||gmode==="time"){$("over").classList.add("hidden");me.hp=MAXHP;initTraining(gmode==="hs");updateHud();return}if(zmode){$("over").classList.add("hidden");initZombies();updateHud();return}
+function newRound(){refill();$("overReward").innerHTML="";setTimeout(()=>{applyModStart();renderItems()},60);if(gmode==="tac"){$("over").classList.add("hidden");initTac();return}if(gmode==="train"||gmode==="hs"||gmode==="gun"||gmode==="time"){$("over").classList.add("hidden");me.hp=MAXHP;initTraining(gmode==="hs");updateHud();return}if(zmode){$("over").classList.add("hidden");initZombies();updateHud();return}
   seriesReset();me.round=Date.now();me.hp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];if(enemy)enemy.hp=MAXHP;$("over").classList.add("hidden");sendState();render();countdown()}
 function countdown(){const el=$("count");
   if(gmode==="pvp"&&duel){// rychlotasení: signál po náhodné (ale pro oba stejné) době odvozené z čísla kola
@@ -798,16 +800,22 @@ let zBase=null,zombies=[],wave=0,kills=0,zNextWave=0,zLastHurt=0,barricades=[],d
 const ZT={ // typy zombíků
   walker:{hp:3,speed:.38,scale:1,dmg:1,pts:100,img:"walk"},
   runner:{hp:2,speed:.85,scale:.95,dmg:1,pts:150,img:"walk"},
-  brute:{hp:9,speed:.26,scale:1.18,dmg:2,pts:400,img:"walk"}
+  brute:{hp:9,speed:.26,scale:1.18,dmg:2,pts:400,img:"walk"},
+  police:{hp:5,speed:.34,scale:1.02,dmg:1,pts:300,armor:.3,n:"POLICISTA"},   // neprůstřelná vesta: trup jen 30 %
+  bloater:{hp:4,speed:.3,scale:1.1,dmg:4,pts:350,explode:true,n:"NAFOUKLÝ"}, // vybuchne u hráče / zátarasu
+  crawler:{hp:2,speed:.45,scale:.42,dmg:1,pts:200,low:true,n:"PLAZIVEC"},    // malý cíl nízko u země
+  hazmat:{hp:6,speed:.42,scale:1,dmg:1,pts:350,n:"HAZMAT"},
+  boss:{hp:40,speed:.22,scale:1.45,dmg:3,pts:2000,boss:true,n:"BOSS"}
 };
+const ZSETS=["brute","runner","police","bloater","crawler","hazmat","boss"];
 const ZIMG={frames:[],ready:false,bar:null,barReady:false,sets:{}};
 function loadZImgs(){
   for(let i=0;i<ZFRAMES;i++){const im=new Image();im.src=`img/zombie_${i}.webp`;im.onload=()=>{ZIMG.ready=ZIMG.frames.every(f=>f.complete&&f.naturalWidth)};ZIMG.frames.push(im)}
   const b=new Image();b.src="img/barricade.webp";b.onload=()=>ZIMG.barReady=true;ZIMG.bar=b;
-  for(const t of ["brute","runner"]){const arr=[];ZIMG.sets[t]={frames:arr,ready:false};for(let i=0;i<ZFRAMES;i++){const im=new Image();im.src=`img/${t}_${i}.webp`;im.onload=()=>{ZIMG.sets[t].ready=arr.every(f=>f.complete&&f.naturalWidth)};im.onerror=()=>{};arr.push(im)}}}
-function zFrames(t){const s=ZIMG.sets[t];return s&&s.ready?s.frames:ZIMG.ready?ZIMG.frames:null}
+  for(const t of ZSETS){const arr=[];ZIMG.sets[t]={frames:arr,ready:false};for(let i=0;i<ZFRAMES;i++){const im=new Image();im.src=`img/${t}_${i}.webp`;im.onload=()=>{ZIMG.sets[t].ready=arr.every(f=>f.complete&&f.naturalWidth)};im.onerror=()=>{};arr.push(im)}}}
+function zFrames(t){if(t==="boss"&&!(ZIMG.sets.boss&&ZIMG.sets.boss.ready))t="brute";const s=ZIMG.sets[t];return s&&s.ready?s.frames:ZIMG.ready?ZIMG.frames:null}
 function zDir(){return gyro.ok?gyro.yaw:0}
-function initZombies(){zBase=gmode==='base'?{yaw:gyro.ok?gyro.yaw:30,dist:2.4,hp:25,max:25,hit:0}:null;me.round=1;me.hp=MAXHP;wave=0;kills=0;zScore=0;zombies=[];barricades=[];barLeft=3;zNextWave=performance.now()+2500;
+function initZombies(){zBase=gmode==='base'?{yaw:gyro.ok?gyro.yaw:30,dist:2.4,hp:25,max:25,hit:0}:null;me.round=1;me.hp=modOn("hard")?1:MAXHP;decals=[];wave=0;kills=0;zScore=0;zombies=[];barricades=[];barLeft=3;zNextWave=performance.now()+2500;
   $("enName").textContent=zBase?"🏴 OBRANA ZÁKLADNY":"🧟 ZOMBÍCI";$("enHp").textContent=zBase?"ubraň bednu":"připrav se";$("enBar").style.width="100%";zScoreHud();
   $("barBtn").classList.remove("hidden");updBarBtn();
   setStatus(gyro.ok?(doors.length?`<b>●</b> Zombie mód · ${doors.length}× dveře`:"<b>●</b> Zombie mód · zombíci odevšad"):"<b style='color:var(--warn)'>●</b> Zombie mód · bez gyroskopu (otáčení nefunguje)")}
@@ -816,9 +824,12 @@ function halfFov(){return Math.atan(ov.width/2/focal())*180/Math.PI}
 function spawnPos(){if(!gyro.ok)return{yaw:30+(Math.random()-.5)*1.6*halfFov(),dist:4+Math.random()*3};if(doors.length){const d=doors[Math.floor(Math.random()*doors.length)];return{yaw:(d.yaw+(Math.random()*8-4)+360)%360,dist:d.dist+.2+Math.random()*.6}}
   // bez dveří: kolem dokola, ale ne přímo za zády hned na začátku
   return{yaw:(zDir()+(Math.random()*260-130)+360)%360,dist:4+Math.random()*3}}
-function spawnWave(){wave++;const n=2+wave+Math.floor(wave*wave/6);
-  for(let i=0;i<n;i++){let t="walker";const r=Math.random();if(wave>=2&&r<.25+wave*.03)t="runner";if(wave>=3&&r>.9-wave*.015)t="brute";const T=ZT[t];
-    const sp=spawnPos();zombies.push({t,yaw:sp.yaw,dist:sp.dist,speed:T.speed*(1+wave*.06)*(.85+Math.random()*.3),hp:T.hp+Math.floor(wave/3),max:T.hp+Math.floor(wave/3),wob:Math.random()*6,hit:0,delay:i*(1100-Math.min(700,wave*60)),atk:0,side:(Math.random()-.5)*.6,lean:0,dying:0})}
+function pickType(){const r=Math.random(),w=wave;const pool=[["walker",1]];if(w>=2)pool.push(["runner",.35+w*.03]);if(w>=3)pool.push(["crawler",.25],["police",.2+w*.02]);if(w>=4)pool.push(["bloater",.18+w*.015],["brute",.12+w*.015]);if(w>=6)pool.push(["hazmat",.2]);
+  const tot=pool.reduce((a,p)=>a+p[1],0);let x=r*tot;for(const[t,p]of pool){x-=p;if(x<=0)return t}return"walker"}
+function spawnWave(){wave++;const n=2+wave+Math.floor(wave*wave/6),hpMul=modOn("fast")?1:1,spMul=modOn("fast")?1.6:1;
+  for(let i=0;i<n;i++){const t=pickType();const T=ZT[t];
+    const sp=spawnPos();zombies.push({t,yaw:sp.yaw,dist:sp.dist,speed:T.speed*(1+wave*.06)*(.85+Math.random()*.3)*spMul,hp:(T.hp+Math.floor(wave/3))*hpMul,max:(T.hp+Math.floor(wave/3))*hpMul,wob:Math.random()*6,hit:0,delay:i*(1100-Math.min(700,wave*60)),atk:0,side:(Math.random()-.5)*.6,lean:0,dying:0})}
+  if(wave%5===0){const sp=spawnPos();zombies.push({t:"boss",yaw:sp.yaw,dist:sp.dist+1,speed:ZT.boss.speed*spMul,hp:ZT.boss.hp+wave*4,max:ZT.boss.hp+wave*4,wob:0,hit:0,delay:n*600,atk:0,side:1,lean:0,dying:0});setTimeout(()=>{toast("☠ BOSS SE BLÍŽÍ","var(--hit)",2000);say("Pozor, boss!",1)},n*600)}
   if(wave>1){barLeft=Math.min(5,barLeft+1);updBarBtn()}
   toast(`🧟 VLNA ${wave}`,"var(--warn)",1600);say(`Vlna ${wave}`,1);$("enHp").textContent=`vlna ${wave} · ${n} zombíků`;SND.zombie();setTimeout(()=>SND.zombie(),400)}
 const HFOV=60,EYE=1.45;
@@ -836,10 +847,14 @@ function project(yaw,dist,hy=0){const W=ov.width,H=ov.height,f=focal();
   const y=H/2-Math.tan(ang)*f;
   const s=f/Math.hypot(dist,EYE); // px na metr
   return{x,y,s,vis:x>-W*.3&&x<W*1.3,dx}}
-function zProject(z){const T=ZT[z.t],p=project(z.yaw,z.dist,0);p.h=1.75*T.scale*p.s;p.w=p.h*.5;return p}
+// přizpůsobení zombíků světlu v místnosti (průměrný jas kamery)
+let camLuma=.5,lumaT=0,decals=[];const lumaC=document.createElement("canvas");lumaC.width=lumaC.height=12;
+function updLuma(){const now=performance.now();if(now-lumaT<700)return;lumaT=now;try{const v=$("vid");if(!v||!v.videoWidth)return;const c=lumaC.getContext("2d",{willReadFrequently:true});c.drawImage(v,0,0,12,12);const d=c.getImageData(0,0,12,12).data;let s=0;for(let i=0;i<d.length;i+=4)s+=d[i]*.3+d[i+1]*.59+d[i+2]*.11;camLuma=camLuma*.6+(s/144/255)*.4}catch(e){}}
+function zLight(z){const b=Math.max(.55,Math.min(1.12,.45+camLuma*1.1)),fog=Math.min(.25,Math.max(0,(z.dist-3)*.04));return`brightness(${(b*(1-fog*.6)).toFixed(2)}) contrast(${(1.05-fog).toFixed(2)}) saturate(${(.9-fog).toFixed(2)})`}
+function zProject(z){const T=ZT[z.t],p=project(z.yaw,z.dist,0);p.h=1.75*T.scale*p.s;p.w=p.h*(T.low?.92:T.explode?.62:.5);return p}
 function zombieHitAt(pt,rad=0){let best=null;for(const z of zombies){if(z.delay>0||z.dying)continue;const p=zProject(z);if(!p.vis)continue;
   const top=p.y-p.h,hw=p.w*.42+rad;
-  if(Math.abs(pt.x-p.x)<hw&&pt.y<p.y+rad&&pt.y>top-rad){const head=pt.y<top+p.h*.2&&Math.abs(pt.x-p.x)<p.w*.22+rad;if(!best||z.dist<best.z.dist)best={z,head}}}return best}
+  if(Math.abs(pt.x-p.x)<hw&&pt.y<p.y+rad&&pt.y>top-rad){const T=ZT[z.t],head=T.low?(pt.y<top+p.h*.45&&Math.abs(pt.x-p.x)<p.w*.2+rad):(pt.y<top+p.h*.2&&Math.abs(pt.x-p.x)<p.w*(T.explode?.17:.22)+rad);if(!best||z.dist<best.z.dist)best={z,head}}}return best}
 function barrierFor(z){for(const b of barricades){if(b.hp<=0)continue;if(Math.abs(angDiff(z.yaw,b.yaw))<b.half&&z.dist>b.dist)return b}return null}
 function zombieUpdate(dt){
   const now=performance.now();if(me.hp<=0)return;
@@ -860,6 +875,7 @@ function zombieUpdate(dt){
       // jde rovně k hráči; nepřekrývat se s ostatními (rozestup do stran)
       for(const o of zombies){if(o===z||o.dying||o.delay>0)continue;const da=angDiff(z.yaw,o.yaw),dd=Math.abs(z.dist-o.dist);const minA=Math.atan(.45/Math.max(.8,z.dist))*180/Math.PI;if(Math.abs(da)<minA&&dd<.6){z.yaw=(z.yaw+(da>=0?1:-1)*dt*12+360)%360}}}
     else{z.atk+=dt;z.wob+=dt*2;
+      if(ZT[z.t].explode){bloat(z,b);continue}
       if(b){if(z.atk>1.1){z.atk=0;b.hp-=ZT[z.t].dmg;b.hit=now;SND.wood();if(b.hp<=0){toast("🧱 ZÁTARAS PADL","var(--warn)",1000);say("Zátaras padl!",1)}}}
       else if(z.atk>1&&now-zLastHurt>700){z.atk=0;zLastHurt=now;me.hp=Math.max(0,me.hp-ZT[z.t].dmg);hurtFx(ZT[z.t].dmg,"ZOMBÍK");updateHud();
         if(me.hp<=0){const best=prof.stats.bestZ;showOver(zScore>best?"NOVÝ REKORD!":"SEŽRALI TĚ",`Vlna ${wave} · ${kills} zabitých · ${zScore} bodů${zScore>best||!best?"":" · rekord "+best}`);grantRewards({mode:"zombie",score:zScore,zkills:kills,wave})}}}
@@ -870,10 +886,12 @@ function zombieUpdate(dt){
 }
 let bestZ=0;try{bestZ=+localStorage.getItem("ars_bestz")||0}catch(e){}
 function saveBest(){if(zScore>bestZ){bestZ=zScore;try{localStorage.setItem("ars_bestz",bestZ)}catch(e){}}}
-function killZombie(z,head){z.dying=.001;SND.zombie();kills++;zCombo++;zComboT=performance.now();const pts=Math.round(ZT[z.t].pts*(head?1.5:1)*(1+Math.min(4,zCombo-1)*.25));zScore+=pts;
+function killZombie(z,head){z.dying=.001;try{if(z.t!=='walker'){dailyEvent('zk_'+z.t,1);weeklyEvent('zk_'+z.t,1)}if(ZT[z.t].explode){const n=performance.now();fx.push({t:n,type:"boom",yaw:z.yaw,dist:z.dist});SND.shotgun();for(const o of zombies){if(o!==z&&!o.dying&&o.delay<=0&&Math.abs(o.dist-z.dist)<1.2&&Math.abs(angDiff(o.yaw,z.yaw))<20){o.hp-=4;o.hit=n;if(o.hp<=0)setTimeout(()=>{if(!o.dying)killZombie(o,false)},0)}}}if(z.t==='boss'){prof.stats.bosses=(prof.stats.bosses||0)+1;say('Boss padl!',1)}}catch(e){}decals.push({yaw:z.yaw,dist:z.dist,t:performance.now(),r:.35+Math.random()*.25,s:ZT[z.t].scale});if(decals.length>14)decals.shift();SND.zombie();kills++;zCombo++;zComboT=performance.now();const pts=Math.round(ZT[z.t].pts*(head?1.5:1)*(1+Math.min(4,zCombo-1)*.25));zScore+=pts;
   toast(head?`💀 HEADSHOT +${pts}`:`💀 +${pts}${zCombo>1?" · KOMBO ×"+zCombo:""}`,"var(--acc)",800);zScoreHud();
   if(!zombies.some(q=>!q.dying&&q!==z))zNextWave=performance.now()+3500}
-function zombieDraw(){const d=devicePixelRatio||1,now=performance.now();
+function zombieDraw(){const d=devicePixelRatio||1,now=performance.now();updLuma();
+  decals=decals.filter(q=>now-q.t<9000);for(const q of decals){const p=project(q.yaw,q.dist,0);if(!p.vis)continue;const a=Math.min(1,(now-q.t)/400)*Math.min(1,(9000-(now-q.t))/1500)*.55,r=q.r*q.s*p.s;
+    const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,r);g.addColorStop(0,`rgba(60,8,6,${a})`);g.addColorStop(.6,`rgba(45,10,6,${a*.7})`);g.addColorStop(1,"rgba(40,10,5,0)");ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.3,0,0,7);ctx.fill()}
   const items=[...zombies.filter(z=>z.delay<=0).map(z=>({k:"z",o:z,dist:z.dist})),...barricades.map(b=>({k:"b",o:b,dist:b.dist})),...(zBase?[{k:"base",o:zBase,dist:zBase.dist}]:[])].sort((a,b)=>b.dist-a.dist);
   for(const it of items){
     if(it.k==="b"){drawBarricade(it.o);continue}
@@ -883,11 +901,11 @@ function zombieDraw(){const d=devicePixelRatio||1,now=performance.now();
     const born=Math.min(1,(now-(z.born||0))/700);const fade=(z.dying?Math.max(0,1-z.dying/.9):1)*born;
     ctx.save();ctx.globalAlpha=.3*fade;ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(p.x,p.y,p.w*.38,p.w*.09,0,0,7);ctx.fill();ctx.restore();
     ctx.save();ctx.globalAlpha=fade;
-    const bob=Math.abs(Math.sin(z.wob*Math.PI))*p.h*.025,sway=Math.sin(z.wob*Math.PI)*.05;
+    const bob=Math.abs(Math.sin(z.wob*Math.PI))*p.h*(ZT[z.t].low?.008:.025),sway=Math.sin(z.wob*Math.PI)*.05;
     ctx.translate(p.x,p.y-bob);
     if(z.dying){ctx.rotate(Math.min(1.4,z.dying*2.2)*(z.side>0?1:-1));ctx.translate(0,z.dying*p.h*.15)}
     else ctx.rotate(sway+(z.atk>0?Math.sin(z.atk*9)*.08:0));
-    if(now-z.hit<110)ctx.filter="brightness(2.2) sepia(1) saturate(6) hue-rotate(-30deg)";
+    ctx.filter=now-z.hit<90?"brightness(1.6) contrast(1.2)":zLight(z);
     const flip=z.side<0;
     if(z.atk>0&&!z.dying){const l=Math.max(0,Math.sin(z.atk*Math.PI/1.05));ctx.scale(1+l*.07,1+l*.07)} // výpad při útoku
     const FR=zFrames(z.t);if(FR){const ph=z.wob*2,i0=Math.floor(ph)%ZFRAMES,i1=(i0+1)%ZFRAMES,fa=ph-Math.floor(ph);const f0=FR[i0],f1=FR[i1];const ih=p.h,iw=ih*f0.naturalWidth/f0.naturalHeight;if(flip)ctx.scale(-1,1);
@@ -895,7 +913,7 @@ function zombieDraw(){const d=devicePixelRatio||1,now=performance.now();
     else{ctx.font=`${p.h*.95}px serif`;ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillText("🧟",0,p.h*.08)}
     ctx.restore();ctx.filter="none";
     if(!z.dying&&z.hp<z.max){const bw=p.w*.7,y=p.y-p.h-10*d;ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(p.x-bw/2,y,bw,5*d);ctx.fillStyle="#ff3b4e";ctx.fillRect(p.x-bw/2,y,bw*Math.max(0,z.hp)/z.max,5*d)}
-    if(!z.dying&&z.t==="brute"){ctx.fillStyle="rgba(255,197,49,.9)";ctx.font=`700 ${11*d}px Rajdhani`;ctx.textAlign="center";ctx.fillText("TANK",p.x,p.y-p.h-14*d);ctx.textAlign="left"}
+    if(!z.dying&&(z.t==="brute"||ZT[z.t].n)){ctx.fillStyle=z.t==="boss"?"rgba(255,59,78,.95)":"rgba(255,197,49,.9)";ctx.font=`700 ${(z.t==="boss"?14:11)*d}px Rajdhani`;ctx.textAlign="center";ctx.fillText(z.t==="brute"?"TANK":ZT[z.t].n,p.x,p.y-p.h-14*d);ctx.textAlign="left"}
   }
   // radar
   if(gyro.ok){const r=34*d,cx=ov.width-r-12*d,cy=ov.height*.2+r;ctx.fillStyle="rgba(0,0,0,.45)";ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.strokeStyle="rgba(54,240,195,.5)";ctx.lineWidth=1.5*d;ctx.stroke();
@@ -936,6 +954,11 @@ function drawBase(B){const p=project(B.yaw,B.dist,0);const d=dpr();
   const bw=w*1.2,y=p.y-h-1*p.s;ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(p.x-bw/2,y,bw,6*d);ctx.fillStyle=B.hp>B.max*.3?"#2ecc71":"#ff3b4e";ctx.fillRect(p.x-bw/2,y,bw*B.hp/B.max,6*d);
   ctx.fillStyle="#fff";ctx.font=`700 ${12*d}px Rajdhani`;ctx.textAlign="center";ctx.fillText("ZÁKLADNA "+B.hp+"/"+B.max,p.x,y-4*d);ctx.textAlign="left"}
 
+function bloat(z,b){z.dying=.001;SND.shotgun();fx.push({t:performance.now(),type:"boom",yaw:z.yaw,dist:z.dist});shakeScr();
+  if(b){b.hp-=6;b.hit=performance.now()}else{const d=ZT.bloater.dmg;me.hp=Math.max(0,me.hp-d);hurtFx(d,"VÝBUCH");updateHud();if(me.hp<=0){const best=prof.stats.bestZ;showOver("ROZMETAL TĚ",`Vlna ${wave} · ${kills} zabitých · ${zScore} bodů`);grantRewards({mode:zBase?"base":"zombie",score:zScore,zkills:kills,wave})}}
+  for(const o of zombies){if(o!==z&&!o.dying&&Math.abs(o.dist-z.dist)<1.2&&Math.abs(angDiff(o.yaw,z.yaw))<20){o.hp-=4;o.hit=performance.now();if(o.hp<=0)killZombie(o,false)}}}
+function shakeScr(){$("app").animate([{transform:"translate(0,0)"},{transform:"translate(-9px,6px)"},{transform:"translate(8px,-5px)"},{transform:"translate(0,0)"}],{duration:320})}
+
 // ================= PROFIL, MINCE, XP, OBCHOD, DENNÍ ÚKOLY =================
 const AVATARS=[["🙂",1],["😎",1],["🤠",1],["🥷",2],["👽",3],["🤖",4],["💀",5],["🦊",6],["🐺",7],["🦅",8],["🐉",10],["👑",12]];
 const SKINS={
@@ -959,7 +982,14 @@ const DAILY_POOL=[
   {id:"tr1500",t:"Uhraj 1500 bodů na střelnici",g:1500,ev:"train",max:true},
   {id:"play3",t:"Odehraj 3 hry",g:3,ev:"game"},
   {id:"wave5",t:"Přežij do 5. vlny zombíků",g:5,ev:"wave",max:true},
-  {id:"hits50",t:"Zasáhni 50× cokoliv",g:50,ev:"hit"}
+  {id:"hits50",t:"Zasáhni 50× cokoliv",g:50,ev:"hit"},
+  {id:"mod1",t:"Dokonči hru s výzvou (modifikátorem)",g:1,ev:"mod"},
+  {id:"zpol5",t:"Zabij 5 policistů (miř na hlavu – mají vestu)",g:5,ev:"zk_police"},
+  {id:"zbl3",t:"Sestřel 3 nafouklé dřív, než k tobě dojdou",g:3,ev:"zk_bloater"},
+  {id:"zcr5",t:"Zabij 5 plazivců",g:5,ev:"zk_crawler"},
+  {id:"zboss",t:"Poraž bosse",g:1,ev:"zk_boss"},
+  {id:"mine2",t:"Zabij 2 zombíky minou",g:2,ev:"mine"},
+  {id:"zhaz4",t:"Zabij 4 zombíky v hazmatu",g:4,ev:"zk_hazmat"}
 ];
 const DAILY_REWARD=150;
 const TIERN=["Bronz","Stříbro","Zlato"],TIERI=["🥉","🥈","🥇"];
@@ -973,6 +1003,8 @@ const ACH=[ // odznaky s úrovněmi bronz/stříbro/zlato: hodnota ze statistik,
   {id:"acc",i:"🔬",n:"Chirurg",d:"Přesnost % (min. 200 ran)",v:s=>s.shots>=200?Math.round(s.hits/s.shots*100):0,t:[40,55,70],r:[200,500,1200]},
   {id:"games",i:"🎮",n:"Veterán",d:"Odehrané hry",v:s=>s.games,t:[10,50,200],r:[100,300,800]},
   {id:"streak",i:"🔥",n:"Věrný",d:"Dny v řadě",v:(s,p)=>(p.login||{}).best||0,t:[3,7,30],r:[100,300,1000]},
+  {id:"boss",i:"👹",n:"Krotitel",d:"Poražení bossové",v:s=>s.bosses||0,t:[1,10,40],r:[200,600,1500]},
+  {id:"mine",i:"💣",n:"Ženista",d:"Zabití minou",v:s=>s.mineK||0,t:[3,25,100],r:[100,400,1000]},
   {id:"lvl",i:"👑",n:"Legenda",d:"Level",v:(s,p)=>lvlOf(p.xp),t:[5,10,20],r:[200,600,1500]}
 ];
 function achTier(a){const v=a.v(prof.stats,prof);let t=0;for(let i=0;i<3;i++)if(v>=a.t[i])t=i+1;return t}
@@ -1015,7 +1047,7 @@ function grantRewards(r){ // r: {mode, win, score, zkills, wave}
   if(r.mode==="hs"){coins+=Math.round(r.score/30);xp+=Math.round(r.score/10);st.bestHS=Math.max(st.bestHS,r.score)}
   if(r.mode==="gun"||r.mode==="time"){coins+=Math.round(r.score/30);xp+=Math.round(r.score/10)}
   if(r.mode==="tac"){coins+=Math.round(r.score/35);xp+=Math.round(r.score/10);st.bestTac=Math.max(st.bestTac||0,r.score)}
-  xp+=stats.hits*2+stats.heads*5;coins=Math.max(5,coins);
+  xp+=stats.hits*2+stats.heads*5;coins=Math.max(5,Math.round(coins*modX()));if(modX()>1){dailyEvent('mod',1);weeklyEvent('mod',1)}
   dailyEvent("game");dailyEvent("head",stats.heads);dailyEvent("hit",stats.hits);
   if(r.mode==="tac"&&r.ok)weeklyEvent("tacok",1);if(r.win)weeklyEvent("win",1);if(r.zkills)weeklyEvent("zkill",r.zkills);weeklyEvent("head",stats.heads);weeklyEvent("game",1);weeklyEvent("hit",stats.hits);if(r.wave)weeklyEvent("wave",r.wave);
   const campC=campaignCheck(r);
@@ -1032,13 +1064,13 @@ function renderMenu(){ensureDaily();checkLogin();applyLook();
   $("nameAsk").classList.toggle("hidden",!!prof.name);
   $("bestZ").textContent=prof.stats.bestZ;$("bestT").textContent=gmode==="time"?(prof.stats.bestTime?prof.stats.bestTime+" s":"–"):gmode==="gun"?(prof.stats.bestGG?prof.stats.bestGG+" s":"–"):gmode==="hs"?prof.stats.bestHS:prof.stats.bestT;
   document.querySelectorAll(".mode").forEach(m=>m.classList.toggle("on",m.dataset.m===gmode));
-  $("codeBox").classList.toggle("hidden",gmode!=="pvp");$("zBox").classList.toggle("hidden",!zmode);$("tBox").classList.toggle("hidden",gmode!=="train"&&gmode!=="hs"&&gmode!=="gun"&&gmode!=="time");$("tacBox").classList.toggle("hidden",gmode!=="tac");$("bestTac").textContent=prof.stats.bestTac||0;
+  $("codeBox").classList.toggle("hidden",gmode!=="pvp");renderMods();$("zBox").classList.toggle("hidden",!zmode);$("tBox").classList.toggle("hidden",gmode!=="train"&&gmode!=="hs"&&gmode!=="gun"&&gmode!=="time");$("tacBox").classList.toggle("hidden",gmode!=="tac");$("bestTac").textContent=prof.stats.bestTac||0;
   renderShop();renderProfile();renderProgress()}
 document.querySelectorAll(".mode").forEach(m=>m.onclick=()=>{gmode=m.dataset.m;zmode=gmode==="zombie"||gmode==="base";if(zmode&&!ZIMG.frames.length)loadZImgs();renderMenu()});
 document.querySelectorAll(".mnav button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mnav button").forEach(x=>x.classList.toggle("on",x===b));document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("hidden",t.id!==b.dataset.t));$("start").querySelector(".mbody").scrollTop=0;renderMenu()});
 $("pchip").onclick=()=>document.querySelector('.mnav button[data-t="tabProf"]').click();
 function owned(cat,id){return prof.owned.includes(cat+":"+id)}
-function renderShop(){
+function renderShop(){if(shopCat==="items"){renderItemShop();return}
   document.querySelectorAll("#shopSeg button").forEach(b=>b.classList.toggle("on",b.dataset.s===shopCat));
   const wb=$("shopWpn");wb.classList.toggle("hidden",shopCat!=="weapon");wb.innerHTML="";
   if(shopCat==="weapon")for(const k in WEAPONS){const b=document.createElement("button");b.textContent=WEAPONS[k].n;b.className=k===shopWpn?"on":"";b.onclick=()=>{shopWpn=k;shopSel=null;renderShop()};wb.append(b)}
@@ -1230,7 +1262,7 @@ function loginRewardToday(){const L=prof.login;return LOGIN_R[(Math.max(1,L.stre
 function claimLogin(){const L=prof.login,t=dayKey(new Date());if(L.claimed===t)return;const r=loginRewardToday();L.claimed=t;prof.coins+=r;saveProf();SND.head();say("Denní odměna",1);toast(`🎁 DENNÍ ODMĚNA · den ${L.streak} · +${r} 🪙`,"var(--warn)",1800);checkAch();renderMenu()}
 // týdenní úkoly
 const WEEK_POOL=[{id:"w_win5",t:"Vyhraj 5 soubojů",g:5,ev:"win"},{id:"w_zk150",t:"Zabij 150 zombíků",g:150,ev:"zkill"},{id:"w_hs60",t:"Dej 60 headshotů",g:60,ev:"head"},
-  {id:"w_games15",t:"Odehraj 15 her",g:15,ev:"game"},{id:"w_tac",t:"Dokonči 3× taktický výcvik",g:3,ev:"tacok"},{id:"w_hits300",t:"Zasáhni 300×",g:300,ev:"hit"},{id:"w_wave8",t:"Přežij 8. vlnu",g:8,ev:"wave",max:true}];
+  {id:"w_games15",t:"Odehraj 15 her",g:15,ev:"game"},{id:"w_tac",t:"Dokonči 3× taktický výcvik",g:3,ev:"tacok"},{id:"w_hits300",t:"Zasáhni 300×",g:300,ev:"hit"},{id:"w_wave8",t:"Přežij 8. vlnu",g:8,ev:"wave",max:true},{id:"w_boss3",t:"Poraž 3 bosse",g:3,ev:"zk_boss"},{id:"w_pol20",t:"Zabij 20 policistů",g:20,ev:"zk_police"},{id:"w_mod3",t:"Dokonči 3 hry s výzvou",g:3,ev:"mod"}];
 const WEEK_REWARD=500;
 function weekKey(){const d=new Date(),j=new Date(d.getFullYear(),0,1);return d.getFullYear()+"-W"+Math.ceil(((d-j)/864e5+j.getDay()+1)/7)}
 function ensureWeekly(){const k=weekKey();if(prof.weekly&&prof.weekly.key===k)return;let seed=k.split("").reduce((a,c)=>a*33+c.charCodeAt(0),5)%2147483648;const pool=[...WEEK_POOL],pick=[];
@@ -1247,7 +1279,12 @@ const CAMP=[
   {t:"Přežij 5. vlnu zombíků",ok:r=>r.mode==="zombie"&&(r.wave||0)>=5,rw:400},
   {t:"Časovka pod 45 s",ok:r=>r.mode==="time"&&r.tt&&r.tt<=45,rw:400},
   {t:"Ubraň základnu 4 vlny",ok:r=>r.mode==="base"&&(r.wave||0)>=5,rw:500},
-  {t:"Vyhraj sérii do 3 výher",ok:r=>r.mode==="pvp"&&r.series,rw:800}
+  {t:"Vyhraj sérii do 3 výher",ok:r=>r.mode==="pvp"&&r.series,rw:800},
+  {t:"Zabij bosse (5. vlna)",ok:r=>(r.mode==="zombie"||r.mode==="base")&&(r.wave||0)>=6,rw:600},
+  {t:"Dokonči hru s výzvou Jen do hlavy",ok:r=>r.mode!=="pvp"&&curMod==="head"&&(r.score||0)>0,rw:500},
+  {t:"Přežij 3 vlny v Hardcore",ok:r=>(r.mode==="zombie")&&curMod==="hard"&&(r.wave||0)>=4,rw:800},
+  {t:"Vyhraj Rychlotasení",ok:r=>r.mode==="pvp"&&r.win&&duel,rw:400},
+  {t:"Taktický výcvik bez zásahu rukojmí s 5000+ body",ok:r=>r.mode==="tac"&&r.ok&&r.score>=5000,rw:700}
 ];
 function campaignCheck(r){prof.camp=prof.camp||0;let got=0;while(prof.camp<CAMP.length&&CAMP[prof.camp].ok(r)){prof.coins+=CAMP[prof.camp].rw;got+=CAMP[prof.camp].rw;const t=CAMP[prof.camp].t;prof.camp++;setTimeout(()=>{toast("🗺 MISE SPLNĚNA: "+t,"var(--acc)",2000);say("Mise splněna",1)},600)}return got}
 // battle pass – odměny za level
@@ -1272,6 +1309,37 @@ function renderProgress(){
   const pl=$("pass");if(pl){pl.innerHTML="";const L=lvlOf(prof.xp);for(let l=2;l<PASS.length;l++){const r=PASS[l];if(!r)continue;const d=document.createElement("div");d.className="pst"+(L>=l?" got":"")+(l===L+1?" next":"");const lv=document.createElement("small");lv.textContent="LVL "+l;const v=document.createElement("b");v.textContent=passLabel(r);d.append(lv,v);pl.append(d)}
     const nx=pl.querySelector(".next");if(nx)setTimeout(()=>{pl.scrollLeft=nx.offsetLeft-pl.clientWidth/2+nx.clientWidth/2},50)}
 }
+
+// ================= VÝZVY (MODIFIKÁTORY) A DOPLŇKY =================
+const MODS=[{id:"none",n:"Normální",x:1},{id:"pistol",n:"🔫 Jen pistole",x:1.5},{id:"head",n:"💀 Jen do hlavy",x:1.8},{id:"hard",n:"☠ Hardcore 1 život",x:2.5},{id:"fast",n:"⚡ Rychlí nepřátelé",x:1.6}];
+let curMod="none";
+function modOn(id){return gmode!=="pvp"&&curMod===id}
+function modX(){return gmode==="pvp"?1:(MODS.find(m=>m.id===curMod)||MODS[0]).x}
+function renderMods(){const box=$("modSeg");if(!box)return;box.innerHTML="";for(const md of MODS){const b=document.createElement("button");b.textContent=md.n+(md.x>1?" ×"+md.x:"");b.className=md.id===curMod?"on":"";b.onclick=()=>{curMod=md.id;renderMods()};box.append(b)}
+  $("modBox").classList.toggle("hidden",gmode==="pvp")}
+function applyModStart(){if(modOn("pistol"))setWeapon("pistol",true);if(modOn("hard")){me.hp=1;updateHud()}
+  if(curMod!=="none"&&gmode!=="pvp")setTimeout(()=>toast("VÝZVA: "+(MODS.find(m=>m.id===curMod)||{}).n,"var(--warn)",1800),300)}
+// doplňky (spotřební, jen pro zombie režimy)
+const ITEMS={med:{n:"Lékárnička",i:"⛑",p:120,d:"+5 životů"},mine:{n:"Mina",i:"💣",p:150,d:"Polož na podlahu – vybuchne pod zombíky"},adr:{n:"Adrenalin",i:"💉",p:100,d:"8 s dvojnásobná kadence a přebíjení"}};
+let mines=[],adrUntil=0;
+function itemCount(k){return(prof.items||{})[k]||0}
+function useItem(k){if(!playing||!zmode)return;if(itemCount(k)<=0){toast("Nemáš – kup v obchodě","var(--warn)",900);return}
+  if(k==="med"&&modOn("hard")){toast("Hardcore: bez lékárniček","var(--warn)",900);return}
+  if(k==="med"){if(me.hp>=MAXHP){toast("Máš plné životy","var(--muted)",700);return}me.hp=Math.min(MAXHP,me.hp+5);updateHud();SND.shield();toast("⛑ +5 ŽIVOTŮ","var(--acc)",900)}
+  if(k==="mine"){if(!gyro.ok){toast("Mina potřebuje gyroskop","var(--warn)");return}let dist=2.5;if(gyro.pitch<-6)dist=EYE/Math.tan(-gyro.pitch*Math.PI/180);dist=Math.max(1.2,Math.min(6,dist));mines.push({yaw:gyro.yaw,dist,t:performance.now()});SND.reloadIn();toast("💣 MINA POLOŽENA","var(--warn)",800)}
+  if(k==="adr"){adrUntil=performance.now()+8000;SND.shield();toast("💉 ADRENALIN 8 s","var(--warn)",900);say("Adrenalin!",1)}
+  prof.items[k]--;saveProf();renderItems()}
+function renderItems(){const box=$("itemRow");if(!box)return;box.innerHTML="";if(!zmode)return;for(const k in ITEMS){if(itemCount(k)<=0)continue;const b=document.createElement("button");b.className="btn";b.textContent=ITEMS[k].i+" "+itemCount(k);b.disabled=itemCount(k)<=0;b.onclick=()=>useItem(k);box.append(b)}}
+function minesUpdate(){const now=performance.now();for(const mn of mines){if(mn.boom)continue;if(now-mn.t<800)continue;for(const z of zombies){if(z.dying||z.delay>0)continue;if(Math.abs(z.dist-mn.dist)<.55&&Math.abs(angDiff(z.yaw,mn.yaw))<Math.atan(.5/mn.dist)*180/Math.PI){mn.boom=now;break}}
+    if(mn.boom){SND.shotgun();shakeScr();fx.push({t:now,type:"boom",yaw:mn.yaw,dist:mn.dist});for(const z of zombies){if(!z.dying&&Math.abs(z.dist-mn.dist)<1.3&&Math.abs(angDiff(z.yaw,mn.yaw))<25){z.hp-=10;z.hit=now;if(z.hp<=0){killZombie(z,false);dailyEvent('mine',1);prof.stats.mineK=(prof.stats.mineK||0)+1}}}}}
+  mines=mines.filter(mn=>!mn.boom)}
+function drawMines(){const d=dpr();for(const mn of mines){const p=project(mn.yaw,mn.dist,0);if(!p.vis)continue;const r=.18*p.s;ctx.fillStyle="#3a3f2a";ctx.beginPath();ctx.ellipse(p.x,p.y,r,r*.35,0,0,7);ctx.fill();ctx.fillStyle=Math.floor(performance.now()/400)%2?"#ff3b4e":"#661018";ctx.beginPath();ctx.arc(p.x,p.y-r*.2,3*d,0,7);ctx.fill()}}
+
+function renderItemShop(){document.querySelectorAll("#shopSeg button").forEach(b=>b.classList.toggle("on",b.dataset.s===shopCat));$("shopWpn").classList.add("hidden");
+  const pv=$("shopPrev");pv.innerHTML="";const t=document.createElement("div");t.className="tip";t.style.padding="0 16px";t.textContent="Doplňky se používají v zombie režimech (tlačítka nad zbraněmi). Kupuješ je za herní mince, každý kus jednou.";pv.append(t);
+  const g=$("shopGrid");g.innerHTML="";prof.items=prof.items||{};for(const k in ITEMS){const it=ITEMS[k];const c=document.createElement("button");c.className="sk";const sw=document.createElement("div");sw.className="sw";sw.style.fontSize="34px";sw.textContent=it.i;
+    const nm=document.createElement("b");nm.textContent=it.n+" ("+itemCount(k)+")";const ds=document.createElement("small");ds.style.color="var(--muted)";ds.style.fontSize="10px";ds.textContent=it.d;const pr=document.createElement("small");pr.textContent="Koupit 🪙 "+it.p;
+    c.append(sw,nm,ds,pr);c.onclick=()=>{if(prof.coins<it.p){toast("Málo mincí","var(--warn)",900);return}prof.coins-=it.p;prof.items[k]=itemCount(k)+1;saveProf();SND.head();toast("🛒 "+it.n+" +1","var(--acc)",800);renderMenu()};g.append(c)}}
 
 // ---------- nahrávání ----------
 let recorder=null,recChunks=[],recCanvas=null,recCtx=null;
@@ -1303,7 +1371,7 @@ function addImpact(pt,hit,part){const d=dpr(),now=performance.now();fx.push({t:n
   if(hit&&part)fx.push({t:now,type:"part",part})}
 function muzzle(sz){fx.push({t:performance.now(),type:"muzzle",rot:Math.random()*6.283,s:(.8+Math.random()*.5)*(sz||1)})}
 function addBrass(){const d=dpr();fx.push({t:performance.now(),type:"brass",x:ov.width*.56,y:ov.height*.6,vx:(2.5+Math.random()*1.5)*d,vy:-(4+Math.random()*2)*d,rot:Math.random()*6})}
-const FXLIFE={part:450,ring:380,spark:420,muzzle:70,brass:650};
+const FXLIFE={part:450,ring:380,spark:420,muzzle:70,brass:650,boom:650};
 function drawFx(){const now=performance.now(),d=dpr(),W=ov.width,H=ov.height;
   fx=fx.filter(f=>now-f.t<FXLIFE[f.type]);
   for(const f of fx){const k=1-(now-f.t)/FXLIFE[f.type];
@@ -1313,6 +1381,7 @@ function drawFx(){const now=performance.now(),d=dpr(),W=ov.width,H=ov.height;
       const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R);g.addColorStop(0,`rgba(255,255,235,${k})`);g.addColorStop(.25,`rgba(255,220,120,${k*.9})`);g.addColorStop(.6,`rgba(255,140,40,${k*.4})`);g.addColorStop(1,"rgba(255,120,30,0)");
       ctx.save();ctx.translate(cx,cy);ctx.rotate(f.rot);ctx.fillStyle=g;ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5,rr=i%2?R*.38:R;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}ctx.closePath();ctx.fill();ctx.restore();
       ctx.fillStyle=`rgba(255,190,90,${k*.08})`;ctx.fillRect(0,0,W,H)}
+    else if(f.type==="boom"){const p=project(f.yaw,f.dist,.8);if(p.vis){const R=(1.2+(1-k)*1.4)*p.s;const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,R);g.addColorStop(0,`rgba(255,250,210,${k})`);g.addColorStop(.35,`rgba(255,170,60,${k*.9})`);g.addColorStop(.7,`rgba(120,140,40,${k*.5})`);g.addColorStop(1,"rgba(60,60,20,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,R,0,7);ctx.fill()}}
     else if(f.type==="brass"&&zoom===1){const t=(now-f.t)/16,x=f.x+f.vx*t,y=f.y+f.vy*t+.18*t*t*dpr();ctx.save();ctx.translate(x,y);ctx.rotate(f.rot+t*.4);ctx.fillStyle="#c9a24a";ctx.fillRect(-5*dpr(),-2*dpr(),10*dpr(),4*dpr());ctx.fillStyle="#8a6a2a";ctx.fillRect(3*dpr(),-2*dpr(),2*dpr(),4*dpr());ctx.restore()}
     else if(f.type==="part"&&lm){const m=mapper();ctx.strokeStyle=`rgba(255,40,60,${k})`;ctx.fillStyle=`rgba(255,40,60,${k*.3})`;ctx.lineWidth=8*d;
       if(f.part==="head"){const n=V(0);if(n){const p=m(n);ctx.beginPath();ctx.arc(p.x,p.y,32*d*zoom,0,7);ctx.fill();ctx.stroke()}}
@@ -1333,7 +1402,7 @@ let frame=0,loopOn=false,lastT=performance.now(),beatT=0;
 function loop(){
   frame++;const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now;
   if(playing){
-    if(zmode){zombieUpdate(dt)}
+    if(zmode){zombieUpdate(dt);minesUpdate()}
     else if(gmode==="tac"){tacUpdate(dt)}
     else if(gmode==="train"||gmode==="hs"||gmode==="gun"||gmode==="time"){trainUpdate(dt)}
     else{feed();if(!poseHasBody()){const f=frame%6;if(!lite&&(f===1||f===4))feedSelf();else if(f===2)feedFace();else if(f===5&&!lite)feedHands()}}
@@ -1348,7 +1417,7 @@ function loop(){
   }
   if(playing&&gmode==="tac"){drawTac();if(frame%2===0){locked=!!tacHitAt({x:ov.width/2,y:ov.height/2},3*dpr());$("dot").classList.toggle("lock",locked)}}
   if(playing&&(gmode==="train"||gmode==="hs"||gmode==="gun"||gmode==="time")){drawTargets();if(frame%2===0){locked=!!trainHitAt({x:ov.width/2,y:ov.height/2},3*dpr());$("dot").classList.toggle("lock",locked)}}
-  if(playing&&zmode){if(gyro.ok)for(const dr of doors)floorRing(dr.yaw,dr.dist,"rgba(255,197,49,.55)");zombieDraw();if(frame%2===0){locked=!!zombieHitAt({x:ov.width/2,y:ov.height/2},WEAPONS[weapon].rad*dpr());$("dot").classList.toggle("lock",locked)}}
+  if(playing&&zmode){drawMines();if(gyro.ok)for(const dr of doors)floorRing(dr.yaw,dr.dist,"rgba(255,197,49,.55)");zombieDraw();if(frame%2===0){locked=!!zombieHitAt({x:ov.width/2,y:ov.height/2},WEAPONS[weapon].rad*dpr());$("dot").classList.toggle("lock",locked)}}
   drawFx();
   if(playing){vmUpdate(dt);if(!fireHeld||!WEAPONS[weapon].auto)spreadNow=Math.max(0,spreadNow-dt*60);
     if(reloading){$("rlBar").style.width=Math.min(100,(now-reloadStart)/reloadDur*100)+"%"}
