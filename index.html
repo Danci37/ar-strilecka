@@ -176,6 +176,10 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
 .stats div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 4px}
 .stats b{display:block;font:700 20px Rajdhani;color:var(--ink)}.stats span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.achs{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+.ach{display:flex;gap:8px;align-items:center;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 9px;opacity:.45;filter:grayscale(1)}
+.ach.own{opacity:1;filter:none;border-color:rgba(255,197,49,.6)}
+.ach span{font-size:22px}.ach b{display:block;font:700 13px Rajdhani}.ach small{font-size:10px;color:var(--muted);line-height:1.2;display:block}
 .reward{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font:700 20px Rajdhani}
 .reward span{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 12px}
 .reward .lu{color:var(--acc);border-color:var(--acc);animation:pulse 1s infinite}
@@ -286,6 +290,8 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
         <div class="avs" id="avList"></div>
         <h3 class="th3">Denní úkoly</h3>
         <div id="daily" class="dlist"></div>
+        <h3 class="th3">Odznaky</h3>
+        <div class="achs" id="achList"></div>
         <h3 class="th3">Statistiky</h3>
         <div class="stats" id="statGrid"></div>
         <h3 class="th3">Nastavení</h3>
@@ -860,9 +866,22 @@ const DAILY_POOL=[
   {id:"tr1500",t:"Uhraj 1500 bodů na střelnici",g:1500,ev:"train",max:true},
   {id:"play3",t:"Odehraj 3 hry",g:3,ev:"game"},
   {id:"wave5",t:"Přežij do 5. vlny zombíků",g:5,ev:"wave",max:true},
-  {id:"hits50",t:"Trefi 50× cokoli",g:50,ev:"hit"}
+  {id:"hits50",t:"Zasáhni 50× cokoliv",g:50,ev:"hit"}
 ];
 const DAILY_REWARD=150;
+const ACH=[ // odznaky: podmínka nad statistikami, odměna v mincích
+  {id:"first",i:"🩸",n:"První krev",d:"Vyhraj první souboj",c:s=>s.wins>=1,r:100},
+  {id:"win10",i:"🏆",n:"Šampion",d:"Vyhraj 10 soubojů",c:s=>s.wins>=10,r:500},
+  {id:"hs50",i:"🎯",n:"Lovec hlav",d:"50 headshotů",c:s=>s.heads>=50,r:300},
+  {id:"z100",i:"🧟",n:"Zombie lovec",d:"Zabij 100 zombíků",c:s=>s.zkills>=100,r:400},
+  {id:"wave10",i:"🌊",n:"Přeživší",d:"Přežij 10. vlnu",c:s=>s.bestWave>=10,r:600},
+  {id:"t3000",i:"🥇",n:"Ostrostřelec",d:"3000 bodů na střelnici",c:s=>s.bestT>=3000,r:300},
+  {id:"acc",i:"🔬",n:"Chirurg",d:"Přesnost 60 % (min. 200 výstřelů)",c:s=>s.shots>=200&&s.hits/s.shots>=.6,r:400},
+  {id:"g25",i:"🎮",n:"Veterán",d:"Odehraj 25 her",c:s=>s.games>=25,r:300},
+  {id:"lvl10",i:"👑",n:"Legenda",d:"Dosáhni levelu 10",c:(s,p)=>lvlOf(p.xp)>=10,r:1000}
+];
+function checkAch(){prof.ach=prof.ach||[];let got=[];for(const a of ACH){if(!prof.ach.includes(a.id)&&a.c(prof.stats,prof)){prof.ach.push(a.id);prof.coins+=a.r;got.push(a)}}
+  if(got.length){saveProf();got.forEach((a,i)=>setTimeout(()=>{SND.head();toast(`${a.i} ODZNAK: ${a.n} · +${a.r} 🪙`,"var(--warn)",2200)},900+i*2300))}return got}
 function defProfile(){return{name:"",av:"🙂",xp:0,coins:200,owned:["weapon:std","dot:cyan","outline:cyan"],equip:{weapon:{pistol:"std",smg:"std",rifle:"std",shotgun:"std",sniper:"std"},dot:"cyan",outline:"cyan"},
   stats:{games:0,wins:0,losses:0,kills:0,zkills:0,shots:0,hits:0,heads:0,bestZ:0,bestT:0,bestHS:0,bestWave:0},daily:null,sound:true}}
 let prof=defProfile();
@@ -895,9 +914,9 @@ function grantRewards(r){ // r: {mode, win, score, zkills, wave}
   xp+=stats.hits*2+stats.heads*5;coins=Math.max(5,coins);
   dailyEvent("game");dailyEvent("head",stats.heads);dailyEvent("hit",stats.hits);
   const l0=lvlOf(prof.xp);prof.xp+=xp;prof.coins+=coins;const l1=lvlOf(prof.xp);let bonus=0;if(l1>l0){bonus=(l1-l0)*150;prof.coins+=bonus}
-  saveProf();renderMenu();
+  saveProf();const ach=checkAch();renderMenu();
   const box=$("overReward");box.innerHTML="";const add=(t,c)=>{const s=document.createElement("span");s.textContent=t;if(c)s.className=c;box.append(s)};
-  add("🪙 +"+(coins+bonus));add("⭐ +"+xp+" XP");if(l1>l0)add("LEVEL "+l1+"!","lu");
+  add("🪙 +"+(coins+bonus));add("⭐ +"+xp+" XP");if(l1>l0)add("LEVEL "+l1+"!","lu");for(const a of ach)add(a.i+" "+a.n,"lu");
   if(l1>l0)setTimeout(()=>{SND.head();toast("⬆ LEVEL "+l1+" · +"+bonus+" mincí","var(--acc)",2000)},500)}
 
 // ---- menu ----
@@ -944,6 +963,7 @@ function renderProfile(){const l=lvlOf(prof.xp);$("avBig").textContent=prof.av;i
     const tx=document.createElement("div");tx.className="dt";tx.textContent=`${q.t} (${Math.min(t.prog,q.g)}/${q.g})`;const pb=document.createElement("div");pb.className="dp";const pi=document.createElement("i");pi.style.width=Math.min(100,t.prog/q.g*100)+"%";pb.append(pi);tx.append(pb);
     const bt=document.createElement("button");bt.className="btn";if(t.claimed){bt.textContent="✓";bt.disabled=true}else if(t.prog>=q.g){bt.textContent="🪙 "+DAILY_REWARD;bt.classList.add("on");bt.onclick=()=>{t.claimed=true;prof.coins+=DAILY_REWARD;saveProf();SND.head();renderMenu()}}else{bt.textContent="🪙 "+DAILY_REWARD;bt.disabled=true}
     r.append(tx,bt);dl.append(r)}
+  const ab=$("achList");ab.innerHTML="";for(const a of ACH){const own=(prof.ach||[]).includes(a.id);const d=document.createElement("div");d.className="ach"+(own?" own":"");const i=document.createElement("span");i.textContent=a.i;const t=document.createElement("div");const b=document.createElement("b");b.textContent=a.n;const sm=document.createElement("small");sm.textContent=a.d+" · "+a.r+" 🪙";t.append(b,sm);d.append(i,t);ab.append(d)}
   const s=prof.stats,acc=s.shots?Math.round(s.hits/s.shots*100):0;
   const items=[["Her",s.games],["Výhry",s.wins],["Prohry",s.losses],["Zabití",s.kills],["Přesnost",acc+" %"],["Headshoty",s.heads],["Rekord zombie",s.bestZ],["Max. vlna",s.bestWave],["Rekord střelnice",s.bestT]];
   const sg=$("statGrid");sg.innerHTML="";for(const[n,v]of items){const d=document.createElement("div");const b=document.createElement("b");b.textContent=v;const sp=document.createElement("span");sp.textContent=n;d.append(b,sp);sg.append(d)}
