@@ -331,7 +331,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 33</p>
+        <p class="ver">verze 34</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
@@ -2544,19 +2544,20 @@ function slamProxy(){const c=document.createElement("canvas");c.width=480;c.heig
 function slamReset(){Object.assign(SLAM,{gY:0,gOk:false,dS:[],gS:[],hS:[],raw:[],floor:[],path:[],walls:[],wasNormal:false,lastHit:null});SLAM.rawKeys.clear();SLAM.cells.clear();
   SLAM.kUser=(prof&&prof.slamK)||1;SLAM.kBase=SLAM.abs?1:EYE/HOLD;SLAM.k=SLAM.kBase*SLAM.kUser;try{S3.wallGrid.clear();s3OccReset()}catch(e){}}
 async function slamStart(){if(SLAM.on)return true;try{await loadThree();const XR8=await slamLoad();
-    const cv=document.createElement("canvas");cv.id="xrCanvas";const d=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*d;cv.height=innerHeight*d;cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;z-index:0";
+    const cv=document.createElement("canvas");cv.id="xrCanvas";const d=Math.min(1.5,devicePixelRatio||1);cv.width=innerWidth*d;cv.height=innerHeight*d;cv.style.cssText="position:absolute;inset:0;width:100%;height:100%;z-index:0";
     $("vid").after(cv);SLAM.xrCanvas=cv;
     try{camStream&&camStream.getTracks().forEach(t=>t.stop())}catch(e){}camStream=null;$("vid").style.display="none";
     SLAM.cam=slamProxy();vid=SLAM.cam;
     // skutečné metry (absolutní měřítko); když to engine neumí, měřítko si dopočítáme z výšky telefonu nad podlahou
-    try{XR8.XrController.configure({scale:"absolute",enableWorldPoints:true});SLAM.abs=true}catch(e){SLAM.abs=false;XR8.XrController.configure({scale:"responsive",enableWorldPoints:true})}
+    // „responsive“ = sledování naběhne hned a svět se pak už nepřeměřuje (absolutní režim na iPhonu skákal); skutečné metry si dopočítáme sami
+    SLAM.abs=false;XR8.XrController.configure({scale:"responsive",enableWorldPoints:true});
     slamReset();
     XR8.addCameraPipelineModules([XR8.GlTextureRenderer.pipelineModule(),XR8.Threejs.pipelineModule(),XR8.XrController.pipelineModule(),{name:"arstrilecka",
       onStart:()=>{try{s3Init()}catch(e){console.warn("s3",e);try{XR8.XrController.updateCameraProjectionMatrix({origin:{x:0,y:EYE,z:0},facing:{w:1,x:0,y:0,z:0}})}catch(_){}}},
       onUpdate:({processCpuResult})=>{const r=processCpuResult&&processCpuResult.reality;if(!r)return;
-        if(S3.camera){const c=S3.camera;c.updateMatrixWorld();slamOnPose({rotation:{w:c.quaternion.w,x:c.quaternion.x,y:c.quaternion.y,z:c.quaternion.z},position:{x:c.position.x,y:c.position.y,z:c.position.z},intrinsics:c.projectionMatrix.elements,trackingStatus:r.trackingStatus});s3AddWallPoints(r.worldPoints);try{s3Frame()}catch(e){}}
+        if(S3.camera){const c=S3.camera;c.updateMatrixWorld();slamOnPose({rotation:{w:c.quaternion.w,x:c.quaternion.x,y:c.quaternion.y,z:c.quaternion.z},position:{x:c.position.x,y:c.position.y,z:c.position.z},intrinsics:c.projectionMatrix.elements,trackingStatus:r.trackingStatus});if(scanning)s3AddWallPoints(r.worldPoints);try{s3Frame()}catch(e){}}
         else slamOnPose(r)},
-      onRender:()=>{SLAM.frame++;if(scanning||SLAM.frame%2)return; // kopie pro AI jen každý 2. snímek a ne při skenu (šetří výkon)
+      onRender:()=>{SLAM.frame++;if(scanning||SLAM.frame%3)return; // kopie pro AI jen každý 2. snímek a ne při skenu (šetří výkon)
         const c=SLAM.cam,s=Math.min(1,640/Math.max(cv.width,cv.height)),w=Math.round(cv.width*s),h=Math.round(cv.height*s);if(c.width!==w||c.height!==h){c.width=w;c.height=h}try{SLAM.camX.drawImage(cv,0,0,w,h)}catch(e){}},
       onException:e=>{console.warn("XR8",e)}}]);
     XR8.run({canvas:cv,allowedDevices:XR8.XrConfig.device().ANY});SLAM.on=true;
@@ -2568,8 +2569,8 @@ function slamStop(){if(!SLAM.on&&!SLAM.xrCanvas)return;try{const X=window.XR8;if
 
 // ---- MĚŘÍTKO A PODLAHA ----
 // podlaha = nejnižší skutečně nalezená plocha; měřítko = výška telefonu nad podlahou / 1,3 m
-function slamUpdateScale(){const det=SLAM.dS.length>=10?med(SLAM.dS,.3):null,fe=SLAM.gS.length>=15?med(SLAM.gS,.2):null,g=det!=null?det:fe;
-  if(g==null)return;SLAM.gY=g;SLAM.gOk=true;const h=SLAM.p.y-g;if(h>0){SLAM.hS.push(h);if(SLAM.hS.length>240)SLAM.hS.shift()}
+function slamUpdateScale(){const det=SLAM.dS.length>=8?med(SLAM.dS,.3):null,fe=SLAM.gS.length>=12?med(SLAM.gS,.2):null,g=det!=null?det:fe;
+  if(g==null)return;const ch=Math.abs(g-SLAM.gY)>.03*kNow();SLAM.gY=g;SLAM.gOk=true;if(ch)slamRebuildCells();const h=SLAM.p.y-g;if(h>0){SLAM.hS.push(h);if(SLAM.hS.length>240)SLAM.hS.shift()}
   const hm=med(SLAM.hS);if(!hm||SLAM.hS.length<4)return;let kb=hm/HOLD;if(SLAM.abs&&kb>.6&&kb<1.5)kb=1;kb=Math.max(.02,Math.min(80,kb));
   if(Math.abs(kb-SLAM.kBase)/SLAM.kBase>.04){SLAM.kBase=kb;slamSetK()}}
 function slamSetK(){const old=SLAM.k;SLAM.k=SLAM.kBase*(SLAM.kUser||1);if(Math.abs(SLAM.k-old)/old<.005)return;slamRebuildCells();try{S3.wallGrid.clear();s3OccReset();S3.dirty=true}catch(e){}}
@@ -2589,31 +2590,33 @@ function slamSample(hx,hy){const X=window.XR8&&window.XR8.XrController;if(!X)ret
   if(d){SLAM.dS.push(d.position.y);if(SLAM.dS.length>300)SLAM.dS.shift()}
   try{const h=X.hitTest(hx,hy,["FEATURE_POINT"])||[];f=h[0]&&h[0].position}catch(e){}
   if(f&&hy>=.75&&f.y<SLAM.p.y-.3*k){SLAM.gS.push(f.y);if(SLAM.gS.length>300)SLAM.gS.shift()}
-  if(!SLAM.gOk)return null;const gY=SLAM.gY;
-  if(f){const fh=(f.y-gY)/k,fd=Math.hypot(f.x-SLAM.cx,f.z-SLAM.cz)/k;if(fh>.25&&fh<2.6&&fd<7){slamWallPt(f,fh);return null}if(Math.abs(fh)<.1)return{x:f.x,z:f.z}}
+  const gY=SLAM.gY;
+  if(f&&SLAM.gOk){const fh=(f.y-gY)/k,fd=Math.hypot(f.x-SLAM.cx,f.z-SLAM.cz)/k;if(fh>.25&&fh<2.6&&fd<7){slamWallPt(f,fh);return null}if(Math.abs(fh)<.1)return{x:f.x,z:f.z}}
   if(d&&Math.abs(d.position.y-gY)<.12*k)return{x:d.position.x,z:d.position.z};
-  const r=slamRay(hx,hy);if(r&&Math.hypot(r.x-SLAM.cx,r.z-SLAM.cz)/k<2.6)return r;return null}
+  const r=slamRay(hx,hy);if(r&&Math.hypot(r.x-SLAM.cx,r.z-SLAM.cz)/k<3.2)return r;return null}
 function slamWallPt(f,fh){if(!SLAM.walls.some(w=>Math.hypot(w.x-f.x,w.z-f.z)<.25*kNow()))SLAM.walls.push({x:f.x,z:f.z,y:f.y,t:performance.now()});if(fh>.9)s3AddWallPoints([{id:"s"+Math.round(f.x*1e3)+"_"+Math.round(f.y*1e3)+"_"+Math.round(f.z*1e3),position:f}])}
 // mřížka podlahy po 0,5 m: každý čtvereček, na který se podíváš, se „vybarví“
 const CELL=.5;SLAM.cells=new Map();SLAM.walls=[];
 function cellKey(x,z){const cu=CELL*kNow();return Math.floor(x/cu)+","+Math.floor(z/cu)}
 function cellCenter(x,z){const cu=CELL*kNow(),i=Math.floor(x/cu),j=Math.floor(z/cu);return{x:(i+.5)*cu,z:(j+.5)*cu,on:SLAM.cells.has(i+","+j)}}
 function slamAddCell(x,z,now){const k=cellKey(x,z);if(!SLAM.cells.has(k)){const cu=CELL*kNow(),[i,j]=k.split(",").map(Number);SLAM.cells.set(k,{i,j,t:now});SLAM.floor.push({x:(i+.5)*cu,z:(j+.5)*cu})}}
-function slamAddFloor(p,now){const fk=Math.round(p.x/(CELL*kNow()/3))+","+Math.round(p.z/(CELL*kNow()/3));if(!SLAM.rawKeys.has(fk)&&SLAM.raw.length<9000){SLAM.rawKeys.add(fk);SLAM.raw.push({x:p.x,z:p.z})}slamAddCell(p.x,p.z,now)}
-function slamRebuildCells(){SLAM.cells.clear();SLAM.floor=[];for(const p of SLAM.raw)slamAddCell(p.x,p.z,0)}
+// každý bod podlahy si pamatujeme jako paprsek z kamery – když se zpřesní výška podlahy, mapa se sama přepočítá
+function slamAddFloor(p,now){const fk=Math.round(p.x/(CELL*kNow()/3))+","+Math.round(p.z/(CELL*kNow()/3));const o=SLAM.p,py=p.y!=null?p.y:SLAM.gY;
+  if(!SLAM.rawKeys.has(fk)&&SLAM.raw.length<9000&&o.y-py>.05*kNow()){SLAM.rawKeys.add(fk);SLAM.raw.push({ox:o.x,oy:o.y,oz:o.z,dx:p.x-o.x,dy:py-o.y,dz:p.z-o.z})}slamAddCell(p.x,p.z,now)}
+function slamRayPt(r){const t=(SLAM.gY-r.oy)/r.dy;if(!(t>0))return null;return{x:r.ox+r.dx*t,z:r.oz+r.dz*t}}
+function slamRebuildCells(){SLAM.cells.clear();SLAM.floor=[];SLAM.rawKeys.clear();for(const r of SLAM.raw){const q=slamRayPt(r);if(q){SLAM.rawKeys.add(Math.round(q.x/(CELL*kNow()/3))+","+Math.round(q.z/(CELL*kNow()/3)));slamAddCell(q.x,q.z,0)}}}
 function slamFeature(x,y){try{const h=window.XR8.XrController.hitTest(x,y,["FEATURE_POINT"])||[];return h.length?h[0].position:null}catch(e){return null}}
 function slamScanTick(){if(!scanning||!SLAM.on)return;const now=performance.now(),el=(now-(SLAM.scanStart||now))/1000;
   // absolutní měřítko se nejdřív kalibruje – vzorky z té doby zahodíme
-  if(SLAM.track==="NORMAL"&&!SLAM.wasNormal){SLAM.wasNormal=true;if(el>.5){const ku=SLAM.kUser;slamReset();SLAM.kUser=ku}}
-  const calibrating=SLAM.track&&SLAM.track!=="NORMAL"&&el<10;
+  const calibrating=false;
   if(!calibrating&&now-SLAM.scanT>140){SLAM.scanT=now;
     for(const hx of [.2,.5,.8])for(const hy of [.62,.78,.92]){const p=slamSample(hx,hy);if(p){slamAddFloor(p,now);if(hx===.5&&hy===.78)SLAM.lastHit=p}}
-    for(const [hx,hy] of [[.5,.35],[.25,.42],[.75,.42]]){const f=slamFeature(hx,hy);if(f&&SLAM.gOk){const fh=(f.y-SLAM.gY)/kNow();if(fh>.35&&fh<2.4)slamWallPt(f,fh)}}
+    if(SLAM.gOk)for(const [hx,hy] of [[.5,.35],[.25,.42],[.75,.42]]){const f=slamFeature(hx,hy);if(f){const fh=(f.y-SLAM.gY)/kNow();if(fh>.35&&fh<2.4)slamWallPt(f,fh)}}
     slamUpdateScale();
     const pp=SLAM.path[SLAM.path.length-1];if(!pp||Math.hypot(pp.x-SLAM.cx,pp.z-SLAM.cz)>.25*kNow())SLAM.path.push({x:SLAM.cx,z:SLAM.cz})}
   const a=slamArea(),pct=Math.min(100,Math.round(a/8*100));$("scanPct").textContent=`${a.toFixed(1)} m² · ${pct} %`;$("scanDoors").textContent=doors.length;
   $("scanBar").style.width=pct+"%";const ok=a>=2||el>15;$("scanDone").disabled=!ok;$("scanDone").textContent=ok?(pct>=100?"✓ Hotovo – místnost naskenovaná":"✓ Hotovo"):"Skenuj dál…";
-  $("scanState").textContent=!SLAM.poseN?"⏳ Spouštím sledování…":calibrating?"📏 Měřím prostor – pomalu pohni telefonem do stran a nahoru/dolů":SLAM.track&&SLAM.track!=="NORMAL"?"⚠ Sledování omezené – pomaleji, víc světla":!SLAM.gOk?"👇 Namiř na podlahu, hledám ji…":pct>=100?"✅ Hotovo! Můžeš skenovat dál nebo potvrdit":"✅ Míř na podlahu a choď · čtvereček = 50 cm";
+  $("scanState").textContent=!SLAM.poseN?"⏳ Spouštím sledování…":calibrating?"📏 Měřím prostor – pomalu pohni telefonem do stran a nahoru/dolů":SLAM.track&&SLAM.track!=="NORMAL"?"⚠ Sledování omezené – pomaleji, víc světla":!SLAM.gOk?"👇 Míř na podlahu a choď – zpřesňuji výšku podlahy…":pct>=100?"✅ Hotovo! Můžeš skenovat dál nebo potvrdit":"✅ Míř na podlahu a choď · čtvereček = 50 cm";
   requestAnimationFrame(slamScanTick)}
 function slamArea(){return SLAM.cells.size*CELL*CELL}
 // podlaha jako dlaždice ve 3D (na skutečné výšce podlahy) + stěny jako tečky + stopy pod nohama na kontrolu měřítka
@@ -2712,9 +2715,11 @@ const COVER_D={sandbag:.7,jersey:.6,crates:1.0,barrels:.62,tires:.75,hedgehog:1.
 function loadThree(){return new Promise((ok,ko)=>{if(window.THREE)return ok();const s=document.createElement("script");s.src=THREE_URL;s.crossOrigin="anonymous";s.onload=()=>ok();s.onerror=()=>ko(new Error("3D knihovna se nenačetla"));document.head.append(s)})}
 function s3Init(){const {scene,camera,renderer}=window.XR8.Threejs.xrScene();S3.scene=scene;S3.camera=camera;S3.renderer=renderer;const T=window.THREE;
   camera.position.set(0,EYE,0);window.XR8.XrController.updateCameraProjectionMatrix({origin:camera.position,facing:camera.quaternion});
-  scene.add(new T.HemisphereLight(0xdfe7ff,0x5a5040,1.1));const sun=new T.DirectionalLight(0xffffff,1.3);sun.position.set(2,6,3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);scene.add(sun.target);S3.sun=sun;
-  try{renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap}catch(e){}
-  const ground=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShadowMaterial({opacity:.38}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);S3.ground=ground;
+  // světlo bez drahých stínových map (telefon se nesmí sekat) – pod každým úkrytem je měkký kontaktní stín
+  scene.add(new T.HemisphereLight(0xdfe7ff,0x5a5040,1.15));const sun=new T.DirectionalLight(0xffffff,1.1);sun.position.set(2,6,3);scene.add(sun);
+  try{renderer.shadowMap.enabled=false}catch(e){}
+  {const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d"),gr=g.createRadialGradient(32,32,4,32,32,32);gr.addColorStop(0,"rgba(0,0,0,.55)");gr.addColorStop(.6,"rgba(0,0,0,.3)");gr.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=gr;g.fillRect(0,0,64,64);
+   S3.shadowMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false})}
   // neviditelné zakrývače skutečných zdí: zapisují jen hloubku, takže 3D předměty za nimi zmizí po pixelech
   S3.occMat=new T.MeshBasicMaterial({colorWrite:false});S3.occShowMat=new T.MeshBasicMaterial({color:0x4aa3ff,transparent:true,opacity:.3});
   S3.occ=new T.InstancedMesh(new T.BoxGeometry(1,1,1),S3.occMat,1500);S3.occ.count=0;S3.occ.renderOrder=-1;S3.occ.frustumCulled=false;scene.add(S3.occ);
@@ -2735,7 +2740,8 @@ function s3Mesh(o){const T=window.THREE,C=COVERS[o.t];const w=o.w||C.w,h=bfH(o),
     if(C.maze){const core=new T.Mesh(new T.BoxGeometry(w,h,d*.9),M.core);core.position.y=h/2;core.castShadow=true;core.receiveShadow=true;grp.add(core)}
     if(o.t==="hedgehog"){const m=new T.Mesh(g,M.face);m.position.set(0,h/2,0);m.rotation.y=Math.PI/2;m.castShadow=true;grp.add(m)}}
   else{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:0x6b6450}));m.position.y=h/2;m.castShadow=true;grp.add(m)}}
-  grp.rotation.y=-(o.rot||0)*D2R;grp.userData={o,w,h,d};s3Place(grp);return grp}
+  if(!C.occ){const sh=new T.Mesh(new T.PlaneGeometry(w*1.25+.3,d*1.25+.3),S3.shadowMat);sh.rotation.x=-Math.PI/2;sh.position.y=.006;sh.renderOrder=-.5;grp.add(sh)}
+  grp.rotation.y=-(o.rot||0)*D2R;grp.userData={o,w,h,d,tx:!!s3Mats(o.t)||!!C.occ};s3Place(grp);return grp}
 function s3Place(m){const o=m.userData.o,k=kNow();m.position.set(o.wx,SLAM.gY,o.wz);m.rotation.y=-(o.rot||0)*D2R;m.scale.setScalar(k);m.userData.k=k}
 function s3Dispose(g){g.traverse(c=>{if(c.geometry)c.geometry.dispose()})}
 function s3Rebuild(){if(!S3.group)return;for(const c of [...S3.group.children]){S3.group.remove(c);s3Dispose(c)}S3.meshes=[];if(BF.on&&BF.world)for(let i=0;i<BF.items.length;i++){const m=s3Mesh(BF.items[i]);m.userData.i=i;S3.group.add(m);S3.meshes.push(m)}S3.dirty=false}
@@ -2743,24 +2749,23 @@ function s3Rebuild(){if(!S3.group)return;for(const c of [...S3.group.children]){
 function s3MoveItem(i){const m=S3.meshes.find(q=>q.userData.i===i);if(m&&m.userData.o===BF.items[i])s3Place(m);else S3.dirty=true}
 // ---- skutečné zdi místnosti z bodů prostoru (worldPoints) ----
 const WCELL=.25;
-function s3AddWallPoints(pts){if(!pts||!SLAM.gOk)return;const n=pts.length||0,k=kNow(),cu=WCELL*k;for(let i=0;i<n;i++){const q=pts[i],p=q.position||q;if(!p)continue;const hm=(p.y-SLAM.gY)/k;if(hm<.9||hm>2.3)continue;
+function s3AddWallPoints(pts){if(!pts||!SLAM.gOk||!scanning)return;const n=pts.length||0,k=kNow(),cu=WCELL*k;for(let i=0;i<n;i++){const q=pts[i],p=q.position||q;if(!p)continue;const hm=(p.y-SLAM.gY)/k;if(hm<.9||hm>2.3)continue;
   const key=Math.floor(p.x/cu)+","+Math.floor(p.z/cu);let s=S3.wallGrid.get(key);if(!s){s=new Set();S3.wallGrid.set(key,s)}if(s.size<8)s.add(q.id!=null?q.id:Math.round(p.x*500)+"_"+Math.round(p.y*500)+"_"+Math.round(p.z*500))}}
-function s3Wall(x,z){const cu=WCELL*kNow(),s=S3.wallGrid.get(Math.floor(x/cu)+","+Math.floor(z/cu));return !!s&&s.size>=3}
-function s3WallNear(x,z,r){if(!S3.wallGrid.size)return false;const cu=WCELL*kNow(),n=Math.ceil(r/WCELL),i0=Math.floor(x/cu),j0=Math.floor(z/cu);for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){const s=S3.wallGrid.get((i0+a)+","+(j0+b));if(s&&s.size>=3)return true}return false}
+function s3Wall(x,z){const cu=WCELL*kNow(),s=S3.wallGrid.get(Math.floor(x/cu)+","+Math.floor(z/cu));return !!s&&s.size>=4}
+function s3WallNear(x,z,r){if(!S3.wallGrid.size)return false;const cu=WCELL*kNow(),n=Math.ceil(r/WCELL),i0=Math.floor(x/cu),j0=Math.floor(z/cu);for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++){const s=S3.wallGrid.get((i0+a)+","+(j0+b));if(s&&s.size>=4)return true}return false}
 // je mezi kamerou a bodem skutečná zeď? (pro zásahy)
 function s3Hidden(x,z){const k=kNow(),cx=SLAM.cx,cz=SLAM.cz,dd=Math.hypot(x-cx,z-cz)/k;if(dd<.8||!S3.wallGrid.size)return false;const n=Math.ceil(dd/(WCELL*.5));
   for(let s=1;s<n;s++){const t=s/n;if(dd*(1-t)<.5)break;if(s3Wall(cx+(x-cx)*t,cz+(z-cz)*t))return true}return false}
 function s3OccReset(){S3.occKeys.clear();if(S3.occ)S3.occ.count=0}
 // doplní neviditelné sloupy tam, kde kamera našla zeď (aspoň 3 různé body v buňce 25 cm)
 function s3OccUpdate(){if(!S3.occ)return;if(Math.abs((S3.occGY||0)-SLAM.gY)>.05*kNow()){s3OccReset();S3.occGY=SLAM.gY}const T=window.THREE,k=kNow(),cu=WCELL*k,M=new T.Matrix4(),Q=new T.Quaternion(),P=new T.Vector3(),Sc=new T.Vector3(cu*1.08,2.6*k,cu*1.08);let ch=false;
-  for(const [key,s] of S3.wallGrid){if(s.size<3||S3.occKeys.has(key)||S3.occ.count>=1500)continue;const [i,j]=key.split(",").map(Number);P.set((i+.5)*cu,SLAM.gY+1.3*k,(j+.5)*cu);M.compose(P,Q,Sc);S3.occ.setMatrixAt(S3.occ.count++,M);S3.occKeys.add(key);ch=true}
+  for(const [key,s] of S3.wallGrid){if(s.size<4||S3.occKeys.has(key)||S3.occ.count>=1500)continue;const [i,j]=key.split(",").map(Number);P.set((i+.5)*cu,SLAM.gY+1.3*k,(j+.5)*cu);M.compose(P,Q,Sc);S3.occ.setMatrixAt(S3.occ.count++,M);S3.occKeys.add(key);ch=true}
   if(ch)S3.occ.instanceMatrix.needsUpdate=true}
 // každý snímek: měřítko, zakrývače, obrysy pro zásahy a překrytí zombíků
 function s3Frame(){if(!S3.group)return;if(S3.dirty)s3Rebuild();const T=window.THREE,cam=S3.camera,W=ov.width,H=ov.height,k=kNow(),gY=SLAM.gY;S3.hulls=[];BF.rects=[];
   const now=performance.now();if(now-S3.occT>400){S3.occT=now;s3OccUpdate()}
   const show=(BF.on&&BF.edit)||S3.occShow;S3.occ.material=show?S3.occShowMat:S3.occMat;S3.occ.renderOrder=show?1:-1;
-  if(S3.ground){S3.ground.position.set(SLAM.cx,gY+.002*k,SLAM.cz);S3.ground.scale.set(30*k,30*k,1)}
-  if(S3.sun){S3.sun.position.set(SLAM.cx+2*k,gY+6*k,SLAM.cz+3*k);S3.sun.target.position.set(SLAM.cx,gY,SLAM.cz);S3.sun.target.updateMatrixWorld();const sc=S3.sun.shadow.camera;if(sc.right!==8*k){sc.left=-8*k;sc.right=8*k;sc.top=8*k;sc.bottom=-8*k;sc.far=25*k;sc.updateProjectionMatrix()}}
+  if(!S3.texOk&&S3.meshes.length&&S3.meshes.every(m=>m.userData.tx))S3.texOk=true;else if(S3.meshes.some(m=>!m.userData.tx&&s3Mats(m.userData.o.t)))S3.dirty=true; // fotky úkrytů se dotáhly → přestav
   for(const m of S3.meshes){const {o,w,h,d}=m.userData;if(m.userData.k!==k||m.position.y!==gY)s3Place(m);const occ=COVERS[o.t].occ;
     if(occ)m.children.forEach(c=>{c.material=show?S3.occShowMat:S3.occMat;c.renderOrder=show?1:-1});
     if(!occ&&s3Hidden(o.wx,o.wz))continue;
@@ -3246,7 +3251,7 @@ function loop(){
     if(zmode){if(!grab)zombieUpdate(dt);minesUpdate()}
     else if(gmode==="tac"){tacUpdate(dt)}
     else if(gmode==="train"||gmode==="hs"||gmode==="gun"||gmode==="time"){trainUpdate(dt)}
-    else{feed();if(!poseHasBody()){const f=frame%6;if(!lite&&(f===1||f===4))feedSelf();else if(f===2)feedFace();else if(f===5&&!lite)feedHands()}}
+    else{if(!SLAM.on||frame%3===0)feed();if(!SLAM.on&&!poseHasBody()){const f=frame%6;if(!lite&&(f===1||f===4))feedSelf();else if(f===2)feedFace();else if(f===5&&!lite)feedHands()}}
   }
   ctx.clearRect(0,0,ov.width,ov.height);
   if(playing&&isPvp()){
