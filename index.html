@@ -1106,7 +1106,7 @@ function drawFx(){const now=performance.now(),d=dpr(),W=ov.width,H=ov.height;
       else if(f.part==="torso"){const q=[11,12,24,23].map(V);if(q.every(Boolean)){ctx.beginPath();q.map(m).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fill();ctx.stroke()}}}}}
 function drawEnemyTag(){if(gmode!=="pvp"||!lm||performance.now()-lmAt>600)return;const m=mapper(),n=V(0),ls=V(11),rs=V(12);if(!n&&!(ls&&rs))return;const d=dpr();
   const p=n?m(n):{x:(m(ls).x+m(rs).x)/2,y:(m(ls).y+m(rs).y)/2-60*d};let sw=ls&&rs?Math.hypot(m(ls).x-m(rs).x,m(ls).y-m(rs).y):80*d;
-  const w=Math.max(90*d,Math.min(200*d,sw*1.3)),x=p.x-w/2,y=Math.max(70*d,p.y-sw*.95-24*d),ehp=Math.max(0,enemy?enemy.hp:MAXHP);
+  const w=Math.max(90*d,Math.min(200*d,sw*1.3)),x=p.x-w/2,y=Math.max(112*d,p.y-sw*.95-24*d),ehp=Math.max(0,enemy?enemy.hp:MAXHP);
   ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillRect(x-3*d,y-17*d,w+6*d,29*d);
   ctx.fillStyle=locked?"#ff6b78":"#fff";ctx.font=`700 ${13*d}px Rajdhani, sans-serif`;ctx.textAlign="center";ctx.fillText((enemy?enemy.name.slice(0,14):"SOUPEŘ")+"  "+Math.ceil(ehp)+" ♥",p.x,y-4*d);ctx.textAlign="left";
   ctx.fillStyle="rgba(255,255,255,.18)";ctx.fillRect(x,y,w,7*d);ctx.fillStyle=ehp>5?"#36f0c3":ehp>2?"#ffc531":"#ff3b4e";ctx.fillRect(x,y,w*ehp/MAXHP,7*d);
@@ -1116,7 +1116,7 @@ function drawEnemyTag(){if(gmode!=="pvp"||!lm||performance.now()-lmAt>600)return
 let hmT=0;function hitMarker(head,kill,block){const h=$("hm");h.className="hm"+(head?" head":"")+(kill?" kill":"")+(block?" block":"");void h.offsetWidth;h.classList.add("show")}
 
 // ---------- hlavní smyčka ----------
-let frame=0,loopOn=false,lastT=performance.now();
+let frame=0,loopOn=false,lastT=performance.now(),beatT=0;
 function loop(){
   frame++;const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now;
   if(playing){
@@ -1139,7 +1139,7 @@ function loop(){
     if(reloading){$("rlBar").style.width=Math.min(100,(now-reloadStart)/reloadDur*100)+"%"}
     $("shieldfx").classList.toggle("on",shieldUntil>now);
     if(gmode==="pvp"){const left=shieldReady-now;$("abilCd").style.width=left>0?(left/20000*100)+"%":"0%";$("abilBtn").disabled=left>0||me.hp<=0}
-    $("lowhp").classList.toggle("on",me.hp>0&&me.hp<=3)}
+    const low=me.hp>0&&me.hp<=3&&(gmode==="pvp"||zmode);$("lowhp").classList.toggle("on",low);if(low&&now-beatT>900){beatT=now;thump(55,.12,.5);setTimeout(()=>thump(50,.1,.35),180)}}
   if(scanning)drawScanAim();
   if(recorder&&recCtx)drawRec();
   requestAnimationFrame(loop);
