@@ -4,69 +4,111 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>AR Střílečka</title>
+<meta name="theme-color" content="#05070a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AR Střílečka">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="icon" href="img/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#07090c;--panel:rgba(10,14,18,.72);--ink:#eaf2f7;--muted:#8fa3b1;--acc:#36f0c3;--hit:#ff3b4e;--warn:#ffc531;--line:rgba(255,255,255,.14)}
-@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#07090c}}
-:root[data-theme="light"]{--bg:#07090c}
+:root{--bg:#05070a;--panel:rgba(8,12,16,.66);--ink:#eaf2f7;--muted:#8fa3b1;--acc:#36f0c3;--hit:#ff3b4e;--warn:#ffc531;--shield:#4aa8ff;--line:rgba(255,255,255,.14)}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#05070a}}
+:root[data-theme="light"]{--bg:#05070a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-#app{position:fixed;inset:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#app{position:fixed;inset:0;overflow:hidden}
 video,#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #ov{pointer-events:none}
-.cross{position:absolute;left:50%;top:50%;width:64px;height:64px;transform:translate(-50%,-50%);pointer-events:none}
-.cross::before,.cross::after{content:"";position:absolute;background:var(--acc);box-shadow:0 0 6px var(--acc)}
-.cross::before{left:50%;top:0;bottom:0;width:2px;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,100% 38%,0 38%,0 62%,100% 62%,100% 100%,0 100%)}
-.cross::after{top:50%;left:0;right:0;height:2px;transform:translateY(-50%);clip-path:polygon(0 0,38% 0,38% 100%,0 100%,62% 0,100% 0,100% 100%,62% 100%)}
-.cross .dot{position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:50%;background:var(--acc);transform:translate(-50%,-50%)}
-.cross.lock::before,.cross.lock::after,.cross.lock .dot{background:var(--hit);box-shadow:0 0 8px var(--hit)}
-.cross .ring{position:absolute;inset:-14px;border:2px solid transparent;border-radius:50%}
-.cross.lock .ring{border-color:var(--hit);animation:spin 1.2s linear infinite;border-style:dashed}
-@keyframes spin{to{transform:rotate(360deg)}}
+#vid{transform-origin:50% 50%}
+/* zbraň v ruce */
+#vmWrap{position:absolute;inset:0;pointer-events:none;will-change:transform}
+#vm{position:absolute;pointer-events:none;will-change:transform,filter;-webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent 99%);mask-image:linear-gradient(to bottom,#000 78%,transparent 99%);filter:drop-shadow(0 -2px 10px rgba(0,0,0,.35))}
+#vmWrap.hide{opacity:0}
+.dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:rgba(54,240,195,.85);box-shadow:0 0 4px rgba(0,0,0,.9);pointer-events:none;transition:background .1s}
+.dot.lock{background:var(--hit);width:6px;height:6px;margin:-3px 0 0 -3px}
+.hm{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;pointer-events:none;opacity:0}
+.hm i{position:absolute;left:50%;top:50%;width:14px;height:3px;background:#fff;border-radius:2px;box-shadow:0 0 3px #000}
+.hm i:nth-child(1){transform:translate(-50%,-50%) rotate(45deg) translateX(-13px)}
+.hm i:nth-child(2){transform:translate(-50%,-50%) rotate(-45deg) translateX(-13px)}
+.hm i:nth-child(3){transform:translate(-50%,-50%) rotate(45deg) translateX(13px)}
+.hm i:nth-child(4){transform:translate(-50%,-50%) rotate(-45deg) translateX(13px)}
+.hm.head i{background:var(--hit)}
+.hm.kill i{background:var(--hit);width:20px}
+.hm.block i{background:var(--shield)}
+.hm.show{animation:hm .32s ease-out}
+@keyframes hm{0%{opacity:1;transform:scale(1.35)}100%{opacity:0;transform:scale(1)}}
 .top{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;display:flex;gap:8px;justify-content:space-between;pointer-events:none}
-.card{max-width:33vw;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 10px;backdrop-filter:blur(6px);min-width:0}
+.card{max-width:34vw;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 10px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);min-width:0}
 .nm{font:700 15px Rajdhani,sans-serif;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px;width:min(28vw,150px)}
 .bar i{display:block;height:100%;background:var(--acc);transition:width .25s}
 .card.enemy .bar i{background:var(--hit)}
 .hpn{font:700 12px Rajdhani;color:var(--muted)}
-.score{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 6px);transform:translateX(-50%);font:700 22px Rajdhani,sans-serif;letter-spacing:1px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:2px 12px;white-space:nowrap;pointer-events:none}
-.score small{font-size:11px;color:var(--muted);display:block;text-align:center;letter-spacing:.5px;margin-top:-3px}
-.status{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translateX(-50%);font:600 11px Inter;color:var(--muted);background:var(--panel);border-radius:99px;padding:3px 9px;border:1px solid var(--line);white-space:nowrap}
+.score{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 6px);transform:translateX(-50%);font:700 22px Rajdhani,sans-serif;letter-spacing:1px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:2px 12px;white-space:nowrap;pointer-events:none;text-align:center}
+.score small{font-size:11px;color:var(--muted);display:block;letter-spacing:.5px;margin-top:-3px}
+.status{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 74px);transform:translateX(-50%);font:600 11px Inter;color:var(--muted);background:var(--panel);border-radius:99px;padding:3px 9px;border:1px solid var(--line);white-space:nowrap;max-width:70vw;overflow:hidden;text-overflow:ellipsis}
 .status b{color:var(--acc)}
-.bottom{position:absolute;left:0;right:0;bottom:0;padding:8px 12px calc(env(safe-area-inset-bottom) + 12px);display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.bottom{position:absolute;left:0;right:0;bottom:0;padding:8px 12px calc(env(safe-area-inset-bottom) + 12px);display:flex;align-items:flex-end;justify-content:space-between;gap:10px;pointer-events:none}
+.bottom>*{pointer-events:auto}
+body.lefty .bottom{flex-direction:row-reverse}
+body.lefty .right{align-items:flex-start}
+body.lefty .left{align-items:flex-end}
 .left,.right{display:flex;flex-direction:column;gap:8px;align-items:flex-start;min-width:0}
-.right{flex-shrink:0}
-.right{align-items:flex-end}
-.btn{font:700 14px Rajdhani,sans-serif;letter-spacing:.5px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;backdrop-filter:blur(6px);cursor:pointer}
+.right{flex-shrink:0;align-items:flex-end}
+.btn{font:700 14px Rajdhani,sans-serif;letter-spacing:.5px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:pointer}
+.btn:disabled{opacity:.45}
 .btn.on{border-color:var(--acc);color:var(--acc)}
 .btn.rec{border-color:var(--hit);color:var(--hit)}
-.settings{display:flex;flex-direction:column;gap:6px;align-items:flex-start;max-height:0;overflow:hidden;opacity:0;transform:translateY(10px);transition:all .25s}
-.settings.open{max-height:220px;opacity:1;transform:none}
+.settings{display:flex;flex-direction:column;gap:6px;align-items:flex-start;max-height:0;overflow:hidden;opacity:0;transform:translateY(10px);transition:all .25s;pointer-events:none}
+.settings.open{max-height:440px;opacity:1;transform:none;pointer-events:auto}
 .btn.gear{font-size:20px;padding:6px 10px;line-height:1}
-.btn.gear.on{border-color:var(--acc)}
 .btn.newg{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 74px);font-size:20px;padding:5px 11px;line-height:1}
-.weapons{display:flex;gap:5px;flex-wrap:nowrap}
-.btn.wpn{font-size:20px;padding:6px 6px;line-height:1;min-width:40px}
-.btn.wpn.on{background:rgba(54,240,195,.18);box-shadow:0 0 10px rgba(54,240,195,.5)}
-.fire{width:84px;height:84px;border-radius:50%;border:3px solid var(--hit);background:radial-gradient(circle at 40% 35%,#ff6b78,#c3132a);color:#fff;font:700 18px Rajdhani;box-shadow:0 0 24px rgba(255,59,78,.55);cursor:pointer}
-.fire:active{transform:scale(.94)}
+.weapons{display:flex;gap:4px;flex-wrap:nowrap}
+.wpn{position:relative;width:52px;height:46px;padding:0;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.wpn img{position:absolute;left:50%;top:2px;height:30px;transform:translateX(-50%);opacity:.9}
+.wpn span{position:relative;font:700 10px Rajdhani;letter-spacing:.4px;padding-bottom:3px;text-shadow:0 1px 2px #000}
+.wpn.on{border-color:var(--acc);background:rgba(54,240,195,.16);box-shadow:0 0 10px rgba(54,240,195,.45)}
+.wpn.on span{color:var(--acc)}
+.fire{width:86px;height:86px;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:radial-gradient(circle at 40% 35%,rgba(255,107,120,.9),rgba(195,19,42,.9));color:#fff;font:700 17px Rajdhani;letter-spacing:1px;box-shadow:0 0 24px rgba(255,59,78,.5),inset 0 0 12px rgba(0,0,0,.35);cursor:pointer}
+.fire.held{transform:scale(.93);box-shadow:0 0 34px rgba(255,59,78,.85)}
 .fire:disabled{filter:grayscale(1);opacity:.5}
-.ammo{font:700 26px Rajdhani;line-height:1}
-.ammo small{font-size:13px;color:var(--muted)}
-.toast{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font:700 clamp(18px,6vw,34px) Rajdhani;max-width:92vw;white-space:normal;text-align:center;letter-spacing:1px;color:var(--hit);text-shadow:0 0 12px rgba(0,0,0,.8);pointer-events:none;opacity:0;transition:opacity .15s}
+.ammo{font:700 30px Rajdhani;line-height:1;text-shadow:0 1px 4px #000}
+.ammo small{font-size:14px;color:var(--muted)}
+.ammo.low{color:var(--warn)}
+.ammo.empty{color:var(--hit)}
+.rl{height:4px;width:86px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;opacity:0;transition:opacity .15s}
+.rl.show{opacity:1}
+.rl i{display:block;height:100%;width:0;background:var(--acc)}
+.row{display:flex;gap:6px}
+.abil{position:relative;overflow:hidden}
+.abil .cd{position:absolute;left:0;bottom:0;height:3px;background:var(--shield);width:0}
+.toast{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);font:700 clamp(18px,6vw,34px) Rajdhani;max-width:92vw;white-space:normal;text-align:center;letter-spacing:1px;color:var(--hit);text-shadow:0 0 12px rgba(0,0,0,.9);pointer-events:none;opacity:0;transition:opacity .15s}
 .toast.show{opacity:1}
-.scope{position:absolute;inset:0;pointer-events:none;display:none;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 36vmin,rgba(0,0,0,.92) 37vmin)}
+.big-count{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font:700 120px Rajdhani;color:#fff;text-shadow:0 0 30px rgba(54,240,195,.8);pointer-events:none;opacity:0}
+.big-count.go{animation:cnt .9s ease-out}
+@keyframes cnt{0%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}20%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.8)}}
+.scope{position:absolute;inset:0;pointer-events:none;display:none}
 .scope.show{display:block}
-.scope::before,.scope::after{content:"";position:absolute;background:rgba(0,0,0,.85)}
-.scope::before{left:50%;top:calc(50% - 36vmin);height:72vmin;width:1px}
-.scope::after{top:50%;left:calc(50% - 36vmin);width:72vmin;height:1px}
-#vid{transition:transform .2s}
-.flash{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,rgba(255,30,50,.65));opacity:0;pointer-events:none;transition:opacity .35s}
+.scope .mask{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 40vmin,rgba(0,0,0,.4) 40.3vmin,#000 41.5vmin)}
+.scope .ret{position:absolute;left:50%;top:50%;width:82vmin;height:82vmin;transform:translate(-50%,-50%);border-radius:50%;box-shadow:inset 0 0 40px rgba(0,0,0,.7)}
+.scope .ret::before,.scope .ret::after{content:"";position:absolute;background:rgba(0,0,0,.9)}
+.scope .ret::before{left:50%;top:0;bottom:0;width:2px;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,100% 47%,0 47%,0 53%,100% 53%,100% 100%,0 100%)}
+.scope .ret::after{top:50%;left:0;right:0;height:2px;transform:translateY(-50%);clip-path:polygon(0 0,47% 0,47% 100%,0 100%,53% 0,100% 0,100% 100%,53% 100%)}
+.scope .zl{position:absolute;left:50%;bottom:calc(50% - 38vmin);transform:translateX(-50%);font:700 13px Rajdhani;color:var(--acc);letter-spacing:1px}
+.flash{position:absolute;inset:0;background:radial-gradient(circle,transparent 40%,rgba(255,30,50,.7));opacity:0;pointer-events:none;transition:opacity .4s}
 .flash.show{opacity:1;transition:none}
-.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:radial-gradient(circle at 50% 30%,#0f2a2a,#05070a 70%)}
-.screen h1{font:700 44px Rajdhani;margin:0;letter-spacing:2px;color:var(--acc)}
+.shieldfx{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;box-shadow:inset 0 0 0 4px rgba(74,168,255,.8),inset 0 0 80px rgba(74,168,255,.55)}
+.shieldfx.on{opacity:1}
+.lowhp{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle,transparent 55%,rgba(160,0,20,.55));animation:pulse 1s infinite}
+.lowhp.on{opacity:1}
+@keyframes pulse{50%{filter:brightness(1.6)}}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px 18px calc(env(safe-area-inset-bottom) + 18px);text-align:center;background:linear-gradient(180deg,rgba(5,7,10,.55),rgba(5,7,10,.25) 30%,rgba(5,7,10,.82) 62%,#05070a 92%),url(img/keyart.webp) center top/cover,#05070a;overflow:auto}
+.screen h1{font:700 46px Rajdhani;margin:0;letter-spacing:3px;color:var(--acc);text-shadow:0 0 24px rgba(54,240,195,.45);line-height:1}
+.screen h1 small{display:block;font-size:14px;letter-spacing:6px;color:var(--ink);opacity:.8;margin-top:4px}
 .screen p{color:var(--muted);max-width:420px;line-height:1.5;margin:0}
 .names{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .names .btn{font-size:20px;padding:12px 22px}
@@ -74,18 +116,32 @@ video,#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hidden{display:none!important}
 .swatch{width:18px;height:18px;border-radius:5px;border:1px solid #fff;display:inline-block;vertical-align:middle;margin-left:6px}
 .over h1{color:var(--warn)}
-.peers{font-size:12px;color:var(--muted)}
-input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0c1217;color:var(--ink);width:180px;text-align:center}
+input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(12,18,23,.85);color:var(--ink);width:190px;text-align:center}
+.lbl{font-size:12px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:4px}
+#scanUI{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:20px 16px calc(env(safe-area-inset-bottom) + 20px);background:linear-gradient(transparent 40%,rgba(5,7,10,.85));text-align:center}
+#scanUI h2{font:700 26px Rajdhani;margin:0;color:var(--acc);letter-spacing:2px}
+#scanUI p{margin:0;color:var(--ink);font-size:14px;max-width:380px;line-height:1.45;text-shadow:0 1px 3px #000}
+#scanRing{width:170px;height:170px}
+.scanAim{position:absolute;left:50%;top:50%;width:70px;height:70px;transform:translate(-50%,-50%);border:2px dashed rgba(255,197,49,.9);border-radius:12px;pointer-events:none}
+.ver{font-size:11px;opacity:.5}
+.tip{font-size:12px;color:var(--muted)}
+.vign{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 60%,rgba(0,0,0,.35))}
 </style>
 </head>
 <body>
 <div id="app">
   <video id="vid" playsinline muted autoplay></video>
   <canvas id="ov"></canvas>
-  <div class="scope" id="scope"></div>
+  <div class="vign"></div>
+  <div id="vmWrap"><img id="vm" alt=""></div>
+  <div class="scope" id="scope"><div class="mask"></div><div class="ret"></div><div class="zl" id="zl">4×</div></div>
+  <div class="dot" id="dot"></div>
+  <div class="hm" id="hm"><i></i><i></i><i></i><i></i></div>
   <div class="flash" id="flash"></div>
-  <div class="cross" id="cross"><span class="ring"></span><span class="dot"></span></div>
+  <div class="shieldfx" id="shieldfx"></div>
+  <div class="lowhp" id="lowhp"></div>
   <div class="toast" id="toast"></div>
+  <div class="big-count" id="count"></div>
 
   <div class="top hidden" id="hud">
     <div class="card"><div class="nm" id="meName">Ty</div><div class="bar"><i id="meBar" style="width:100%"></i></div><div class="hpn" id="meHp">10 / 10</div></div>
@@ -98,76 +154,126 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
   <div class="bottom hidden" id="controls">
     <div class="left">
       <div class="settings" id="settings">
-        <button class="btn" id="scanBtn">🎯 Naskenovat soupeře</button>
-        <button class="btn" id="recBtn">⏺ Nahrávat</button>
+        <button class="btn" id="scanBtn">🎯 Naskenovat barvu soupeře</button>
         <button class="btn" id="skelBtn">👤 Obrys těla</button>
+        <button class="btn" id="perfBtn">⚡ Výkon: auto</button>
+        <button class="btn" id="vmsBtn">🔫 Zbraň: střední</button>
+        <button class="btn" id="leftyBtn">🤚 Levák (tlačítka vlevo)</button>
+        <button class="btn" id="recBtn">⏺ Nahrávat</button>
         <button class="btn" id="camBtn">📷 Obnovit kameru</button>
+        <button class="btn" id="menuBtn">🏠 Hlavní menu</button>
       </div>
-      <button class="btn gear" id="gearBtn" title="Nastavení">⚙️</button>
+      <div class="row"><button class="btn gear" id="gearBtn" title="Nastavení">⚙️</button><button class="btn abil" id="abilBtn">🛡 Štít<span class="cd" id="abilCd"></span></button><button class="btn hidden" id="barBtn">🧱 3</button></div>
       <div class="weapons" id="weapons"></div>
     </div>
     <div class="right">
       <div class="ammo" id="ammo">12<small> / 12</small></div>
-      <button class="btn hidden" id="zoomBtn">🔭 Zoom 1×</button>
-      <button class="btn" id="reloadBtn">⟳ Přebít</button>
+      <div class="rl" id="rl"><i id="rlBar"></i></div>
+      <div class="row"><button class="btn hidden" id="zoomBtn">🔭 4×</button><button class="btn" id="reloadBtn">⟳ Přebít</button></div>
       <button class="fire" id="fireBtn">PAL</button>
     </div>
   </div>
 
+  <div id="scanUI" class="hidden">
+    <div class="scanAim"></div>
+    <h2>SKEN MÍSTNOSTI</h2>
+    <canvas id="scanRing"></canvas>
+    <p>Pomalu se otoč dokola (<b id="scanPct">0 %</b>). Když kamera míří na <b>dveře nebo okno</b>, klepni na 🚪 – odtud budou chodit zombíci. Označeno: <b id="scanDoors">0</b></p>
+    <div class="names"><button class="btn" id="doorBtn" style="font-size:18px">🚪 Tady jsou dveře</button><button class="btn big" id="scanDone">✓ Hotovo</button></div>
+  </div>
+
   <div class="screen" id="start">
-    <h1>AR STŘÍLEČKA</h1>
-    <p>Namiř telefon na soupeře, dostaň ho do zaměřovače a pal. Zásah se okamžitě zapíše na oba telefony přes internet. Oba zadejte stejný kód hry.</p>
-    <p style="font-size:13px">Kdo jsi?</p>
-    <div class="names">
+    <h1>AR STŘÍLEČKA<small>LASER TAG · REÁLNÝ SVĚT</small></h1>
+    <p>Namiř telefon na soupeře a pal. Zásah se okamžitě zapíše na oba telefony přes internet.</p>
+    <div class="lbl">Kdo jsi?</div>
+    <div class="names" id="nameBtns">
       <button class="btn" data-n="Daniel">Daniel</button>
       <button class="btn" data-n="Jakub">Jakub</button>
     </div>
     <input class="nick" id="nick" placeholder="nebo jiné jméno" maxlength="16">
-    <p style="font-size:13px">Kód hry (oba stejný, např. 4 čísla):</p>
-    <input class="nick" id="code" inputmode="numeric" maxlength="8" placeholder="např. 4721">
-    <div class="names"><button class="btn on" id="modePvp">⚔️ Proti sobě</button><button class="btn" id="modeZ">🧟 Zombie mód</button></div>
-    <button class="btn big" id="goBtn">▶ Spustit kameru</button>
+    <div class="lbl">Režim</div>
+    <div class="names" id="modeBtns"><button class="btn on" id="modePvp">⚔️ Proti sobě</button><button class="btn" id="modeZ">🧟 Zombie mód</button></div>
+    <div id="codeBox"><div class="lbl" style="margin-bottom:6px">Kód hry (oba stejný)</div><input class="nick" id="code" inputmode="numeric" maxlength="8" placeholder="např. 4721"></div>
+    <div id="zBox" class="hidden tip">Nejdřív naskenuješ místnost a označíš dveře. Rekord: <b id="bestZ">0</b></div>
+    <button class="btn big" id="goBtn">▶ HRÁT</button>
     <p id="startMsg" style="font-size:13px"></p>
-    <p style="font-size:11px;opacity:.5">verze 15</p>
+    <p class="ver">verze 16</p>
   </div>
 
   <div class="screen over hidden" id="over">
     <h1 id="overTitle">KONEC</h1>
     <p id="overText"></p>
+    <div id="overStats" class="tip"></div>
     <button class="btn big" id="againBtn">↻ Odveta</button>
+    <button class="btn" id="overMenu">🏠 Menu</button>
   </div>
 </div>
-
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/selfie_segmentation.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/face_detection.js" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
 <script>
-const MAXHP=10;
+// ---------- zvuk (syntéza, bez souborů) ----------
+let ac=null,noiseBuf=null,master=null;
+function audio(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createDynamicsCompressor();master.threshold.value=-10;master.ratio.value=6;master.connect(ac.destination);
+  const n=ac.sampleRate*1.2;noiseBuf=ac.createBuffer(1,n,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1}
+  if(ac.state==="suspended")ac.resume()}catch(e){}}
+function beep(f,d,type="sine",vol=.12){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=vol;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(master);o.start();o.stop(ac.currentTime+d)}
+function noise(dur,f1,f2,q,vol,type="bandpass",at=0){if(!ac)return;const t=ac.currentTime+at,s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f1,t);fl.frequency.exponentialRampToValueAtTime(Math.max(40,f2),t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0008,t+dur);s.connect(fl).connect(g).connect(master);s.start(t);s.stop(t+dur+.05)}
+function thump(f,dur,vol,at=0){if(!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type="sine";o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.35,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.02)}
+const SND={
+  pistol(){noise(.16,4200,700,.7,.9);thump(150,.09,.6)},
+  smg(){noise(.09,5200,1200,.8,.65);thump(170,.05,.4)},
+  rifle(){noise(.14,3600,600,.6,.95);thump(120,.1,.7)},
+  shotgun(){noise(.42,2600,180,.5,1);thump(80,.25,1);noise(.3,900,120,.4,.5,"lowpass",.03)},
+  sniper(){noise(.7,3000,120,.4,1);thump(60,.4,1);noise(.9,600,80,.3,.35,"lowpass",.08)},
+  empty(){beep(1800,.02,"square",.06)},
+  reloadOut(){noise(.05,2500,1800,4,.5,"bandpass");beep(900,.03,"square",.05)},
+  reloadIn(){noise(.06,1800,1200,5,.6,"bandpass");setTimeout(()=>{noise(.04,3200,2600,6,.5);beep(1400,.02,"square",.05)},120)},
+  pump(){noise(.07,1400,900,4,.6);setTimeout(()=>noise(.07,1900,1300,4,.6),110)},
+  hit(){beep(1250,.05,"square",.08);setTimeout(()=>beep(1650,.07,"square",.08),45)},
+  head(){beep(1500,.05,"square",.1);setTimeout(()=>beep(2100,.12,"triangle",.12),50)},
+  hurt(){thump(90,.3,.9);noise(.25,800,200,1,.5,"lowpass")},
+  shield(){const o=ac&&ac.createOscillator();if(!o)return;const g=ac.createGain();o.type="sawtooth";o.frequency.setValueAtTime(220,ac.currentTime);o.frequency.exponentialRampToValueAtTime(880,ac.currentTime+.35);g.gain.setValueAtTime(.08,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.4);o.connect(g).connect(master);o.start();o.stop(ac.currentTime+.42)},
+  block(){beep(600,.08,"triangle",.1);beep(900,.12,"sine",.06)},
+  zombie(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type="sawtooth";const b=70+Math.random()*40;o.frequency.setValueAtTime(b,t);o.frequency.linearRampToValueAtTime(b*.7,t+.8);f.type="bandpass";f.frequency.value=500;f.Q.value=2;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12,t+.1);g.gain.exponentialRampToValueAtTime(.001,t+.85);o.connect(f).connect(g).connect(master);o.start(t);o.stop(t+.9)},
+  wood(){noise(.18,700,300,2,.8);thump(110,.12,.5)}
+};
+
+const MAXHP=10,PROTO=6,ZFRAMES=4;
+// mířidlo každé zbraně v obrázku (0..1) – doplněno z analýzy obrázků
+const VMS={"pistol": {"src": "img/vm_pistol.webp", "w": 870, "h": 609, "ax": 0.5069, "ay": 0.0854}, "smg": {"src": "img/vm_smg.webp", "w": 1079, "h": 642, "ax": 0.5746, "ay": 0.1184}, "rifle": {"src": "img/vm_rifle.webp", "w": 1133, "h": 722, "ax": 0.4996, "ay": 0.2078}, "shotgun": {"src": "img/vm_shotgun.webp", "w": 1057, "h": 592, "ax": 0.5648, "ay": 0.022}, "sniper": {"src": "img/vm_sniper.webp", "w": 1123, "h": 800, "ax": 0.5254, "ay": 0.2838}};
 const WEAPONS={
-  pistol:{n:"🔫 Pistole",mag:12,mult:1,cd:280,reload:1100,hit:1,info:"Rychlá a přesná, nejrychlejší přebití"},
-  shotgun:{n:"💥 Brokovnice",mag:4,mult:2,cd:850,reload:2000,hit:1.9,info:"Široký rozptyl, ale jen na blízko – zdálky půl poškození"},
-  sniper:{n:"🎯 Sniper",mag:3,mult:3,cd:1400,reload:2400,hit:.55,info:"Zaměřovač se zoomem, trojnásobné poškození, musíš být přesný"},
-  auto:{n:"⚡ Automat",mag:30,mult:.5,cd:110,reload:2200,hit:.9,auto:true,info:"Drž spoušť – ale zbraň cuká a rozptyl roste"},
-  crossbow:{n:"🏹 Kuše",mag:1,mult:2.5,cd:600,reload:1800,hit:.8,info:"Tichá, šíp letí půl vteřiny – miř tam, kam soupeř poběží"}
+  pistol:{n:"Pistole",s:"PST",mag:12,mult:1,cd:230,reload:1150,rad:9,kick:.55,info:"Přesná a nejrychleji přebitá"},
+  smg:{n:"Samopal",s:"SMG",mag:32,mult:.42,cd:72,reload:1750,rad:12,kick:.24,auto:true,spread:9,info:"Obří kadence – drž spoušť, na blízko"},
+  rifle:{n:"Útočná puška",s:"PUŠKA",mag:30,mult:.62,cd:110,reload:2100,rad:8,kick:.36,auto:true,spread:6,info:"Univerzální – drž spoušť, krátké dávky"},
+  shotgun:{n:"Brokovnice",s:"BROK",mag:6,mult:2.4,cd:760,reload:520,shell:true,rad:12,kick:1.25,pellets:9,cone:34,info:"Zblízka ničivá, zdálky slabá"},
+  sniper:{n:"Sniperka",s:"SNP",mag:5,mult:3.5,cd:1250,reload:2500,rad:3,kick:1.4,zoom:true,info:"Zoom 2–8×, headshot = konec"}
 };
 const PARTS={head:{n:"HLAVA",d:3},torso:{n:"TRUP",d:2},limb:{n:"RUKA/NOHA",d:1}};
 const $=id=>document.getElementById(id);
-const vid=$("vid"),ov=$("ov"),ctx=ov.getContext("2d");
+const vid=$("vid"),ov=$("ov"),ctx=ov.getContext("2d"),vm=$("vm"),vmWrap=$("vmWrap");
+const dpr=()=>Math.min(2,devicePixelRatio||1);
 let me={name:"",round:0,hp:MAXHP,wins:0};
-let weapon="pistol",ammo=WEAPONS.pistol.mag,reloading=false,lastShot=0;
-let zoom=1;
-let lm=null,lmAt=0,showSkel=true,enemyColor=null;
-let room=null,peers=[],downloads=null;
-let recorder=null,recChunks=[],recCanvas=null,recCtx=null;
-let pose=null,poseBusy=false,poseReady=false,faceDet=null,faceBusy=false,faces=[],faceAt=0,handDet=null,handBusy=false,hands=[],handAt=0,selfSeg=null,selfBusy=false;
+let weapon="rifle",ammoBy={},reloading=false,reloadStart=0,reloadDur=0,lastShot=0,zoom=1,spreadNow=0,stats={shots:0,hits:0,heads:0,kills:0};
+for(const k in WEAPONS)ammoBy[k]=WEAPONS[k].mag;
+const ammo=()=>ammoBy[weapon];
+let lm=null,lmAt=0,lmCap=0,showSkel=true,enemyColor=null,enemyPants=null;
+let pose=null,poseBusy=false,poseSentAt=0,faceDet=null,faceBusy=false,faces=[],faceAt=0,handDet=null,handBusy=false,hands=[],handAt=0,selfSeg=null,selfBusy=false;
+let perfMode="auto",lite=false,inferMs=60,inferN=0;
+let gyro={yaw:0,pitch:0,ok:false};
+let zmode=false,playing=false,countUntil=0;
+let shieldUntil=0,shieldReady=0,enemyShieldUntil=0;
+try{const s=JSON.parse(localStorage.getItem("ars_set")||"{}");if(s.lefty)document.body.classList.add("lefty");if(s.perf)perfMode=s.perf;if(s.name)me.name=s.name;if(s.code)$("code").value=s.code;if(s.skel===false)showSkel=false}catch(e){}
+function saveSet(){try{localStorage.setItem("ars_set",JSON.stringify({vms:vmScale,lefty:document.body.classList.contains("lefty"),perf:perfMode,name:me.name,code:$("code").value,skel:showSkel}))}catch(e){}}
 
 // ---------- kamera + hlídač výpadku ----------
 let camStream=null,lastVT=-1,lastVTAt=0,camRestarting=false;
 async function startCam(){
   try{camStream&&camStream.getTracks().forEach(t=>t.stop())}catch(e){}
-  camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
+  camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}},audio:false});
   vid.srcObject=camStream;await vid.play();lastVTAt=performance.now();
   camStream.getVideoTracks().forEach(t=>{t.onended=()=>restartCam();t.onmute=()=>setTimeout(()=>{if(t.muted)restartCam()},1200)});
 }
@@ -175,332 +281,449 @@ async function restartCam(){if(camRestarting)return;camRestarting=true;try{await
 setInterval(()=>{if(!camStream)return;const t=vid.currentTime;if(t!==lastVT){lastVT=t;lastVTAt=performance.now();return}
   const live=camStream.getVideoTracks().some(tr=>tr.readyState==="live");if(!live||performance.now()-lastVTAt>2500){lastVTAt=performance.now();restartCam()}else if(vid.paused){vid.play().catch(()=>{})}},1000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&camStream)setTimeout(()=>{if(vid.paused||!camStream.getVideoTracks().some(t=>t.readyState==="live"))restartCam()},300)});
-// ---------- start ----------
-document.querySelectorAll(".names .btn").forEach(b=>b.onclick=()=>{document.querySelectorAll(".names .btn").forEach(x=>x.classList.remove("on"));b.classList.add("on");$("nick").value="";me.name=b.dataset.n});
-$("nick").oninput=e=>{document.querySelectorAll(".names .btn").forEach(x=>x.classList.remove("on"));me.name=e.target.value.trim()};
-let zmode=false;
-$("modePvp").onclick=()=>{zmode=false;$("modePvp").classList.add("on");$("modeZ").classList.remove("on")};
-$("modeZ").onclick=()=>{zmode=true;$("modeZ").classList.add("on");$("modePvp").classList.remove("on")};
+
+// ---------- úvodní obrazovka ----------
+function selName(n){document.querySelectorAll("#nameBtns .btn").forEach(x=>x.classList.toggle("on",x.dataset.n===n));me.name=n}
+document.querySelectorAll("#nameBtns .btn").forEach(b=>b.onclick=()=>{$("nick").value="";selName(b.dataset.n)});
+if(me.name){if(["Daniel","Jakub"].includes(me.name))selName(me.name);else $("nick").value=me.name}
+$("nick").oninput=e=>{document.querySelectorAll("#nameBtns .btn").forEach(x=>x.classList.remove("on"));me.name=e.target.value.trim()};
+function setMode(z){zmode=z;$("modePvp").classList.toggle("on",!z);$("modeZ").classList.toggle("on",z);$("codeBox").classList.toggle("hidden",z);$("zBox").classList.toggle("hidden",!z);$("bestZ").textContent=bestZ}
+$("modePvp").onclick=()=>setMode(false);$("modeZ").onclick=()=>{setMode(true);if(!ZIMG.frames.length)loadZImgs()};
 $("goBtn").onclick=async()=>{
   if(!me.name){$("startMsg").textContent="Nejdřív vyber jméno.";return}
   if(!zmode&&!$("code").value.trim()){$("startMsg").textContent="Zadej kód hry (oba stejný).";return}
-  if(zmode)await askGyro();
+  saveSet();audio();
+  await askGyro();
   $("startMsg").textContent="Spouštím kameru…";
-  audio();
-  try{
-    await startCam();
-  }catch(e){$("startMsg").textContent="Kamera se nespustila ("+(e.name||e.message)+"). Povol kameru pro tuto stránku, nebo ji otevři v prohlížeči telefonu.";return}
-  $("start").classList.add("hidden");["hud","controls","status","score","newBtn"].forEach(i=>$(i).classList.remove("hidden"));
-  $("meName").textContent=me.name+" (ty)";
-  if(zmode){initZombies()}else{initPose();initRoom()}
-  renderWeapons();updateHud();loop();
+  try{if(!camStream)await startCam()}catch(e){$("startMsg").textContent="Kamera se nespustila ("+(e.name||e.message)+"). Povol kameru pro tuto stránku v nastavení prohlížeče.";return}
+  $("startMsg").textContent="";
+  $("start").classList.add("hidden");
+  if(zmode){if(gyro.ok)startScan();else beginZombies()}
+  else{beginPvp()}
+  if(!loopOn){loopOn=true;requestAnimationFrame(loop)}
 };
+function showHud(){["hud","controls","status","score","newBtn"].forEach(i=>$(i).classList.remove("hidden"));$("meName").textContent=me.name+" (ty)";playing=true;renderWeapons();setWeapon(weapon,true);updateHud()}
+function beginPvp(){showHud();$("abilBtn").classList.remove("hidden");$("barBtn").classList.add("hidden");initPose();initRoom();countdown()}
+function beginZombies(){if(!ZIMG.frames.length)loadZImgs();$("scanUI").classList.add("hidden");scanning=false;showHud();$("abilBtn").classList.add("hidden");initZombies()}
+$("scanDone").onclick=()=>beginZombies();
+$("doorBtn").onclick=()=>{if(!gyro.ok)return;if(doors.some(d=>Math.abs(angDiff(d,gyro.yaw))<20)){toast("Tady už dveře jsou","var(--muted)",700);return}doors.push(gyro.yaw);SND.wood();toast("🚪 DVEŘE OZNAČENY","var(--warn)",700)};
+$("menuBtn").onclick=$("overMenu").onclick=()=>location.reload();
 
-// ---------- pose ----------
+// ---------- rozpoznání postavy ----------
+const feedC=document.createElement("canvas"),feedX=feedC.getContext("2d");
+function frameSrc(){const vw=vid.videoWidth||16,vh=vid.videoHeight||9,tw=lite?320:(perfMode==="max"?640:480),th=Math.round(tw*vh/vw);if(feedC.width!==tw||feedC.height!==th){feedC.width=tw;feedC.height=th}feedX.drawImage(vid,0,0,tw,th);return feedC}
+let poseOk=false,faceOk=false,selfOk=false,handOk=false;
 function initPose(){
+  if(pose)return;
+  lite=perfMode==="eco";
   try{
     pose=new Pose({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/"+f});
-    pose.setOptions({modelComplexity:1,smoothLandmarks:true,enableSegmentation:true,smoothSegmentation:true,minDetectionConfidence:.5,minTrackingConfidence:.5});
-    pose.onResults(r=>{lm=r.poseLandmarks||null;lmAt=performance.now();poseBusy=false;poseReady=true;if(r.segmentationMask&&lm)updateMask(r.segmentationMask);else maskOk=false});
-    if(window.FaceDetection){faceDet=new FaceDetection({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/"+f});faceDet.setOptions({model:"full",minDetectionConfidence:.35});faceDet.onResults(r=>{faces=(r.detections||[]).map(d=>d.boundingBox).filter(Boolean);faceAt=performance.now();faceBusy=false})}
-    if(window.SelfieSegmentation){selfSeg=new SelfieSegmentation({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/"+f});selfSeg.setOptions({modelSelection:1,selfieMode:false});selfSeg.onResults(r=>{selfBusy=false;if(r.segmentationMask)updateSelfMask(r.segmentationMask)})}
-    if(window.Hands){handDet=new Hands({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+f});handDet.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.4,minTrackingConfidence:.4});handDet.onResults(r=>{hands=r.multiHandLandmarks||[];handAt=performance.now();handBusy=false})}
-    status();
-  }catch(e){setStatus("Rozpoznávání postavy se nenačetlo")}
+    pose.setOptions({modelComplexity:lite?0:1,smoothLandmarks:true,enableSegmentation:true,smoothSegmentation:true,minDetectionConfidence:.5,minTrackingConfidence:.5});
+    pose.onResults(r=>{const now=performance.now();const ms=now-poseSentAt;inferN++;inferMs=inferMs*.9+ms*.1;
+      lm=r.poseLandmarks||null;lmAt=now;lmCap=poseSentAt;poseBusy=false;if(lm)trackBody();if(r.segmentationMask&&lm)updateMask(r.segmentationMask);else maskOk=false;
+      if(perfMode==="auto"&&!lite&&inferN>40&&inferMs>115){lite=true;pose.setOptions({modelComplexity:0});toast("⚡ Úsporný režim (slabší telefon)","var(--acc)",1500);$("perfBtn").textContent="⚡ Výkon: auto (úsporný)"}});
+  }catch(e){setStatus("Rozpoznávání postavy se nenačetlo");return}
+  // legacy MediaPipe řešení sdílí globální zavaděč – inicializovat postupně, jinak se přepíšou
+  (async()=>{
+    try{await pose.initialize();poseOk=true}catch(e){setStatus("Rozpoznávání postavy se nenačetlo")}
+    try{if(window.FaceDetection){faceDet=new FaceDetection({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/face_detection@0.4.1646425229/"+f});faceDet.setOptions({model:"full",minDetectionConfidence:.35});faceDet.onResults(r=>{faces=(r.detections||[]).map(d=>d.boundingBox).filter(Boolean);faceAt=performance.now();faceBusy=false});await faceDet.initialize();faceOk=true}}catch(e){}
+    try{if(window.SelfieSegmentation){selfSeg=new SelfieSegmentation({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@0.1.1675465747/"+f});selfSeg.setOptions({modelSelection:1,selfieMode:false});selfSeg.onResults(r=>{selfBusy=false;if(r.segmentationMask)updateSelfMask(r.segmentationMask)});await selfSeg.initialize();selfOk=true}}catch(e){}
+    try{if(window.Hands){handDet=new Hands({locateFile:f=>"https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/"+f});handDet.setOptions({maxNumHands:2,modelComplexity:lite?0:1,minDetectionConfidence:.4,minTrackingConfidence:.4});handDet.onResults(r=>{hands=r.multiHandLandmarks||[];handAt=performance.now();handBusy=false});await handDet.initialize();handOk=true}}catch(e){}
+  })();
 }
-async function feedHands(){if(!handDet||handBusy||vid.readyState<2)return;handBusy=true;try{await handDet.send({image:vid})}catch(e){handBusy=false}}
-async function feedSelf(){if(!selfSeg||selfBusy||vid.readyState<2)return;selfBusy=true;try{await selfSeg.send({image:vid})}catch(e){selfBusy=false}}
-async function feedFace(){
-  if(!faceDet||faceBusy||vid.readyState<2)return;
-  faceBusy=true;try{await faceDet.send({image:vid})}catch(e){faceBusy=false}
-}
+async function feed(){if(!poseOk||poseBusy||vid.readyState<2)return;poseBusy=true;poseSentAt=performance.now();try{await pose.send({image:frameSrc()})}catch(e){poseBusy=false}}
+async function feedHands(){if(!handOk||handBusy||vid.readyState<2)return;handBusy=true;try{await handDet.send({image:frameSrc()})}catch(e){handBusy=false}}
+async function feedSelf(){if(!selfOk||selfBusy||vid.readyState<2)return;selfBusy=true;try{await selfSeg.send({image:frameSrc()})}catch(e){selfBusy=false}}
+async function feedFace(){if(!faceOk||faceBusy||vid.readyState<2)return;faceBusy=true;try{await faceDet.send({image:frameSrc()})}catch(e){faceBusy=false}}
+// rychlost pohybu postavy (pro dorovnání zpoždění rozpoznávání)
+let bodyVel={x:0,y:0},bodyPrev=null;
+function trackBody(){const a=V(11),b=V(12);if(!a||!b){bodyPrev=null;return}const c={x:(a.x+b.x)/2,y:(a.y+b.y)/2,t:lmCap};
+  if(bodyPrev&&c.t>bodyPrev.t){const dt=c.t-bodyPrev.t;if(dt<400){const vx=(c.x-bodyPrev.x)/dt,vy=(c.y-bodyPrev.y)/dt;bodyVel.x=bodyVel.x*.6+vx*.4;bodyVel.y=bodyVel.y*.6+vy*.4}}else{bodyVel.x=bodyVel.y=0}bodyPrev=c}
 let lastBody=null;
 function poseHasBody(){const ok=lm&&performance.now()-lmAt<500&&V(11)&&V(12);if(ok&&frame%3===0){const m=mapper(),pts=lm.filter(p=>(p.visibility??1)>.3).map(m);if(pts.length){const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);lastBody={x1:Math.min(...xs),x2:Math.max(...xs),y1:Math.min(...ys),y2:Math.max(...ys),t:performance.now()}}}return ok}
-function humanConfirmed(c){ // potvrzení, že silueta je člověk (ne hrnek): obličej, ruka, nebo tělo viděné před chvílí
+function humanConfirmed(c){
   if(faces.length&&performance.now()-faceAt<1200&&faceHit(c,2.4))return true;
   if(hands.length&&performance.now()-handAt<1200&&handHit(c,2))return true;
   if(lastBody&&performance.now()-lastBody.t<1800){const w=lastBody.x2-lastBody.x1,h=lastBody.y2-lastBody.y1;if(c.x>lastBody.x1-w*.35&&c.x<lastBody.x2+w*.35&&c.y>lastBody.y1-h*.3&&c.y<lastBody.y2+h*.15)return true}
   return false}
-async function feed(){
-  if(!pose||poseBusy||vid.readyState<2)return;
-  poseBusy=true;
-  try{await pose.send({image:vid})}catch(e){poseBusy=false}
-}
 
-// ---------- geometry ----------
-// map normalized video coords -> screen px (object-fit: cover)
-function mapper(){
-  const W=ov.width,H=ov.height,vw=vid.videoWidth||1,vh=vid.videoHeight||1;
-  const s=Math.max(W/vw,H/vh),dw=vw*s,dh=vh*s,ox=(W-dw)/2,oy=(H-dh)/2;
-  return (p)=>{const x=ox+p.x*dw,y=oy+p.y*dh;return{x:W/2+(x-W/2)*zoom,y:H/2+(y-H/2)*zoom}};
-}
-function unmap(p){const W=ov.width,H=ov.height,vw=vid.videoWidth||1,vh=vid.videoHeight||1;const sc=Math.max(W/vw,H/vh),dw=vw*sc,dh=vh*sc,ox=(W-dw)/2,oy=(H-dh)/2;const x=W/2+(p.x-W/2)/zoom,y=H/2+(p.y-H/2)/zoom;return{x:(x-ox)/dw,y:(y-oy)/dh}}
+// ---------- geometrie ----------
+function coverRect(){const W=ov.width,H=ov.height,vw=vid.videoWidth||16,vh=vid.videoHeight||9,s=Math.max(W/vw,H/vh);return{W,H,dw:vw*s,dh:vh*s,ox:(W-vw*s)/2,oy:(H-vh*s)/2}}
+function mapper(){const r=coverRect();return p=>{const x=r.ox+p.x*r.dw,y=r.oy+p.y*r.dh;return{x:r.W/2+(x-r.W/2)*zoom,y:r.H/2+(y-r.H/2)*zoom}}}
+function unmap(p){const r=coverRect();const x=r.W/2+(p.x-r.W/2)/zoom,y=r.H/2+(p.y-r.H/2)/zoom;return{x:(x-r.ox)/r.dw,y:(y-r.oy)/r.dh}}
 const sampC=document.createElement("canvas");sampC.width=96;sampC.height=54;const sampX=sampC.getContext("2d",{willReadFrequently:true});
 function colorAtN(x,y,r=3){if(x<0||x>1||y<0||y>1)return null;sampX.drawImage(vid,0,0,96,54);const px=Math.round(x*96),py=Math.round(y*54);const d=sampX.getImageData(Math.max(0,px-r),Math.max(0,py-r),r*2,r*2).data;let a=0,b=0,c=0,n=0;for(let i=0;i<d.length;i+=4){a+=d[i];b+=d[i+1];c+=d[i+2];n++}return n?[a/n,b/n,c/n]:null}
-let enemyPants=null;
-const V=i=>lm&&lm[i]&&(lm[i].visibility??1)>(i>=25?.65:i>=23?.5:.3)?lm[i]:null; // schované nohy se nekreslí ani nepočítají
-function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;let t=l?((p.x-a.x)*dx+(p.y-a.y)*dy)/l:0;t=Math.max(0,Math.min(1,t));const x=a.x+t*dx-p.x,y=a.y+t*dy-p.y;return Math.hypot(x,y)}
+const V=i=>lm&&lm[i]&&(lm[i].visibility??1)>(i>=25?.65:i>=23?.5:.3)?lm[i]:null;
+function segDist(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;let t=l?((p.x-a.x)*dx+(p.y-a.y)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(a.x+t*dx-p.x,a.y+t*dy-p.y)}
 function inPoly(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c}return c}
 function handHit(c,k){if(!hands.length||performance.now()-handAt>700)return null;const m=mapper();for(const h of hands){const pts=h.map(m);let x1=Math.min(...pts.map(p=>p.x)),x2=Math.max(...pts.map(p=>p.x)),y1=Math.min(...pts.map(p=>p.y)),y2=Math.max(...pts.map(p=>p.y));const cx=(x1+x2)/2,cy=(y1+y2)/2,hw=(x2-x1)/2*1.7*k+10,hh=(y2-y1)/2*1.7*k+10;if(Math.abs(c.x-cx)<hw&&Math.abs(c.y-cy)<hh)return"limb"}return null}
 function faceHit(c,k){if(!faces.length||performance.now()-faceAt>700)return null;const m=mapper();for(const b of faces){const p1=m({x:b.xCenter-b.width/2,y:b.yCenter-b.height/2}),p2=m({x:b.xCenter+b.width/2,y:b.yCenter+b.height/2});const fh=Math.abs(p2.y-p1.y),cx=(p1.x+p2.x)/2,cy=(p1.y+p2.y)/2-fh*.2,hw=Math.abs(p2.x-p1.x)/2*1.55*k,hh=fh/2*1.9*k;if(Math.abs(c.x-cx)<hw&&Math.abs(c.y-cy)<hh)return"head"}return null}
-function hitTest(pt){
-  const c0=pt||{x:ov.width/2,y:ov.height/2};
-  if(lm&&performance.now()-lmAt<600){const n=unmap(c0);if(maskHas(n.x,n.y))return classifyBody(c0)}
-  if(!lm||performance.now()-lmAt>600)return faceHit(c0,WEAPONS[weapon].hit)||handHit(c0,WEAPONS[weapon].hit)||selfHit(c0);
-  const m=mapper(),c=pt||{x:ov.width/2,y:ov.height/2},P=i=>V(i)?m(V(i)):null;
+function hitTest(c){
+  if(lm&&performance.now()-lmAt<600){const n=unmap(c);if(maskHas(n.x,n.y))return classifyBody(c)}
+  if(!lm||performance.now()-lmAt>600)return faceHit(c,1)||handHit(c,1)||selfHit(c);
+  const m=mapper(),P=i=>V(i)?m(V(i)):null;
   const ls=P(11),rs=P(12),lh=P(23),rh=P(24),nose=P(0);
   let sw=ls&&rs?Math.hypot(ls.x-rs.x,ls.y-rs.y):ov.width*.12;sw=Math.max(sw,24);
-  const k=WEAPONS[weapon].hit;
   if(nose){const er=P(8),el=P(7),ey=P(2)||P(5);let r=sw*.5;if(er&&el)r=Math.max(r,Math.hypot(er.x-el.x,er.y-el.y)*1.1);
-    const up=ey?Math.max(0,nose.y-ey.y)*2+r*.25:r*.3,cx=nose.x,cy=nose.y-up*.6,rx=r*1.05*k,ry=r*1.45*k; // celá hlava: uši, vlasy, brada
+    const up=ey?Math.max(0,nose.y-ey.y)*2+r*.25:r*.3,cx=nose.x,cy=nose.y-up*.6,rx=r*1.05,ry=r*1.45;
     if(((c.x-cx)/rx)**2+((c.y-cy)/ry)**2<=1)return"head"}
-  if(ls&&rs&&!(lh&&rh)){const dx=0,dy=sw*1.35;const L2={x:ls.x,y:ls.y+dy},R2={x:rs.x,y:rs.y+dy};if(inPoly(c,[{x:ls.x-sw*.15*k,y:ls.y-sw*.1},{x:rs.x+sw*.15*k*(rs.x>ls.x?1:-1),y:rs.y-sw*.1},R2,L2])||inPoly(c,[ls,rs,R2,L2]))return"torso"}
-  if(ls&&rs&&lh&&rh){const pad=sw*.22*k,cx=(ls.x+rs.x+lh.x+rh.x)/4,cy=(ls.y+rs.y+lh.y+rh.y)/4;
-    const poly=[ls,rs,rh,lh].map(p=>({x:p.x+(p.x-cx)/Math.max(1,Math.hypot(p.x-cx,p.y-cy))*pad,y:p.y+(p.y-cy)/Math.max(1,Math.hypot(p.x-cx,p.y-cy))*pad}));
+  if(ls&&rs&&!(lh&&rh)){const dy=sw*1.35;const L2={x:ls.x,y:ls.y+dy},R2={x:rs.x,y:rs.y+dy};if(inPoly(c,[ls,rs,R2,L2]))return"torso"}
+  if(ls&&rs&&lh&&rh){const pad=sw*.22,cx=(ls.x+rs.x+lh.x+rh.x)/4,cy=(ls.y+rs.y+lh.y+rh.y)/4;
+    const poly=[ls,rs,rh,lh].map(p=>{const l=Math.max(1,Math.hypot(p.x-cx,p.y-cy));return{x:p.x+(p.x-cx)/l*pad,y:p.y+(p.y-cy)/l*pad}});
     if(inPoly(c,poly))return"torso"}
-  const segs=[[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28]];
-  for(const[e,w]of[[13,15],[14,16]]){const E=P(e),W2=P(w);if(E&&W2){const H={x:W2.x+(W2.x-E.x)*.5,y:W2.y+(W2.y-E.y)*.5};if(segDist(c,W2,H)<sw*.28*k)return"limb"}} // dlaň + telefon v ruce
-  for(const[a,b]of segs){const A=P(a),B=P(b);if(A&&B&&segDist(c,A,B)<sw*.2*k)return"limb"}
-  return (nose?null:faceHit(c,k))||(poseHasBody()?null:handHit(c,k))||(poseHasBody()?null:selfHit(c));
+  for(const[e,w]of[[13,15],[14,16]]){const E=P(e),W2=P(w);if(E&&W2){const H={x:W2.x+(W2.x-E.x)*.5,y:W2.y+(W2.y-E.y)*.5};if(segDist(c,W2,H)<sw*.28)return"limb"}}
+  for(const[a,b]of[[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28]]){const A=P(a),B=P(b);if(A&&B&&segDist(c,A,B)<sw*.2)return"limb"}
+  return (nose?null:faceHit(c,1))||(poseHasBody()?null:handHit(c,1))||(poseHasBody()?null:selfHit(c));
 }
+// zásah s dorovnáním zpoždění: maska je z doby pořízení snímku, postava se mezitím posunula
+function hitTestComp(c){const p=hitTest(c);if(p)return p;
+  if(!lm||performance.now()-lmAt>600)return null;const age=Math.min(320,performance.now()-lmCap);const r=coverRect();
+  const dx=bodyVel.x*age*r.dw*zoom,dy=bodyVel.y*age*r.dh*zoom;if(Math.hypot(dx,dy)<3*dpr())return null;
+  return hitTest({x:c.x-dx,y:c.y-dy})}
+// zaměření s „magnetem“: střed, pak kruh kolem středu (poloměr podle zbraně)
+function aimTest(rad,origin){const c=origin||{x:ov.width/2,y:ov.height/2};let p=hitTestComp(c);if(p)return{part:p,pt:c};
+  if(!rad)return null;const r=rad*dpr();for(const f of[.5,1]){for(let i=0;i<8;i++){const a=i*Math.PI/4+(f===1?Math.PI/8:0),q={x:c.x+Math.cos(a)*r*f,y:c.y+Math.sin(a)*r*f};p=hitTestComp(q);if(p)return{part:p,pt:q}}}return null}
 // ---- obrys těla (segmentační maska) ----
 const maskC=document.createElement("canvas");maskC.width=128;maskC.height=72;const maskX=maskC.getContext("2d",{willReadFrequently:true});
 const tintC=document.createElement("canvas");tintC.width=256;tintC.height=144;const tintX=tintC.getContext("2d");
 let maskData=null,maskOk=false,maskAt=0;
-function updateMask(m){try{const vw=vid.videoWidth||16,vh=vid.videoHeight||9;if(maskC.height!==Math.round(128*vh/vw)){maskC.height=Math.round(128*vh/vw);tintC.height=Math.round(256*vh/vw)}
-  maskX.clearRect(0,0,maskC.width,maskC.height);maskX.drawImage(m,0,0,maskC.width,maskC.height);maskData=maskX.getImageData(0,0,maskC.width,maskC.height).data;maskOk=true;maskAt=performance.now();
-  tintX.globalCompositeOperation="source-over";tintX.clearRect(0,0,tintC.width,tintC.height);tintX.drawImage(m,0,0,tintC.width,tintC.height);tintX.globalCompositeOperation="source-in";tintX.fillStyle="rgba(54,240,195,1)";tintX.fillRect(0,0,tintC.width,tintC.height)}catch(e){maskOk=false}}
+function paintTint(m){const vw=vid.videoWidth||16,vh=vid.videoHeight||9;const th=Math.round(256*vh/vw);if(tintC.height!==th)tintC.height=th;tintX.globalCompositeOperation="source-over";tintX.clearRect(0,0,tintC.width,tintC.height);tintX.drawImage(m,0,0,tintC.width,tintC.height);tintX.globalCompositeOperation="source-in";tintX.fillStyle="#fff";tintX.fillRect(0,0,tintC.width,tintC.height)}
+function updateMask(m){try{const vw=vid.videoWidth||16,vh=vid.videoHeight||9;const h=Math.round(128*vh/vw);if(maskC.height!==h)maskC.height=h;
+  maskX.clearRect(0,0,maskC.width,maskC.height);maskX.drawImage(m,0,0,maskC.width,maskC.height);maskData=maskX.getImageData(0,0,maskC.width,maskC.height).data;maskOk=true;maskAt=performance.now();paintTint(m)}catch(e){maskOk=false}}
 const smC=document.createElement("canvas");smC.width=128;smC.height=72;const smX=smC.getContext("2d",{willReadFrequently:true});
 let smData=null,smOk=false,smAt=0;
 function updateSelfMask(m){try{const vw=vid.videoWidth||16,vh=vid.videoHeight||9;const h=Math.round(128*vh/vw);if(smC.height!==h)smC.height=h;smX.clearRect(0,0,128,smC.height);smX.drawImage(m,0,0,128,smC.height);smData=smX.getImageData(0,0,128,smC.height).data;smOk=true;smAt=performance.now();
-  if(!poseHasBody()){if(tintC.height!==Math.round(256*vh/vw))tintC.height=Math.round(256*vh/vw);tintX.globalCompositeOperation="source-over";tintX.clearRect(0,0,tintC.width,tintC.height);tintX.drawImage(m,0,0,tintC.width,tintC.height);tintX.globalCompositeOperation="source-in";tintX.fillStyle="rgba(54,240,195,1)";tintX.fillRect(0,0,tintC.width,tintC.height);maskOk=true;maskAt=smAt}}catch(e){smOk=false}}
+  if(!poseHasBody()){paintTint(m);maskOk=true;maskAt=smAt}}catch(e){smOk=false}}
 function smVal(x,y){const i=(y*128+x)*4;return Math.max(smData[i],smData[i+3])}
 function anyHumanRecent(){const n=performance.now();return (faces.length&&n-faceAt<1200)||(hands.length&&n-handAt<1200)||(lastBody&&n-lastBody.t<1800)}
-function selfHit(c){ // silueta i jen kousku těla (vykouknutá hlava, rameno)
+function selfHit(c){
   if(!smOk||!smData||performance.now()-smAt>700)return null;const n=unmap(c);const W=128,H=smC.height;const x=Math.round(n.x*(W-1)),y=Math.round(n.y*(H-1));if(x<0||y<0||x>=W||y>=H)return null;
   let hit=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=Math.min(W-1,Math.max(0,x+dx)),yy=Math.min(H-1,Math.max(0,y+dy));if(smVal(xx,yy)>170)hit++}if(hit<4)return null;
   if(!humanConfirmed(c))return null;
   if(faceHit(c,1.25))return"head";if(handHit(c,1))return"limb";
-  // tvar výběžku: najdi vrchol siluety v tomto sloupci a šířku v místě zásahu
   let top=y;while(top>0&&smVal(x,top-1)>140)top--;let l=x,r=x;while(l>0&&smVal(l-1,y)>140)l--;while(r<W-1&&smVal(r+1,y)>140)r++;const width=r-l+1;
   if(y-top<=width*1.25&&width<W*.35)return"head";return"torso"}
 function maskHas(nx,ny){if(!maskOk||!maskData||performance.now()-maskAt>600)return false;const x=Math.round(nx*(maskC.width-1)),y=Math.round(ny*(maskC.height-1));if(x<0||y<0||x>=maskC.width||y>=maskC.height)return false;
   let hit=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=Math.min(maskC.width-1,Math.max(0,x+dx)),yy=Math.min(maskC.height-1,Math.max(0,y+dy)),i=(yy*maskC.width+xx)*4;if(Math.max(maskData[i],maskData[i+3])>110)hit++}return hit>=3}
-function classifyBody(c){ // který díl těla je v daném bodě obrysu
-  const m=mapper(),P=i=>V(i)?m(V(i)):null,ls=P(11),rs=P(12),nose=P(0),lh=P(23),rh=P(24);
-  let sw=ls&&rs?Math.hypot(ls.x-rs.x,ls.y-rs.y):ov.width*.12;sw=Math.max(sw,24);
-  const shY=ls&&rs?Math.min(ls.y,rs.y):(nose?nose.y+sw*.5:null);
-  if(shY!=null&&c.y<shY-sw*.08&&(!nose||Math.abs(c.x-nose.x)<sw*.9))return"head";
-  const segs=[[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28]];let best=1e9;
-  for(const[a,b]of segs){const A=P(a),B=P(b);if(A&&B)best=Math.min(best,segDist(c,A,B))}
-  const tx=ls&&rs&&lh&&rh?[ls,rs,rh,lh]:null;
-  if(tx&&inPoly(c,tx))return"torso";
-  if(best<sw*.45)return"limb";
+function classifyBody(c){ // bod už je uvnitř obrysu → stačí určit díl těla (i z méně jistých bodů)
+  const m=mapper(),R=i=>lm&&lm[i]&&(lm[i].visibility??1)>.05?m(lm[i]):null;
+  const ls=R(11),rs=R(12),lh=R(23),rh=R(24),nose=R(0);
+  if(!ls||!rs)return nose&&Math.hypot(c.x-nose.x,c.y-nose.y)<ov.width*.08?"head":"torso";
+  let sw=Math.max(24,Math.hypot(ls.x-rs.x,ls.y-rs.y));
+  const shY=Math.min(ls.y,rs.y),hx=nose?nose.x:(ls.x+rs.x)/2;
+  if(c.y<shY-sw*.1&&Math.abs(c.x-hx)<sw*.75)return"head";
+  if(lh&&rh){const pad=sw*.06,cx=(ls.x+rs.x+lh.x+rh.x)/4,cy=(ls.y+rs.y+lh.y+rh.y)/4;
+    const poly=[ls,rs,rh,lh].map(p=>{const l=Math.max(1,Math.hypot(p.x-cx,p.y-cy));return{x:p.x+(p.x-cx)/l*pad,y:p.y+(p.y-cy)/l*pad}});
+    if(inPoly(c,poly))return"torso";
+    if(c.y>Math.max(lh.y,rh.y)-sw*.05)return"limb"}
+  else{const L2={x:ls.x,y:ls.y+sw*1.35},R2={x:rs.x,y:rs.y+sw*1.35};if(inPoly(c,[ls,rs,R2,L2]))return"torso"}
+  let best=1e9;for(const[a,b]of[[11,13],[13,15],[12,14],[14,16]]){const A=R(a),B=R(b);if(A&&B)best=Math.min(best,segDist(c,A,B))}
+  if(best<sw*.5)return"limb";
+  const xl=Math.min(ls.x,rs.x),xr=Math.max(ls.x,rs.x);if(c.x<xl-sw*.12||c.x>xr+sw*.12)return"limb";
   return"torso"}
-function drawSilhouette(){if(!maskOk||performance.now()-maskAt>600)return;const W=ov.width,H=ov.height,vw=vid.videoWidth||1,vh=vid.videoHeight||1,sc=Math.max(W/vw,H/vh),dw=vw*sc*zoom,dh=vh*sc*zoom;
-  ctx.save();ctx.globalAlpha=.32;ctx.drawImage(tintC,(W-dw)/2,(H-dh)/2,dw,dh);ctx.restore()}
-function bodyScale(){const ls=V(11),rs=V(12);if(!ls||!rs)return 0;const m=mapper(),a=m(ls),b=m(rs);return Math.hypot(a.x-b.x,a.y-b.y)/ov.width}
-let recoil=0,dmgPops=[];
+let locked=false;
+const colC=document.createElement("canvas"),colX=colC.getContext("2d");
+function drawSilhouette(){if(!maskOk||performance.now()-maskAt>600)return;const r=coverRect(),dw=r.dw*zoom,dh=r.dh*zoom;
+  if(colC.width!==tintC.width||colC.height!==tintC.height){colC.width=tintC.width;colC.height=tintC.height}
+  colX.globalCompositeOperation="source-over";colX.clearRect(0,0,colC.width,colC.height);colX.drawImage(tintC,0,0);colX.globalCompositeOperation="source-in";
+  colX.fillStyle=enemyShieldUntil>performance.now()?"#4aa8ff":locked?"#ff3b4e":"#36f0c3";colX.fillRect(0,0,colC.width,colC.height);
+  ctx.save();ctx.globalAlpha=locked?.45:.3;ctx.drawImage(colC,(r.W-dw)/2,(r.H-dh)/2,dw,dh);ctx.restore()}
+function bodyScale(){const ls=V(11),rs=V(12);if(!ls||!rs)return 0;const m=mapper(),a=m(ls),b=m(rs);return Math.hypot(a.x-b.x,a.y-b.y)/ov.width*zoom}
 function torsoColor(){
   const ls=V(11),rs=V(12),lh=V(23),rh=V(24);if(!ls||!rs)return null;
   const x=(ls.x+rs.x+(lh?lh.x:ls.x)+(rh?rh.x:rs.x))/4,y=lh&&rh?(ls.y+rs.y)*.35+(lh.y+rh.y)*.15:(ls.y+rs.y)/2+.06;
-  const t=document.createElement("canvas"),w=t.width=64,h=t.height=36,c=t.getContext("2d",{willReadFrequently:true});
-  c.drawImage(vid,0,0,w,h);const px=Math.round(x*w),py=Math.round(y*h);
-  const d=c.getImageData(Math.max(0,px-3),Math.max(0,py-3),6,6).data;let r=0,g=0,b=0,n=0;
-  for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];n++}
-  return n?[r/n,g/n,b/n]:null;
-}
+  return colorAtN(x,y,3)}
 function hue(c){const[r,g,b]=c.map(v=>v/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4}return{h:h*60,s:mx?d/mx:0,v:mx}}
 function strictMatch(a,b){const A=hue(a),B=hue(b);if(A.s<.25||B.s<.25)return false;let dh=Math.abs(A.h-B.h);dh=Math.min(dh,360-dh);return dh<16&&Math.abs(A.s-B.s)<.25&&Math.abs(A.v-B.v)<.3}
 function colorMatch(a,b){const A=hue(a),B=hue(b);if(A.s<.22&&B.s<.22)return Math.abs(A.v-B.v)<.28;let dh=Math.abs(A.h-B.h);dh=Math.min(dh,360-dh);return dh<35&&Math.abs(A.s-B.s)<.45}
 
-// ---------- shooting ----------
+// ---------- zbraň v ruce (view-model) ----------
+const vmImgs={};for(const k in WEAPONS){const im=new Image();im.src=VMS[k].src;vmImgs[k]=im}
+let vmScale=.8;try{vmScale=+(JSON.parse(localStorage.getItem('ars_set')||'{}').vms)||.8}catch(e){}
+let vmS={kick:0,kv:0,rz:0,rzv:0,swx:0,swy:0,ly:null,lp:null,sw:0,flash:0};
+function layoutVM(){const Vd=VMS[weapon];const iw=vmImgs[weapon].naturalWidth||Vd.w,ih=vmImgs[weapon].naturalHeight||Vd.h;const W=innerWidth,H=innerHeight;
+  const portrait=H>W;let h=(H/2)/(1-Vd.ay)*(Vd.scale||1)*(portrait?vmScale:Math.min(1,vmScale+.12));const w=h*iw/ih;
+  vm.style.width=w+"px";vm.style.height=h+"px";vm.style.left=(W/2-Vd.ax*w)+"px";vm.style.top=(H/2-Vd.ay*h)+"px";vmWrap.style.transformOrigin=`50% 50%`}
+function vmUpdate(dt){
+  const k=260,c=22;vmS.kv+=(-k*vmS.kick-c*vmS.kv)*dt;vmS.kick+=vmS.kv*dt;vmS.rzv+=(-k*vmS.rz-c*vmS.rzv)*dt;vmS.rz+=vmS.rzv*dt;
+  if(gyro.ok){if(vmS.ly!=null){const dy=angDiff(gyro.yaw,vmS.ly),dp=gyro.pitch-vmS.lp;if(Math.abs(dy)<20&&Math.abs(dp)<20){vmS.swx-=dy*5;vmS.swy+=dp*5}}vmS.ly=gyro.yaw;vmS.lp=gyro.pitch}
+  const damp=Math.pow(.002,dt);vmS.swx=Math.max(-36,Math.min(36,vmS.swx*damp));vmS.swy=Math.max(-30,Math.min(30,vmS.swy*damp));
+  vmS.sw=Math.max(0,vmS.sw-dt*3.2);
+  const t=performance.now()/1000,H=innerHeight;
+  let x=vmS.swx+Math.sin(t*1.1)*1.6,y=vmS.swy+Math.sin(t*2.2)*1.8-vmS.kick*10,r=vmS.rz+vmS.swx*.04,s=1+vmS.kick*.05;
+  if(reloading){const W=WEAPONS[weapon];const p=Math.min(1,(performance.now()-reloadStart)/reloadDur);const dip=W.shell?Math.sin(p*Math.PI)*.35:Math.sin(p*Math.PI);y+=dip*H*(W.shell?.12:.42);r+=dip*(W.shell?-6:-22);x+=dip*30}
+  if(vmS.sw>0){const e=vmS.sw*vmS.sw;y+=e*H*.6;r+=e*-14}
+  vmWrap.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${r.toFixed(2)}deg) scale(${s.toFixed(3)})`;
+  vmS.flash=Math.max(0,vmS.flash-dt);vm.style.filter=vmS.flash>0?"brightness(1.55) sepia(.35) drop-shadow(0 -2px 10px rgba(0,0,0,.35))":"";
+}
+function setWeapon(k,instant){if(reloading)cancelReload();weapon=k;if(!instant){vmS.sw=1;SND.reloadOut()}vm.src=VMS[k].src;if(vm.complete)layoutVM();vm.onload=layoutVM;setZoom(WEAPONS[k].zoom?4:1);renderWeapons();updateHud();if(!instant)toast(WEAPONS[k].n.toUpperCase()+" · "+WEAPONS[k].info,"var(--acc)",1500)}
+function renderWeapons(){const box=$("weapons");box.innerHTML="";
+  for(const k in WEAPONS){const b=document.createElement("button");b.className="btn wpn"+(k===weapon?" on":"");const im=document.createElement("img");im.src=VMS[k].src;im.alt="";const sp=document.createElement("span");sp.textContent=WEAPONS[k].s;b.append(im,sp);b.onclick=()=>{if(k!==weapon)setWeapon(k)};box.appendChild(b)}}
+addEventListener("resize",()=>{resize();layoutVM()});
+const VMSZ=[[.92,"velká"],[.8,"střední"],[.68,"malá"]];
+function vmsLabel(){const e=VMSZ.find(v=>Math.abs(v[0]-vmScale)<.01)||VMSZ[1];$("vmsBtn").textContent="🔫 Zbraň: "+e[1]}vmsLabel();
+$("vmsBtn").onclick=()=>{const i=VMSZ.findIndex(v=>Math.abs(v[0]-vmScale)<.01);vmScale=VMSZ[(i+1)%3][0];vmsLabel();layoutVM();saveSet()};
+
+// ---------- střelba ----------
 function fire(){
-  if(me.hp<=0||reloading)return;
-  const W=WEAPONS[weapon],now=performance.now();
+  if(!playing||me.hp<=0)return;const W=WEAPONS[weapon],now=performance.now();
+  if(now<countUntil){return}
+  if(reloading){if(W.shell&&ammoBy[weapon]>0)cancelReload();else return}
   if(now-lastShot<W.cd)return;
-  if(ammo<=0){beep(180,.08,"square");toast("PRÁZDNO – PŘEBIJ","var(--warn)");return}
-  lastShot=now;ammo--;updateHud();shotFx();
-  if(W.grenade){toast("💣 GRANÁT LETÍ…","var(--warn)",1100);beep(600,.1);setTimeout(()=>grenadeBoom(),1200);return}
-  const d=devicePixelRatio||1;let pt={x:ov.width/2,y:ov.height/2};
-  if(W.auto){pt={x:pt.x+(Math.random()-.5)*recoil*d,y:pt.y-(Math.random())*recoil*d};recoil=Math.min(recoil+9,110)}
-  if(weapon==="crossbow"){fx.push({t:performance.now(),type:"bolt"});setTimeout(()=>resolveHit(pt,W),450);if(ammo===0)setTimeout(reload,500);return}
-  resolveHit(pt,W);
-  if(ammo===0)setTimeout(reload,300);
+  if(ammoBy[weapon]<=0){SND.empty();toast("PRÁZDNO – PŘEBIJ","var(--warn)",600);reload();return}
+  lastShot=now;ammoBy[weapon]--;stats.shots++;updateHud();shotFx(W);
+  const c={x:ov.width/2,y:ov.height/2},d=dpr();
+  if(W.auto){const s=spreadNow*d;c.x+=(Math.random()-.5)*2*s;c.y+=(Math.random()-.5)*2*s;spreadNow=Math.min(W.spread*3,spreadNow+W.spread*.35)}
+  if(W.pellets){resolvePellets(W,c)}else resolveHit(W,c);
+  if(ammoBy[weapon]===0)setTimeout(()=>{if(ammoBy[weapon]===0)reload()},250);
 }
-function resolveHit(pt,W){
-  if(zmode){const zh=zombieHitAt(pt);addShotFx(!!zh,null,pt);if(!zh){if(!W.auto)toast("vedle","var(--muted)",400);return}
-    let dmg=(zh.head?2:1)*W.mult;if(weapon==="shotgun"&&zh.z.dist>5)dmg/=2;zh.z.hp-=dmg;zh.z.hit=performance.now();zh.z.dist+=weapon==="shotgun"?1.2:.3;
-    dmgPops.push({t:performance.now(),v:Math.round(dmg*10)/10,dx:0});hitFx(zh.head?"ZOMBÍK – HLAVA":"ZOMBÍK",Math.round(dmg*10)/10);
-    if(zh.z.hp<=0){zombies=zombies.filter(q=>q!==zh.z);kills++;toast("💀 ZABIT","var(--acc)",700);$("score").innerHTML=`<span style="color:var(--acc)">${kills}</span><small>ZABITO · VLNA ${wave}</small>`;if(!zombies.length)zNextWave=performance.now()+3000}
-    return}
-  let part=hitTest(pt);
-  if(!part&&enemyColor){const n=unmap(pt),c=colorAtN(n.x,n.y,2);if(c){if(strictMatch(c,enemyColor))part="torso";else if(enemyPants&&strictMatch(c,enemyPants))part="limb"}}
-  addShotFx(!!part,part,pt);
-  if(!part){if(!W.auto)toast("vedle","var(--muted)",400);return}
-  if(enemyColor&&lm&&performance.now()-lmAt<600){const c=torsoColor();if(c&&!colorMatch(c,enemyColor)&&!strictMatch(colorAtN(unmap(pt).x,unmap(pt).y,2)||[0,0,0],enemyColor)){toast("CIVILISTA! nepočítá se","var(--warn)");return}}
-  let dmg=Math.round(PARTS[part].d*W.mult*10)/10;
-  let note="";
-  if(weapon==="shotgun"&&bodyScale()<.13){dmg=Math.round(dmg/2*10)/10;note=" (zdálky)"}
-  if(weapon==="sniper"&&part==="head")note=" HEADSHOT";
+function resolvePellets(W,c){const d=dpr(),hits={};let n=0,any=null;
+  if(zmode){let tot=0;for(let i=0;i<W.pellets;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*W.cone*d,q={x:c.x+Math.cos(a)*r,y:c.y+Math.sin(a)*r};const zh=zombieHitAt(q,W.rad*d*.5);if(zh){tot++;damageZombie(zh.z,zh.head,W.mult/W.pellets*(zh.z.dist>5?.5:1),true)}}
+    addImpact(c,tot>0,null);if(tot){hitMarker(false,false);SND.hit()}else missFx();return}
+  for(let i=0;i<W.pellets;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*W.cone*d,q={x:c.x+Math.cos(a)*r,y:c.y+Math.sin(a)*r};const h=aimTest(W.rad*.6,q);if(h){n++;hits[h.part]=(hits[h.part]||0)+1;any=h}}
+  if(!n){addImpact(c,false);missFx();return}
+  const best=hits.head?"head":hits.torso?"torso":"limb";let frac=n/W.pellets;const far=bodyScale()<.12;
+  let dmg=Math.round(PARTS[best].d*W.mult*frac*(far?.45:1)*10)/10;dmg=Math.max(.3,dmg);
+  applyHit(best,dmg,any.pt,far?" (zdálky)":"")}
+function resolveHit(W,c){
+  if(zmode){const zh=zombieHitAt(c,W.rad*dpr());addImpact(c,!!zh,null);if(!zh){missFx();return}damageZombie(zh.z,zh.head,W.mult,false);return}
+  let h=aimTest(W.rad,c);
+  if(!h&&enemyColor){const n=unmap(c),col=colorAtN(n.x,n.y,2);if(col){if(strictMatch(col,enemyColor))h={part:"torso",pt:c};else if(enemyPants&&strictMatch(col,enemyPants))h={part:"limb",pt:c}}}
+  if(!h){addImpact(c,false);missFx();return}
+  if(enemyColor&&lm&&performance.now()-lmAt<600){const tc=torsoColor();if(tc&&!colorMatch(tc,enemyColor)){toast("CIVILISTA! nepočítá se","var(--warn)");addImpact(h.pt,false);return}}
+  const dmg=Math.round(PARTS[h.part].d*W.mult*10)/10;
+  applyHit(h.part,dmg,h.pt,weapon==="sniper"&&h.part==="head"?" HEADSHOT":"")}
+function applyHit(part,dmg,pt,note){
+  addImpact(pt,true,part);
+  if(enemyShieldUntil>performance.now()){hitMarker(false,false,true);SND.block();toast("🛡 ŠTÍT – bez zásahu","var(--shield)",600);return}
+  stats.hits++;if(part==="head")stats.heads++;
+  const kill=enemy&&enemy.hp-dmg<=0&&enemy.hp>0;
   sendHit(dmg,PARTS[part].n+note);
-  dmgPops.push({t:performance.now(),v:dmg,dx:(Math.random()-.5)*60});dmgPops=dmgPops.slice(-6);
-  hitFx(PARTS[part].n+note,dmg);
-}
-function grenadeBoom(){
-  fx.push({t:performance.now(),type:"boom"});shake();beep(70,.6,"sawtooth");navigator.vibrate&&navigator.vibrate([80,40,160]);
-  if(!lm||performance.now()-lmAt>800){toast("💥 BUM – nikdo v dosahu","var(--muted)");if(ammo===0)setTimeout(reload,300);return}
-  const m=mapper(),c={x:ov.width/2,y:ov.height/2},pts=[0,11,12,23,24].map(V).filter(Boolean).map(m);
-  const ls=V(11),rs=V(12);const sw=ls&&rs?Math.hypot(m(ls).x-m(rs).x,m(ls).y-m(rs).y):ov.width*.12;
-  const d=pts.length?Math.min(...pts.map(p=>Math.hypot(p.x-c.x,p.y-c.y))):1e9;
-  const dmg=d<sw*1.2?4:d<sw*3?2:0;
-  if(enemyColor&&dmg){const col=torsoColor();if(col&&!colorMatch(col,enemyColor)){toast("💥 BUM – civilista","var(--warn)");return}}
-  if(!dmg){toast("💥 BUM – vedle","var(--muted)");}else{sendHit(dmg,"GRANÁT");hitFx("💥 GRANÁT",dmg)}
-  if(ammo===0)setTimeout(reload,300);
-}
-function shake(){const a=$("app");a.animate([{transform:"translate(0,0)"},{transform:"translate(-8px,6px)"},{transform:"translate(7px,-5px)"},{transform:"translate(0,0)"}],{duration:300})}
-let autoT=null;
-function setZoom(z){zoom=z;vid.style.transform=z>1?`scale(${z})`:"";$("scope").classList.toggle("show",z>1);$("zoomBtn").classList.toggle("hidden",weapon!=="sniper");$("zoomBtn").textContent=`🔭 Zoom ${z}×`}
-$("zoomBtn").onclick=()=>setZoom(zoom===1?2:zoom===2?4:zoom===4?8:1);
+  dmgPops.push({t:performance.now(),v:dmg,dx:(Math.random()-.5)*60,head:part==="head"});dmgPops=dmgPops.slice(-6);
+  hitMarker(part==="head",kill);(part==="head"?SND.head:SND.hit)();
+  if(kill){stats.kills++;toast(`☠ ${enemy.name} SEJMUT`,"var(--hit)",1200)}else if(!WEAPONS[weapon].auto)toast(`${PARTS[part].n}${note} −${dmg}`,"var(--hit)",650);
+  navigator.vibrate&&navigator.vibrate(part==="head"?[20,30,40]:20)}
+function damageZombie(z,head,mult,quiet){if(z.dying)return;let dmg=(head?2:1)*mult;z.hp-=dmg;z.hit=performance.now();z.dist+=weapon==="shotgun"?.25:.08;stats.hits++;if(head)stats.heads++;
+  if(!quiet){hitMarker(head,z.hp<=0);(head?SND.head:SND.hit)()}
+  if(z.hp<=0)killZombie(z,head)}
+function missFx(){}
 function reload(){
-  if(reloading)return;if(ammo>=WEAPONS[weapon].mag){toast("Zásobník je plný","var(--muted)",600);return}
-  reloading=true;$("reloadBtn").textContent="⟳ Přebíjím…";beep(320,.05);
-  setTimeout(()=>{ammo=WEAPONS[weapon].mag;reloading=false;$("reloadBtn").textContent="⟳ Přebít";beep(520,.06);updateHud()},WEAPONS[weapon].reload);
+  const W=WEAPONS[weapon];if(reloading||!playing)return;if(ammoBy[weapon]>=W.mag){toast("Zásobník je plný","var(--muted)",600);return}
+  reloading=true;reloadStart=performance.now();reloadDur=W.reload;SND.reloadOut();$("rl").classList.add("show");$("reloadBtn").textContent="⟳ …";
+  const wk=weapon;
+  reloadTimer=setTimeout(function step(){if(!reloading||weapon!==wk)return;
+    if(W.shell){ammoBy[wk]++;SND.reloadIn();updateHud();if(ammoBy[wk]<W.mag){reloadStart=performance.now();reloadTimer=setTimeout(step,W.reload);return}SND.pump()}
+    else{ammoBy[wk]=W.mag;SND.reloadIn()}
+    reloading=false;$("rl").classList.remove("show");$("reloadBtn").textContent="⟳ Přebít";updateHud()},W.reload);
 }
-$("fireBtn").addEventListener("pointerdown",e=>{e.preventDefault();fire();if(WEAPONS[weapon].auto){clearInterval(autoT);autoT=setInterval(fire,WEAPONS.auto.cd)}});
-["pointerup","pointerleave","pointercancel"].forEach(ev=>$("fireBtn").addEventListener(ev,()=>{clearInterval(autoT);autoT=null}));
+let reloadTimer=0;
+function cancelReload(){clearTimeout(reloadTimer);reloading=false;$("rl").classList.remove("show");$("reloadBtn").textContent="⟳ Přebít";if(WEAPONS[weapon].shell)SND.pump()}
+function setZoom(z){zoom=z;vid.style.transform=z>1?`scale(${z})`:"";const sc=z>1;$("scope").classList.toggle("show",sc);vmWrap.classList.toggle("hide",sc);$("dot").classList.toggle("hidden",sc);$("zoomBtn").classList.toggle("hidden",!WEAPONS[weapon].zoom);$("zoomBtn").textContent=z>1?`🔭 ${z}×`:"🔭 1×";$("zl").textContent=z+"×"}
+$("zoomBtn").onclick=()=>{setZoom(zoom===1?2:zoom===2?4:zoom===4?8:1);SND.reloadOut()};
+let autoT=null,fireHeld=false;
+function fireDown(e){e&&e.preventDefault();audio();fireHeld=true;$("fireBtn").classList.add("held");fire();if(WEAPONS[weapon].auto){clearInterval(autoT);autoT=setInterval(()=>{if(fireHeld&&WEAPONS[weapon].auto)fire()},WEAPONS[weapon].cd)}}
+function fireUp(){fireHeld=false;$("fireBtn").classList.remove("held");clearInterval(autoT);autoT=null}
+$("fireBtn").addEventListener("pointerdown",fireDown);["pointerup","pointerleave","pointercancel"].forEach(ev=>$("fireBtn").addEventListener(ev,fireUp));
 $("reloadBtn").addEventListener("pointerdown",e=>{e.preventDefault();reload()});
-function renderWeapons(){
-  $("weapons").innerHTML="";
-  for(const k in WEAPONS){const b=document.createElement("button");b.className="btn wpn"+(k===weapon?" on":"");b.textContent=WEAPONS[k].n.split(" ")[0];b.title=WEAPONS[k].n;b.onclick=()=>{if(reloading)return;weapon=k;ammo=WEAPONS[k].mag;setZoom(k==="sniper"?4:1);renderWeapons();updateHud();toast(WEAPONS[k].info,"var(--acc)",1800)};$("weapons").appendChild(b)}
-}
-$("skelBtn").onclick=()=>{showSkel=!showSkel;$("skelBtn").classList.toggle("on",showSkel)};$("skelBtn").classList.add("on");
+$("skelBtn").onclick=()=>{showSkel=!showSkel;$("skelBtn").classList.toggle("on",showSkel);saveSet()};$("skelBtn").classList.toggle("on",showSkel);
+$("leftyBtn").onclick=()=>{document.body.classList.toggle("lefty");$("leftyBtn").classList.toggle("on",document.body.classList.contains("lefty"));saveSet()};$("leftyBtn").classList.toggle("on",document.body.classList.contains("lefty"));
+function perfLabel(){$("perfBtn").textContent="⚡ Výkon: "+({auto:"auto",eco:"úsporný",max:"maximum"}[perfMode])}perfLabel();
+$("perfBtn").onclick=()=>{perfMode=perfMode==="auto"?"eco":perfMode==="eco"?"max":"auto";lite=perfMode==="eco";inferN=0;if(pose)pose.setOptions({modelComplexity:lite?0:1});perfLabel();saveSet()};
 $("scanBtn").onclick=()=>{
-  if(enemyColor){enemyColor=null;enemyPants=null;$("scanBtn").innerHTML="🎯 Naskenovat soupeře";toast("Barva soupeře zrušena","var(--muted)");return}
-  const c=torsoColor();
-  if(!c){toast("Dostaň soupeře celého do záběru","var(--warn)");return}
-  enemyColor=c;
-  const lh=V(23),rh=V(24),lk=V(25),rk=V(26);enemyPants=null;
+  if(enemyColor){enemyColor=null;enemyPants=null;$("scanBtn").innerHTML="🎯 Naskenovat barvu soupeře";toast("Barva soupeře zrušena","var(--muted)");return}
+  const c=torsoColor();if(!c){toast("Dostaň soupeře celého do záběru","var(--warn)");return}
+  enemyColor=c;const lh=V(23),rh=V(24),lk=V(25),rk=V(26);enemyPants=null;
   if(lh&&lk)enemyPants=colorAtN((lh.x+lk.x)/2,(lh.y+lk.y)/2);else if(rh&&rk)enemyPants=colorAtN((rh.x+rk.x)/2,(rh.y+rk.y)/2);
   $("scanBtn").innerHTML=`🎯 Soupeř<span class="swatch" style="background:rgb(${c.map(Math.round).join(",")})"></span>`+(enemyPants?`<span class="swatch" style="background:rgb(${enemyPants.map(Math.round).join(",")})"></span>`:"");
-  toast(enemyPants?"SOUPEŘ NASKENOVÁN – tričko i kalhoty":"SOUPEŘ NASKENOVÁN – tričko (pro kalhoty ať je vidět celý)","var(--acc)",1600);
-};
+  toast("SOUPEŘ NASKENOVÁN","var(--acc)",1200)};
+$("abilBtn").onclick=()=>{const now=performance.now();if(zmode||now<shieldReady||me.hp<=0)return;shieldUntil=now+3000;shieldReady=now+20000;send({t:"sh",ms:3000});SND.shield();toast("🛡 ŠTÍT AKTIVNÍ","var(--shield)",900)};
+$("barBtn").onclick=()=>placeBarricade();
 
-// ---------- multiplayer (PeerJS, přímé spojení přes internet) ----------
-// Každý telefon vlastní své životy. Zásah = zpráva soupeři, ten si odečte a pošle zpět stav.
-let mq=null,mqOk=false,enemy=null,code="",isHost=false,lastSeen=0,seenHits=new Set(),hitSeq=0,pendingHits=[];
+// ---------- multiplayer (MQTT přes internet) ----------
+let mq=null,mqOk=false,enemy=null,code="",lastSeen=0,seenHits=new Set(),hitSeq=0,pendingHits=[],tickT=0;
 const myId=Math.random().toString(36).slice(2,10);
 const BROKERS=["wss://broker.hivemq.com:8884/mqtt","wss://broker.emqx.io:8084/mqtt","wss://test.mosquitto.org:8081"];let brokerIx=0;
 function topic(){return "arstrilecka-danci37/"+code}
-function initRoom(){
-  code=($("code").value||"").replace(/\D/g,"")||"0000";
-  me.round=0;me.hp=MAXHP;
-  if(!window.mqtt){setStatus("Offline – propojení se nenačetlo");return}
-  connectBroker();
-  setInterval(tick,700);
-}
+function initRoom(){code=($("code").value||"").replace(/\D/g,"")||"0000";me.round=0;me.hp=MAXHP;
+  if(!window.mqtt){setStatus("Offline – propojení se nenačetlo");return}connectBroker();clearInterval(tickT);tickT=setInterval(tick,700)}
 function connectBroker(){
   try{mq&&mq.end(true)}catch(e){}
-  const url=BROKERS[brokerIx%BROKERS.length];
-  setStatus("Připojuji přes internet…");
+  const url=BROKERS[brokerIx%BROKERS.length];setStatus("Připojuji přes internet…");
   const c=mqtt.connect(url,{clientId:"ars_"+myId+"_"+(Date.now()%100000),clean:true,connectTimeout:6000,reconnectPeriod:2000,keepalive:20});mq=c;
-  let opened=false;
-  const fail=setTimeout(()=>{if(!opened&&mq===c){brokerIx++;connectBroker()}},8000);
+  let opened=false;const fail=setTimeout(()=>{if(!opened&&mq===c){brokerIx++;connectBroker()}},8000);
   c.on("connect",()=>{opened=true;clearTimeout(fail);mqOk=true;c.subscribe(topic(),{qos:0});sendState();render()});
   c.on("message",(t,buf)=>{let d;try{d=JSON.parse(buf.toString())}catch(e){return}if(!d||d.from===myId)return;onMsg(d)});
-  c.on("close",()=>{if(mq===c){mqOk=false;render()}});
-  c.on("error",()=>{});
+  c.on("close",()=>{if(mq===c){mqOk=false;render()}});c.on("error",()=>{});
 }
 function send(o){if(mq&&mqOk){try{mq.publish(topic(),JSON.stringify(Object.assign({from:myId},o)),{qos:0});return true}catch(e){}}return false}
-const PROTO=5;let verWarn=false;
+let verWarn=false;
 function sendState(){send({t:"st",v:PROTO,name:me.name,hp:me.hp,round:me.round,wins:me.wins})}
-function sendHit(dmg,part){
-  const h={t:"hit",id:me.name+"-"+Date.now()+"-"+(++hitSeq),dmg,part,round:me.round};
-  if(enemy)enemy.hp=Math.max(0,Math.round((enemy.hp-dmg)*10)/10); // okamžitě na mém displeji
-  pendingHits.push(h);if(pendingHits.length>30)pendingHits.shift();
-  send(h);render();
-}
+function sendHit(dmg,part){const h={t:"hit",id:me.name+"-"+Date.now()+"-"+(++hitSeq),dmg,part,round:me.round};
+  if(enemy)enemy.hp=Math.max(0,Math.round((enemy.hp-dmg)*10)/10);pendingHits.push(h);if(pendingHits.length>40)pendingHits.shift();send(h);render()}
 function onMsg(d){
-  if(!d||typeof d!=="object")return;
-  lastSeen=Date.now();
-  if(d.g||(d.t==="st"&&d.v!==PROTO)){if(!verWarn){verWarn=true;toast("⚠ Soupeř má starou verzi – oba zavřete a znovu otevřete stránku","var(--warn)",4000)}setStatus("<b style='color:var(--hit)'>●</b> Soupeř má jinou verzi hry – obnovte stránku");return}
+  if(!d||typeof d!=="object")return;lastSeen=Date.now();
+  if(d.g||(d.t==="st"&&d.v!==PROTO)){if(!verWarn){verWarn=true;toast("⚠ Soupeř má jinou verzi – oba obnovte stránku","var(--warn)",4000)}setStatus("<b style='color:var(--hit)'>●</b> Soupeř má jinou verzi hry – obnovte stránku");return}
   verWarn=false;
-  if(d.t==="st"){
-    const r=+d.round||0;
-    if(r>me.round){me.round=r;me.hp=MAXHP;prevHp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];$("over").classList.add("hidden");sendState()}
-    if(r===me.round){const pend=pendingHits.filter(h=>h.round===r).reduce((a,h)=>a+h.dmg,0);enemy={name:String(d.name||"Soupeř").slice(0,16),hp:Math.max(0,Math.min(MAXHP,(+d.hp)-pend)),wins:Math.max(0,Math.min(999,+d.wins||0))}}
-    if(enemy)enemy.wins=Math.max(0,Math.min(999,+d.wins||0));
-    render();
-  }else if(d.t==="hit"){
-    send({t:"ack",id:d.id});
-    if(seenHits.has(d.id))return;seenHits.add(d.id);
-    const hr=+d.round||0;
-    if(hr<me.round||me.hp<=0)return; // zásah z minulé hry
+  if(d.t==="st"){const r=+d.round||0;
+    if(r>me.round){me.round=r;me.hp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];$("over").classList.add("hidden");refill();sendState();countdown()}
+    if(r===me.round){const pend=pendingHits.filter(h=>h.round===r).reduce((a,h)=>a+h.dmg,0);const first=!enemy;enemy={name:String(d.name||"Soupeř").slice(0,16),hp:Math.max(0,Math.min(MAXHP,(+d.hp)-pend)),wins:Math.max(0,Math.min(999,+d.wins||0))};if(first){toast(`⚔ ${enemy.name} je ve hře`,"var(--acc)",1400);SND.shield()}}
+    if(enemy)enemy.wins=Math.max(0,Math.min(999,+d.wins||0));render()}
+  else if(d.t==="hit"){send({t:"ack",id:d.id});if(seenHits.has(d.id))return;seenHits.add(d.id);
+    const hr=+d.round||0;if(hr<me.round||me.hp<=0)return;
     if(hr>me.round){me.round=hr;me.hp=MAXHP;overShown=false;$("over").classList.add("hidden")}
-    const dmg=Math.max(0,Math.min(9,+d.dmg||0));
-    me.hp=Math.max(0,Math.round((me.hp-dmg)*10)/10);
-    hurtFx(dmg,String(d.part||"").slice(0,20));prevHp=me.hp;
-    sendState();render();
-  }else if(d.t==="ack"){pendingHits=pendingHits.filter(h=>h.id!==d.id)}
+    if(shieldUntil>performance.now()-250){return}
+    const dmg=Math.max(0,Math.min(12,+d.dmg||0));me.hp=Math.max(0,Math.round((me.hp-dmg)*10)/10);
+    hurtFx(dmg,String(d.part||"").slice(0,20));sendState();render()}
+  else if(d.t==="ack"){pendingHits=pendingHits.filter(h=>h.id!==d.id)}
+  else if(d.t==="sh"){enemyShieldUntil=performance.now()+Math.min(4000,+d.ms||0);toast(`🛡 ${enemy?enemy.name:"Soupeř"} má štít`,"var(--shield)",900)}
 }
-function tick(){
-  sendState();
-  pendingHits.forEach(h=>send(h)); // opakovat nepotvrzené zásahy
-  render();
-}
-function enemies(){return enemy?[{presence:{g:{name:enemy.name}}}]:[]}
-function enemyHp(){return enemy?enemy.hp:MAXHP}
-let prevHp=MAXHP,overShown=false;
-function onPeers(){render()}
-function render(){
+function tick(){sendState();pendingHits.forEach(h=>send(h));render()}
+let overShown=false;
+function render(){if(zmode)return;
   const live=mqOk&&enemy&&Date.now()-lastSeen<4000;
   if(enemy){$("enName").textContent=enemy.name;$("enHp").textContent=`${Math.ceil(enemy.hp)} / ${MAXHP}`;$("enBar").style.width=enemy.hp/MAXHP*100+"%"}
   else{$("enName").textContent="Čekám na soupeře…";$("enHp").textContent="stejný kód na 2. telefonu";$("enBar").style.width="0%"}
-  setStatus(live?`<b>●</b> Hra ${code} · propojeno${enemy?" s "+escapeHtml(enemy.name):""}`:enemy?`<b style="color:var(--hit)">●</b> Hra ${code} · spojení ztraceno, obnovuji…`:`<b style="color:var(--warn)">●</b> Hra ${code} · čekám na soupeře`);
+  setStatus(live?`<b>●</b> Hra ${code} · propojeno s ${escapeHtml(enemy.name)}`:enemy?`<b style="color:var(--hit)">●</b> Hra ${code} · spojení ztraceno, obnovuji…`:`<b style="color:var(--warn)">●</b> Hra ${code} · čekám na soupeře`);
   $("score").innerHTML=`<span style="color:var(--acc)">${me.wins}</span> : <span style="color:var(--hit)">${enemy?enemy.wins||0:0}</span><small>SÉRIE</small>`;
   updateHud();
-  if(!overShown&&(me.hp<=0||(enemy&&enemy.hp<=0))){overShown=true;if(me.hp>0){me.wins++;sendState()}showOver(me.hp<=0?"PADL JSI":"VÍTĚZSTVÍ!",me.hp<=0?`${enemy?enemy.name:"Soupeř"} tě sejmul.`:`Sejmul jsi ${enemy.name}!`)}
-}
-function showOver(t,x){$("overTitle").textContent=t;$("overText").textContent=x;$("over").classList.remove("hidden");beep(t==="PADL JSI"?140:660,.4,"sawtooth")}
-function newRound(){if(zmode){$("over").classList.add("hidden");initZombies();updateHud();return}me.round=Date.now();me.hp=MAXHP;prevHp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];if(enemy)enemy.hp=MAXHP;ammo=WEAPONS[weapon].mag;$("over").classList.add("hidden");sendState();render()}
+  if(!overShown&&(me.hp<=0||(enemy&&enemy.hp<=0))){overShown=true;if(me.hp>0){me.wins++;sendState()}
+    showOver(me.hp<=0?"PADL JSI":"VÍTĚZSTVÍ!",me.hp<=0?`${enemy?enemy.name:"Soupeř"} tě sejmul.`:`Sejmul jsi ${enemy.name}!`)}}
+function showOver(t,x){fireUp();$("overTitle").textContent=t;$("overText").textContent=x;const acc=stats.shots?Math.round(stats.hits/stats.shots*100):0;$("overStats").textContent=`Výstřelů ${stats.shots} · zásahů ${stats.hits} (${acc} %) · hlavou ${stats.heads}`;$("over").classList.remove("hidden");(t==="PADL JSI"||t==="SEŽRALI TĚ"?SND.hurt:SND.head)()}
+function refill(){for(const k in WEAPONS)ammoBy[k]=WEAPONS[k].mag;if(reloading)cancelReload();stats={shots:0,hits:0,heads:0,kills:0};updateHud()}
+function newRound(){refill();if(zmode){$("over").classList.add("hidden");initZombies();updateHud();return}
+  me.round=Date.now();me.hp=MAXHP;overShown=false;seenHits.clear();pendingHits=[];if(enemy)enemy.hp=MAXHP;$("over").classList.add("hidden");sendState();render();countdown()}
+function countdown(){const el=$("count");countUntil=performance.now()+3000;let i=3;const step=()=>{el.textContent=i>0?i:"BOJ!";el.classList.remove("go");void el.offsetWidth;el.classList.add("go");i>0?SND.reloadIn():SND.shield();if(i-->0)setTimeout(step,1000)};step()}
 $("camBtn").onclick=()=>restartCam();
 $("gearBtn").onclick=()=>{const o=$("settings").classList.toggle("open");$("gearBtn").classList.toggle("on",o)};
 $("againBtn").onclick=newRound;$("newBtn").onclick=newRound;
 
+// ---------- gyroskop ----------
+async function askGyro(){if(gyroAsked)return;gyroAsked=true;try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
+  addEventListener("deviceorientation",e=>{if(e.alpha==null)return;const yaw=e.webkitCompassHeading!=null?e.webkitCompassHeading:(360-e.alpha);gyro.yaw=yaw;gyro.pitch=(e.beta||90)-90;gyro.ok=true});
+  await new Promise(r=>setTimeout(r,250))}
+let gyroAsked=false;
 
-// ---------- ZOMBIE MÓD (gyroskop: zombíci drží místo v prostoru a chodí po podlaze) ----------
-let gyro={yaw:0,pitch:0,ok:false},zombies=[],wave=0,kills=0,zNextWave=0,zLastHurt=0;
-async function askGyro(){try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
-  addEventListener("deviceorientation",e=>{if(e.alpha==null)return;let yaw=e.webkitCompassHeading!=null?e.webkitCompassHeading:(360-e.alpha);gyro.yaw=yaw;gyro.pitch=(e.beta||90)-90;gyro.ok=true})}
-const HFOV=55,EYE=1.45; // zorný úhel kamery a výška telefonu nad podlahou (m)
+// ---------- ZOMBIE MÓD: zombíci chodí po podlaze z naskenovaných dveří, rozbíjejí zátarasy ----------
+let zombies=[],wave=0,kills=0,zNextWave=0,zLastHurt=0,barricades=[],doors=[],barLeft=3,zScore=0,zCombo=0,zComboT=0;
+const ZT={ // typy zombíků
+  walker:{hp:3,speed:.38,scale:1,dmg:1,pts:100,img:"walk"},
+  runner:{hp:2,speed:.85,scale:.95,dmg:1,pts:150,img:"walk"},
+  brute:{hp:9,speed:.26,scale:1.18,dmg:2,pts:400,img:"walk"}
+};
+const ZIMG={frames:[],ready:false,bar:null,barReady:false};
+function loadZImgs(){
+  for(let i=0;i<ZFRAMES;i++){const im=new Image();im.src=`img/zombie_${i}.webp`;im.onload=()=>{ZIMG.ready=ZIMG.frames.every(f=>f.complete&&f.naturalWidth)};ZIMG.frames.push(im)}
+  const b=new Image();b.src="img/barricade.webp";b.onload=()=>ZIMG.barReady=true;ZIMG.bar=b}
+function zDir(){return gyro.ok?gyro.yaw:0}
+function initZombies(){me.round=1;me.hp=MAXHP;wave=0;kills=0;zScore=0;zombies=[];barricades=[];barLeft=3;zNextWave=performance.now()+2500;
+  $("enName").textContent="🧟 ZOMBÍCI";$("enHp").textContent="připrav se";$("enBar").style.width="100%";zScoreHud();
+  $("barBtn").classList.remove("hidden");updBarBtn();
+  setStatus(gyro.ok?(doors.length?`<b>●</b> Zombie mód · ${doors.length}× dveře`:"<b>●</b> Zombie mód · zombíci odevšad"):"<b style='color:var(--warn)'>●</b> Zombie mód · bez gyroskopu (otáčení nefunguje)")}
+function zScoreHud(){$("score").innerHTML=`<span style="color:var(--acc)">${zScore}</span><small>${kills} ZABITO · VLNA ${Math.max(1,wave)}</small>`}
+function spawnYaw(){if(doors.length){const d=doors[Math.floor(Math.random()*doors.length)];return(d+(Math.random()*10-5)+360)%360}return(zDir()+(Math.random()*300-150)+360)%360}
+function spawnWave(){wave++;const n=2+wave+Math.floor(wave*wave/6);
+  for(let i=0;i<n;i++){let t="walker";const r=Math.random();if(wave>=2&&r<.25+wave*.03)t="runner";if(wave>=3&&r>.9-wave*.015)t="brute";const T=ZT[t];
+    zombies.push({t,yaw:spawnYaw(),dist:doors.length?6+Math.random()*3:8+Math.random()*6,speed:T.speed*(1+wave*.06)*(.85+Math.random()*.3),hp:T.hp+Math.floor(wave/3),max:T.hp+Math.floor(wave/3),wob:Math.random()*6,hit:0,delay:i*(1100-Math.min(700,wave*60)),atk:0,side:(Math.random()-.5)*.6,lean:0,dying:0})}
+  if(wave>1){barLeft=Math.min(5,barLeft+1);updBarBtn()}
+  toast(`🧟 VLNA ${wave}`,"var(--warn)",1600);$("enHp").textContent=`vlna ${wave} · ${n} zombíků`;SND.zombie();setTimeout(()=>SND.zombie(),400)}
+const HFOV=60,EYE=1.45;
 function angDiff(a,b){let d=a-b;while(d>180)d-=360;while(d<-180)d+=360;return d}
-function initZombies(){me.round=1;me.hp=MAXHP;wave=0;kills=0;zombies=[];zNextWave=performance.now()+1500;
-  $("enName").textContent="🧟 ZOMBÍCI";$("enHp").textContent="vlna 1";$("enBar").style.width="100%";$("score").innerHTML='<span style="color:var(--acc)">0</span><small>ZABITO</small>';
-  setStatus(gyro.ok?"<b>●</b> Zombie mód · otáčej se kolem":"<b style='color:var(--warn)'>●</b> Zombie mód · bez gyroskopu");}
-function spawnWave(){wave++;const n=2+wave;for(let i=0;i<n;i++){zombies.push({yaw:(gyro.yaw+(Math.random()*300-150)+360)%360,dist:9+Math.random()*6,speed:.35+wave*.06+Math.random()*.2,hp:3+Math.floor(wave/2),max:3+Math.floor(wave/2),wob:Math.random()*6,hit:0,delay:i*900})}
-  toast(`🧟 VLNA ${wave}`,"var(--warn)",1500);$("enHp").textContent=`vlna ${wave}`;beep(90,.5,"sawtooth")}
-function zProject(z){const W=ov.width,H=ov.height,vf=2*Math.atan(Math.tan(HFOV*Math.PI/360)*H/W)*180/Math.PI;
-  const dx=gyro.ok?angDiff(z.yaw,gyro.yaw):((z.yaw%60)-30);const x=W/2+dx/HFOV*W;
-  const footAng=-Math.atan(EYE/Math.max(.3,z.dist))*180/Math.PI; // nohy na podlaze
-  const y=H/2-(footAng-(gyro.ok?gyro.pitch:-10))/vf*H;const hpx=(1.75/Math.max(.3,z.dist))/(2*Math.tan(vf*Math.PI/360))*H;
-  return{x,y,h:hpx,w:hpx*.55,vis:Math.abs(dx)<HFOV}}
-function zombieHitAt(pt){let best=null;for(const z of zombies){if(z.delay>0)continue;const p=zProject(z);if(!p.vis)continue;if(Math.abs(pt.x-p.x)<p.w/2&&pt.y<p.y&&pt.y>p.y-p.h){const head=pt.y<p.y-p.h*.8;if(!best||z.dist<best.z.dist)best={z,head}}}return best}
+// promítnutí bodu na podlaze (úhel yaw, vzdálenost dist v m, výška nad zemí hy) do obrazovky
+// ohnisková vzdálenost v px: delší strana zobrazeného videa odpovídá zornému úhlu LFOV kamery
+const LFOV=63;
+function focal(){const r=coverRect();return Math.max(r.dw,r.dh)/2/Math.tan(LFOV*Math.PI/360)*zoom}
+function project(yaw,dist,hy=0){const W=ov.width,H=ov.height,f=focal();
+  const dx=gyro.ok?angDiff(yaw,gyro.yaw):((yaw%60)-30);
+  if(Math.abs(dx)>80)return{vis:false,dx};
+  const x=W/2+Math.tan(dx*Math.PI/180)*f;
+  const pitch=(gyro.ok?gyro.pitch:-8)*Math.PI/180;
+  const ang=Math.atan2(hy-EYE,dist)-pitch;
+  const y=H/2-Math.tan(ang)*f;
+  const s=f/Math.hypot(dist,EYE); // px na metr
+  return{x,y,s,vis:x>-W*.3&&x<W*1.3,dx}}
+function zProject(z){const T=ZT[z.t],p=project(z.yaw,z.dist,0);p.h=1.75*T.scale*p.s;p.w=p.h*.5;return p}
+function zombieHitAt(pt,rad=0){let best=null;for(const z of zombies){if(z.delay>0||z.dying)continue;const p=zProject(z);if(!p.vis)continue;
+  const top=p.y-p.h,hw=p.w*.42+rad;
+  if(Math.abs(pt.x-p.x)<hw&&pt.y<p.y+rad&&pt.y>top-rad){const head=pt.y<top+p.h*.2&&Math.abs(pt.x-p.x)<p.w*.22+rad;if(!best||z.dist<best.z.dist)best={z,head}}}return best}
+function barrierFor(z){for(const b of barricades){if(b.hp<=0)continue;if(Math.abs(angDiff(z.yaw,b.yaw))<b.half&&z.dist>b.dist)return b}return null}
 function zombieUpdate(dt){
-  const now=performance.now();
-  if(me.hp<=0)return;
-  if(!zombies.length&&now>zNextWave)spawnWave();
-  for(const z of zombies){if(z.delay>0){z.delay-=dt*1000;continue}z.dist=Math.max(.6,z.dist-z.speed*dt);z.wob+=dt*4;
-    if(z.dist<=.6&&now-zLastHurt>900){zLastHurt=now;me.hp=Math.max(0,me.hp-1);hurtFx(1,"ZOMBÍK");updateHud();if(me.hp<=0)showOver("SEŽRALI TĚ",`Přežil jsi do ${wave}. vlny a zabil ${kills} zombíků.`)}}
-  if(!zombies.length&&!zNextWave)zNextWave=now+3000;
+  const now=performance.now();if(me.hp<=0)return;
+  if(!zombies.length&&now>zNextWave&&zNextWave)spawnWave();
+  if(now-zComboT>2500)zCombo=0;
+  for(const z of zombies){
+    if(z.dying){z.dying+=dt;continue}
+    if(z.delay>0){z.delay-=dt*1000;continue}
+    const b=barrierFor(z);const stop=b?b.dist+.35:.7;
+    if(z.dist>stop){z.dist=Math.max(stop,z.dist-z.speed*dt);z.wob+=dt*z.speed*5.5;z.atk=0;
+      // zombíci se trochu stáčí k hráči
+      if(gyro.ok&&!b){const d=angDiff(gyro.yaw,z.yaw);z.yaw=(z.yaw+Math.sign(d)*Math.min(Math.abs(d),dt*4*(z.dist<4?2:1))+360)%360}}
+    else{z.atk+=dt;z.wob+=dt*2;
+      if(b){if(z.atk>1.1){z.atk=0;b.hp-=ZT[z.t].dmg;b.hit=now;SND.wood();if(b.hp<=0){toast("🧱 ZÁTARAS PADL","var(--warn)",1000)}}}
+      else if(z.atk>1&&now-zLastHurt>700){z.atk=0;zLastHurt=now;me.hp=Math.max(0,me.hp-ZT[z.t].dmg);hurtFx(ZT[z.t].dmg,"ZOMBÍK");updateHud();
+        if(me.hp<=0){saveBest();showOver("SEŽRALI TĚ",`Vlna ${wave} · ${kills} zabitých · ${zScore} bodů${bestZ?` · rekord ${bestZ}`:""}`)}}}
+    if(Math.random()<dt*.08)SND.zombie()}
+  zombies=zombies.filter(z=>!(z.dying>.9));
+  barricades=barricades.filter(b=>b.hp>0||now-b.hit<600);
+  if(!zombies.length&&!zNextWave)zNextWave=now+3500;
 }
-function zombieDraw(){const d=devicePixelRatio||1;const list=zombies.filter(z=>z.delay<=0).sort((a,b)=>b.dist-a.dist);
-  for(const z of list){const p=zProject(z);if(!p.vis){const side=angDiff(z.yaw,gyro.yaw)>0?1:-1;ctx.fillStyle="rgba(255,59,78,.85)";ctx.font=`700 ${22*d}px sans-serif`;ctx.textAlign="center";ctx.fillText(side>0?"🧟▶":"◀🧟",side>0?ov.width-30*d:30*d,ov.height*.45);ctx.textAlign="left";continue}
-    ctx.save();ctx.globalAlpha=.25;ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(p.x,p.y,p.w*.45,p.w*.12,0,0,7);ctx.fill();ctx.restore();
-    ctx.font=`${p.h*.95}px serif`;ctx.textAlign="center";ctx.textBaseline="bottom";ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.sin(z.wob)*.06);if(performance.now()-z.hit<120)ctx.filter="brightness(2) saturate(3)";ctx.fillText("🧟",0,p.h*.08);ctx.restore();ctx.textBaseline="alphabetic";
-    const bw=p.w*.8;ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(p.x-bw/2,p.y-p.h-10*d,bw,6*d);ctx.fillStyle="#ff3b4e";ctx.fillRect(p.x-bw/2,p.y-p.h-10*d,bw*z.hp/z.max,6*d);ctx.textAlign="left"}}
-let zLast=performance.now();
+let bestZ=0;try{bestZ=+localStorage.getItem("ars_bestz")||0}catch(e){}
+function saveBest(){if(zScore>bestZ){bestZ=zScore;try{localStorage.setItem("ars_bestz",bestZ)}catch(e){}}}
+function killZombie(z,head){z.dying=.001;kills++;zCombo++;zComboT=performance.now();const pts=Math.round(ZT[z.t].pts*(head?1.5:1)*(1+Math.min(4,zCombo-1)*.25));zScore+=pts;
+  toast(head?`💀 HEADSHOT +${pts}`:`💀 +${pts}${zCombo>1?" · KOMBO ×"+zCombo:""}`,"var(--acc)",800);zScoreHud();
+  if(!zombies.some(q=>!q.dying&&q!==z))zNextWave=performance.now()+3500}
+function zombieDraw(){const d=devicePixelRatio||1,now=performance.now();
+  const items=[...zombies.filter(z=>z.delay<=0).map(z=>({k:"z",o:z,dist:z.dist})),...barricades.map(b=>({k:"b",o:b,dist:b.dist}))].sort((a,b)=>b.dist-a.dist);
+  for(const it of items){
+    if(it.k==="b"){drawBarricade(it.o);continue}
+    const z=it.o,p=zProject(z);
+    if(!p.vis){if(z.dying)continue;const side=p.dx>0?1:-1;const near=z.dist<3;ctx.fillStyle=near?"rgba(255,59,78,.95)":"rgba(255,197,49,.85)";ctx.font=`700 ${(near?26:20)*d}px sans-serif`;ctx.textAlign="center";ctx.fillText(side>0?"🧟▶":"◀🧟",side>0?ov.width-34*d:34*d,ov.height*.42+(z.wob%1)*4*d);ctx.textAlign="left";continue}
+    const fade=z.dying?Math.max(0,1-z.dying/.9):1;
+    ctx.save();ctx.globalAlpha=.3*fade;ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(p.x,p.y,p.w*.38,p.w*.09,0,0,7);ctx.fill();ctx.restore();
+    ctx.save();ctx.globalAlpha=fade;
+    const bob=Math.abs(Math.sin(z.wob*Math.PI))*p.h*.025,sway=Math.sin(z.wob*Math.PI)*.05;
+    ctx.translate(p.x,p.y-bob);
+    if(z.dying){ctx.rotate(Math.min(1.4,z.dying*2.2)*(z.side>0?1:-1));ctx.translate(0,z.dying*p.h*.15)}
+    else ctx.rotate(sway+(z.atk>0?Math.sin(z.atk*9)*.08:0));
+    if(now-z.hit<110)ctx.filter="brightness(2.2) sepia(1) saturate(6) hue-rotate(-30deg)";
+    const flip=z.side<0;
+    if(ZIMG.ready){const fr=ZIMG.frames[Math.floor(z.wob*2)%ZFRAMES];const ih=p.h,iw=ih*fr.naturalWidth/fr.naturalHeight;if(flip)ctx.scale(-1,1);ctx.drawImage(fr,-iw/2,-ih,iw,ih)}
+    else{ctx.font=`${p.h*.95}px serif`;ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillText("🧟",0,p.h*.08)}
+    ctx.restore();ctx.filter="none";
+    if(!z.dying&&z.hp<z.max){const bw=p.w*.7,y=p.y-p.h-10*d;ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(p.x-bw/2,y,bw,5*d);ctx.fillStyle="#ff3b4e";ctx.fillRect(p.x-bw/2,y,bw*Math.max(0,z.hp)/z.max,5*d)}
+    if(!z.dying&&z.t==="brute"){ctx.fillStyle="rgba(255,197,49,.9)";ctx.font=`700 ${11*d}px Rajdhani`;ctx.textAlign="center";ctx.fillText("TANK",p.x,p.y-p.h-14*d);ctx.textAlign="left"}
+  }
+  // radar
+  if(gyro.ok){const r=34*d,cx=ov.width-r-12*d,cy=ov.height*.2+r;ctx.fillStyle="rgba(0,0,0,.45)";ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.strokeStyle="rgba(54,240,195,.5)";ctx.lineWidth=1.5*d;ctx.stroke();
+    ctx.fillStyle="rgba(54,240,195,.18)";ctx.beginPath();ctx.moveTo(cx,cy);const hf=Math.atan(ov.width/2/focal());ctx.arc(cx,cy,r,-Math.PI/2-hf,-Math.PI/2+hf);ctx.fill();
+    for(const dy of doors){const a=angDiff(dy,gyro.yaw)*Math.PI/180-Math.PI/2;ctx.fillStyle="#ffc531";ctx.fillRect(cx+Math.cos(a)*r*.92-2*d,cy+Math.sin(a)*r*.92-2*d,4*d,4*d)}
+    for(const b of barricades){const a=angDiff(b.yaw,gyro.yaw)*Math.PI/180-Math.PI/2,rr=Math.min(1,b.dist/10)*r;ctx.fillStyle="#b98a52";ctx.fillRect(cx+Math.cos(a)*rr-3*d,cy+Math.sin(a)*rr-2*d,6*d,4*d)}
+    for(const z of zombies){if(z.delay>0||z.dying)continue;const a=angDiff(z.yaw,gyro.yaw)*Math.PI/180-Math.PI/2,rr=Math.min(1,z.dist/12)*r;ctx.fillStyle=z.t==="brute"?"#ffc531":"#ff3b4e";ctx.beginPath();ctx.arc(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,2.6*d,0,7);ctx.fill()}
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(cx,cy,2.5*d,0,7);ctx.fill()}
+}
+function drawBarricade(b){const p=project(b.yaw,b.dist,0);if(!p.vis)return;const w=b.wm*p.s,h=w*(ZIMG.barReady?ZIMG.bar.naturalHeight/ZIMG.bar.naturalWidth:.45);
+  ctx.save();if(performance.now()-b.hit<150)ctx.translate((Math.random()-.5)*8,0);ctx.globalAlpha=b.hp>0?1:Math.max(0,1-(performance.now()-b.hit)/600);
+  if(ZIMG.barReady)ctx.drawImage(ZIMG.bar,p.x-w/2,p.y-h*.92,w,h);else{ctx.fillStyle="#8a6239";ctx.fillRect(p.x-w/2,p.y-h,w,h)}
+  ctx.restore();
+  if(b.hp>0&&b.hp<b.max){const d=devicePixelRatio||1,bw=w*.5;ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillRect(p.x-bw/2,p.y-h-8*d,bw,4*d);ctx.fillStyle="#c9a06a";ctx.fillRect(p.x-bw/2,p.y-h-8*d,bw*b.hp/b.max,4*d)}}
+function placeBarricade(){if(!zmode)return;if(barLeft<=0){toast("Žádné zátarasy – další po vlně","var(--warn)");return}
+  if(!gyro.ok){toast("Zátarasy potřebují gyroskop","var(--warn)");return}
+  let dist=2.4;if(gyro.pitch<-6){dist=EYE/Math.tan(-gyro.pitch*Math.PI/180)}dist=Math.max(1.3,Math.min(5,dist));
+  const half=Math.atan(.8/dist)*180/Math.PI;
+  barricades.push({yaw:gyro.yaw,dist,hp:8,max:8,half,wm:1.6,hit:0});barLeft--;updBarBtn();SND.wood();toast("🧱 ZÁTARAS POSTAVEN","#c9a06a",800)}
+function updBarBtn(){$("barBtn").textContent=`🧱 ${barLeft}`;$("barBtn").disabled=barLeft<=0}
+// ---- sken místnosti: otoč se dokola, označ dveře ----
+let scanBins=new Array(36).fill(0),scanning=false;
+function startScan(){scanning=true;scanBins.fill(0);doors=[];$("scanUI").classList.remove("hidden");scanTick()}
+function scanTick(){if(!scanning)return;if(gyro.ok){scanBins[Math.floor(((gyro.yaw%360)+360)%360/10)]=1}
+  const pct=Math.round(scanBins.reduce((a,b)=>a+b,0)/36*100);$("scanPct").textContent=pct+" %";$("scanDoors").textContent=doors.length;
+  drawScanRing(pct);requestAnimationFrame(scanTick)}
+function drawScanRing(){const c=$("scanRing"),x=c.getContext("2d"),d=2,R=70*d;c.width=c.height=170*d;x.clearRect(0,0,c.width,c.height);
+  for(let i=0;i<36;i++){const a0=(i*10-90)*Math.PI/180,a1=((i+1)*10-90-1)*Math.PI/180;x.strokeStyle=scanBins[i]?"#36f0c3":"rgba(255,255,255,.15)";x.lineWidth=10*d;x.beginPath();x.arc(85*d,85*d,R,a0,a1);x.stroke()}
+  if(gyro.ok){const a=(gyro.yaw-90)*Math.PI/180;x.fillStyle="#fff";x.beginPath();x.arc(85*d+Math.cos(a)*R,85*d+Math.sin(a)*R,7*d,0,7);x.fill()}
+  for(const dy of doors){const a=(dy-90)*Math.PI/180;x.font=`${18*d}px sans-serif`;x.textAlign="center";x.textBaseline="middle";x.fillText("🚪",85*d+Math.cos(a)*(R-24*d),85*d+Math.sin(a)*(R-24*d))}}
 
-// ---------- recording ----------
+// ---------- nahrávání ----------
+let recorder=null,recChunks=[],recCanvas=null,recCtx=null;
 $("recBtn").onclick=async()=>{
   if(recorder){recorder.stop();return}
   if(!window.MediaRecorder){toast("Nahrávání tu nejde","var(--warn)");return}
@@ -513,81 +736,92 @@ $("recBtn").onclick=async()=>{
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`strilecka.${ext}`;a.click()};
   recorder.start(500);$("recBtn").classList.add("rec");$("recBtn").textContent="⏹ Stop";
 };
-
-// ---------- render loop ----------
-const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[0,11],[0,12]];
-function resize(){const d=Math.min(2,devicePixelRatio||1);ov.width=innerWidth*d;ov.height=innerHeight*d}
-addEventListener("resize",resize);resize();
-let fx=[];
-function addShotFx(hit,part,pt){const d=devicePixelRatio||1,W=ov.width,H=ov.height;pt=pt||{x:W/2,y:H/2};
-  fx.push({t:performance.now(),type:"tracer",x:pt.x,y:pt.y,hit});
-  const n=hit?14:6;for(let i=0;i<n;i++){const a=Math.random()*6.283,v=(hit?3:1.6)*d*(1+Math.random()*2);fx.push({t:performance.now(),type:"spark",x:pt.x,y:pt.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,hit})}
-  if(hit)fx.push({t:performance.now(),type:"part",part});}
-function drawFx(){const now=performance.now(),d=devicePixelRatio||1,W=ov.width,H=ov.height;
-  fx=fx.filter(f=>now-f.t<(f.type==="part"?450:f.type==="boom"?700:f.type==="bolt"?450:380));
-  for(const f of fx){const k=1-(now-f.t)/(f.type==="part"?450:f.type==="boom"?700:f.type==="bolt"?450:380);
-    if(f.type==="tracer"){const g=ctx.createLinearGradient(W/2,H,f.x,f.y);g.addColorStop(0,"rgba(255,220,120,0)");g.addColorStop(1,`rgba(255,240,180,${k})`);ctx.strokeStyle=g;ctx.lineWidth=4*d*k+1;ctx.beginPath();ctx.moveTo(W/2+40*d,H);ctx.lineTo(f.x,f.y);ctx.stroke();
-      ctx.fillStyle=`rgba(255,200,80,${k*.9})`;ctx.beginPath();ctx.arc(W/2+40*d,H-6*d,22*d*k,0,7);ctx.fill();
-      ctx.strokeStyle=f.hit?`rgba(255,59,78,${k})`:`rgba(200,200,200,${k*.8})`;ctx.lineWidth=3*d;ctx.beginPath();ctx.arc(f.x,f.y,(1-k)*36*d+6*d,0,7);ctx.stroke();
-      if(f.hit){ctx.lineWidth=4*d;const s=16*d;ctx.beginPath();ctx.moveTo(f.x-s,f.y-s);ctx.lineTo(f.x-s/3,f.y-s/3);ctx.moveTo(f.x+s,f.y-s);ctx.lineTo(f.x+s/3,f.y-s/3);ctx.moveTo(f.x-s,f.y+s);ctx.lineTo(f.x-s/3,f.y+s/3);ctx.moveTo(f.x+s,f.y+s);ctx.lineTo(f.x+s/3,f.y+s/3);ctx.stroke()}}
-    else if(f.type==="spark"){const t=(now-f.t)/16;ctx.fillStyle=f.hit?`rgba(255,80,60,${k})`:`rgba(220,220,220,${k*.7})`;ctx.beginPath();ctx.arc(f.x+f.vx*t,f.y+f.vy*t+.04*t*t*d,3*d*k+1,0,7);ctx.fill()}
-    else if(f.type==="part"&&lm){const m=mapper();ctx.strokeStyle=`rgba(255,40,60,${k})`;ctx.fillStyle=`rgba(255,40,60,${k*.35})`;ctx.lineWidth=10*d;
-      if(f.part==="head"){const n=V(0);if(n){const p=m(n);ctx.beginPath();ctx.arc(p.x,p.y,34*d,0,7);ctx.fill();ctx.stroke()}}
-      else if(f.part==="torso"){const q=[11,12,24,23].map(V);if(q.every(Boolean)){ctx.beginPath();q.map(m).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fill();ctx.stroke()}}
-      else{for(const[a,b]of [[11,13],[13,15],[12,14],[14,16],[23,25],[25,27],[24,26],[26,28]]){const A=V(a),B=V(b);if(A&&B){const p=m(A),q=m(B);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}}}}
-    else if(f.type==="bolt"){const p=1-k;const x=W/2,y=H-(H/2)*p;ctx.strokeStyle="rgba(230,200,140,.95)";ctx.lineWidth=4*d;ctx.beginPath();ctx.moveTo(x,y+30*d*(1-p));ctx.lineTo(x,y);ctx.stroke()}
-    else if(f.type==="boom"){ctx.fillStyle=`rgba(255,${120+100*k|0},40,${k*.7})`;ctx.beginPath();ctx.arc(W/2,H/2,(1-k)*W*.5+20*d,0,7);ctx.fill()}}}
-let frame=0;
-function loop(){
-  frame++;
-  if(zmode){const n=performance.now();zombieUpdate(Math.min(.1,(n-zLast)/1000));zLast=n}else feed();if(!zmode&&!poseHasBody()){const f=frame%6;if(f===1||f===4)feedSelf();else if(f===2)feedFace();else if(f===5)feedHands()}
-  ctx.clearRect(0,0,ov.width,ov.height);
-  const fresh=lm&&performance.now()-lmAt<600;
-  if(showSkel&&(fresh||(!poseHasBody()&&smOk&&performance.now()-smAt<700&&anyHumanRecent())))drawSilhouette();
-  if(fresh&&showSkel&&!maskOk){const m=mapper();ctx.lineWidth=3*(devicePixelRatio||1);ctx.strokeStyle="rgba(54,240,195,.7)";ctx.fillStyle="rgba(54,240,195,.9)";
-    for(const[a,b]of BONES){const A=V(a),B=V(b);if(A&&B){const p=m(A),q=m(B);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}}
-    const n=V(0);if(n){const p=m(n);ctx.beginPath();ctx.arc(p.x,p.y,10*(devicePixelRatio||1),0,7);ctx.stroke()}}
-  if(zmode)zombieDraw();
-  drawFx();
-  if(!poseHasBody()&&faces.length&&performance.now()-faceAt<700&&showSkel){const m=mapper(),d=devicePixelRatio||1;ctx.strokeStyle="rgba(255,197,49,.9)";ctx.lineWidth=3*d;for(const b of faces){const p1=m({x:b.xCenter-b.width/2,y:b.yCenter-b.height/2}),p2=m({x:b.xCenter+b.width/2,y:b.yCenter+b.height/2});const w=p2.x-p1.x,h=p2.y-p1.y,l=Math.min(w,h)*.25;ctx.beginPath();[[p1.x,p1.y,1,1],[p2.x,p1.y,-1,1],[p1.x,p2.y,1,-1],[p2.x,p2.y,-1,-1]].forEach(([x,y,sx,sy])=>{ctx.moveTo(x,y+sy*l);ctx.lineTo(x,y);ctx.lineTo(x+sx*l,y)});ctx.stroke()}}
-  if(!poseHasBody()&&hands.length&&performance.now()-handAt<700&&showSkel){const m=mapper(),d=devicePixelRatio||1;ctx.strokeStyle="rgba(54,240,195,.9)";ctx.lineWidth=2*d;for(const h of hands){const pts=h.map(m);ctx.beginPath();[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]].forEach(ch=>ch.forEach((i,j)=>j?ctx.lineTo(pts[i].x,pts[i].y):ctx.moveTo(pts[i].x,pts[i].y)));ctx.stroke()}}
-  if(fresh){const m=mapper(),n=V(0),ls=V(11),rs=V(12);if(n){const d=devicePixelRatio||1,p=m(n);let sw=ls&&rs?Math.hypot(m(ls).x-m(rs).x,m(ls).y-m(rs).y):80*d;
-    const w=Math.max(90*d,Math.min(220*d,sw*1.4)),x=p.x-w/2,y=p.y-sw*.9-26*d,ehp=Math.max(0,enemyHp()),en=enemies()[0];
-    ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(x-3*d,y-18*d,w+6*d,30*d);
-    ctx.fillStyle="#fff";ctx.font=`700 ${13*d}px Rajdhani, sans-serif`;ctx.textAlign="center";ctx.fillText((en?String(en.presence.g.name).slice(0,14):"SOUPEŘ")+"  "+Math.ceil(ehp)+" ♥",p.x,y-5*d);ctx.textAlign="left";
-    ctx.fillStyle="rgba(255,255,255,.18)";ctx.fillRect(x,y,w,8*d);ctx.fillStyle=ehp>5?"#36f0c3":ehp>2?"#ffc531":"#ff3b4e";ctx.fillRect(x,y,w*ehp/MAXHP,8*d);
-    for(const f of dmgPops){const k=(performance.now()-f.t)/900;if(k<1){ctx.globalAlpha=1-k;ctx.fillStyle="#ff3b4e";ctx.font=`800 ${26*d}px Rajdhani, sans-serif`;ctx.textAlign="center";ctx.fillText("−"+f.v,p.x+f.dx*d,y-24*d-k*40*d);ctx.textAlign="left";ctx.globalAlpha=1}}}}
-  recoil=Math.max(0,recoil-(autoT?0:4));
-  const cs={pistol:64,shotgun:120,sniper:34,auto:64+recoil,crossbow:52}[weapon]||64;$("cross").style.width=$("cross").style.height=cs+"px";
-  let lockNow=zmode?!!zombieHitAt({x:ov.width/2,y:ov.height/2}):!!hitTest();if(!lockNow&&enemyColor&&frame%3===0){const n=unmap({x:ov.width/2,y:ov.height/2}),c=colorAtN(n.x,n.y,2);lockNow=!!(c&&(strictMatch(c,enemyColor)||(enemyPants&&strictMatch(c,enemyPants))))}if(frame%3===0||lockNow)$("cross").classList.toggle("lock",lockNow);
-  if(recorder&&recCtx){const W=recCanvas.width,H=recCanvas.height,vw=vid.videoWidth||1,vh=vid.videoHeight||1,s=Math.max(W/vw,H/vh);
-    const zs=s*zoom;recCtx.drawImage(vid,(W-vw*zs)/2,(H-vh*zs)/2,vw*zs,vh*zs);recCtx.drawImage(ov,0,0);drawRecHud()}
-  requestAnimationFrame(loop);
-}
-let toastText="",toastUntil=0,toastCol="#fff";
-function drawRecHud(){const c=recCtx,W=recCanvas.width,H=recCanvas.height,d=devicePixelRatio||1;
-  c.strokeStyle=$("cross").classList.contains("lock")?"#ff3b4e":"#36f0c3";c.lineWidth=2*d;const s=26*d;c.beginPath();c.moveTo(W/2-s,H/2);c.lineTo(W/2-8*d,H/2);c.moveTo(W/2+8*d,H/2);c.lineTo(W/2+s,H/2);c.moveTo(W/2,H/2-s);c.lineTo(W/2,H/2-8*d);c.moveTo(W/2,H/2+8*d);c.lineTo(W/2,H/2+s);c.stroke();
-  c.font=`700 ${18*d}px Rajdhani, sans-serif`;c.fillStyle="#fff";c.fillText(`${me.name} ♥ ${me.hp}/${MAXHP}   🔫 ${ammo}`,14*d,H-18*d);
-  if(performance.now()<toastUntil){c.font=`700 ${34*d}px Rajdhani, sans-serif`;c.fillStyle=toastCol;c.textAlign="center";c.fillText(toastText,W/2,H*.38);c.textAlign="left"}
+function drawRec(){const c=recCtx,W=recCanvas.width,H=recCanvas.height,r=coverRect(),zs=zoom;
+  c.drawImage(vid,(W-r.dw*zs)/2,(H-r.dh*zs)/2,r.dw*zs,r.dh*zs);c.drawImage(ov,0,0);
+  if(!vmWrap.classList.contains("hide")&&vm.complete){const b=vm.getBoundingClientRect(),d=W/innerWidth;c.drawImage(vm,b.left*d,b.top*d,b.width*d,b.height*d)}
+  const d=dpr();c.font=`700 ${18*d}px Rajdhani, sans-serif`;c.fillStyle="#fff";c.fillText(`${me.name} ♥ ${Math.ceil(me.hp)}/${MAXHP}   ${WEAPONS[weapon].n} ${ammo()}`,14*d,H-18*d);
+  if(performance.now()<toastUntil){c.font=`700 ${32*d}px Rajdhani, sans-serif`;c.fillStyle=toastCol;c.textAlign="center";c.fillText(toastText,W/2,H*.36);c.textAlign="left"}
   if(Math.floor(performance.now()/500)%2){c.fillStyle="#ff3b4e";c.beginPath();c.arc(W-22*d,26*d,8*d,0,7);c.fill()}}
 
-// ---------- HUD / FX ----------
+// ---------- efekty ----------
+function resize(){const d=dpr();ov.width=innerWidth*d;ov.height=innerHeight*d}
+resize();
+let fx=[],dmgPops=[];
+function addImpact(pt,hit,part){const d=dpr(),now=performance.now();fx.push({t:now,type:"ring",x:pt.x,y:pt.y,hit});
+  const n=hit?12:5;for(let i=0;i<n;i++){const a=Math.random()*6.283,v=(hit?3.2:1.6)*d*(1+Math.random()*2);fx.push({t:now,type:"spark",x:pt.x,y:pt.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1*d,hit})}
+  if(hit&&part)fx.push({t:now,type:"part",part})}
+function muzzle(){fx.push({t:performance.now(),type:"muzzle",rot:Math.random()*6.283,s:.8+Math.random()*.5})}
+const FXLIFE={part:450,ring:380,spark:420,muzzle:70};
+function drawFx(){const now=performance.now(),d=dpr(),W=ov.width,H=ov.height;
+  fx=fx.filter(f=>now-f.t<FXLIFE[f.type]);
+  for(const f of fx){const k=1-(now-f.t)/FXLIFE[f.type];
+    if(f.type==="ring"){ctx.strokeStyle=f.hit?`rgba(255,59,78,${k})`:`rgba(230,230,230,${k*.7})`;ctx.lineWidth=2.5*d;ctx.beginPath();ctx.arc(f.x,f.y,(1-k)*30*d+4*d,0,7);ctx.stroke()}
+    else if(f.type==="spark"){const t=(now-f.t)/16;ctx.fillStyle=f.hit?`rgba(255,70,60,${k})`:`rgba(255,230,170,${k*.8})`;ctx.beginPath();ctx.arc(f.x+f.vx*t,f.y+f.vy*t+.05*t*t*d,2.6*d*k+.8,0,7);ctx.fill()}
+    else if(f.type==="muzzle"&&zoom===1){const cx=W/2,cy=H/2+H*.015,R=Math.min(W,H)*.16*f.s*(.6+k*.6);
+      const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R);g.addColorStop(0,`rgba(255,255,240,${k})`);g.addColorStop(.25,`rgba(160,255,240,${k*.85})`);g.addColorStop(.6,`rgba(54,240,195,${k*.35})`);g.addColorStop(1,"rgba(54,240,195,0)");
+      ctx.save();ctx.translate(cx,cy);ctx.rotate(f.rot);ctx.fillStyle=g;ctx.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5,rr=i%2?R*.38:R;ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}ctx.closePath();ctx.fill();ctx.restore();
+      ctx.fillStyle=`rgba(120,255,230,${k*.07})`;ctx.fillRect(0,0,W,H)}
+    else if(f.type==="part"&&lm){const m=mapper();ctx.strokeStyle=`rgba(255,40,60,${k})`;ctx.fillStyle=`rgba(255,40,60,${k*.3})`;ctx.lineWidth=8*d;
+      if(f.part==="head"){const n=V(0);if(n){const p=m(n);ctx.beginPath();ctx.arc(p.x,p.y,32*d*zoom,0,7);ctx.fill();ctx.stroke()}}
+      else if(f.part==="torso"){const q=[11,12,24,23].map(V);if(q.every(Boolean)){ctx.beginPath();q.map(m).forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fill();ctx.stroke()}}}}}
+function drawEnemyTag(){if(zmode||!lm||performance.now()-lmAt>600)return;const m=mapper(),n=V(0),ls=V(11),rs=V(12);if(!n&&!(ls&&rs))return;const d=dpr();
+  const p=n?m(n):{x:(m(ls).x+m(rs).x)/2,y:(m(ls).y+m(rs).y)/2-60*d};let sw=ls&&rs?Math.hypot(m(ls).x-m(rs).x,m(ls).y-m(rs).y):80*d;
+  const w=Math.max(90*d,Math.min(200*d,sw*1.3)),x=p.x-w/2,y=Math.max(70*d,p.y-sw*.95-24*d),ehp=Math.max(0,enemy?enemy.hp:MAXHP);
+  ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillRect(x-3*d,y-17*d,w+6*d,29*d);
+  ctx.fillStyle=locked?"#ff6b78":"#fff";ctx.font=`700 ${13*d}px Rajdhani, sans-serif`;ctx.textAlign="center";ctx.fillText((enemy?enemy.name.slice(0,14):"SOUPEŘ")+"  "+Math.ceil(ehp)+" ♥",p.x,y-4*d);ctx.textAlign="left";
+  ctx.fillStyle="rgba(255,255,255,.18)";ctx.fillRect(x,y,w,7*d);ctx.fillStyle=ehp>5?"#36f0c3":ehp>2?"#ffc531":"#ff3b4e";ctx.fillRect(x,y,w*ehp/MAXHP,7*d);
+  for(const f of dmgPops){const k=(performance.now()-f.t)/900;if(k<1){ctx.globalAlpha=1-k;ctx.fillStyle=f.head?"#ffc531":"#ff3b4e";ctx.font=`800 ${(f.head?30:24)*d}px Rajdhani, sans-serif`;ctx.textAlign="center";ctx.fillText("−"+f.v,p.x+f.dx*d,y-22*d-k*40*d);ctx.textAlign="left";ctx.globalAlpha=1}}
+  if(enemyShieldUntil>performance.now()&&lastBody){const cx=(lastBody.x1+lastBody.x2)/2,cy=(lastBody.y1+lastBody.y2)/2,rx=(lastBody.x2-lastBody.x1)*.7+20*d,ry=(lastBody.y2-lastBody.y1)*.6+20*d;
+    const t=performance.now()/200;ctx.strokeStyle=`rgba(74,168,255,${.6+Math.sin(t)*.3})`;ctx.lineWidth=4*d;ctx.fillStyle="rgba(74,168,255,.15)";ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,7);ctx.fill();ctx.stroke()}}
+let hmT=0;function hitMarker(head,kill,block){const h=$("hm");h.className="hm"+(head?" head":"")+(kill?" kill":"")+(block?" block":"");void h.offsetWidth;h.classList.add("show")}
+
+// ---------- hlavní smyčka ----------
+let frame=0,loopOn=false,lastT=performance.now();
+function loop(){
+  frame++;const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now;
+  if(playing){
+    if(zmode){zombieUpdate(dt)}
+    else{feed();if(!poseHasBody()){const f=frame%6;if(!lite&&(f===1||f===4))feedSelf();else if(f===2)feedFace();else if(f===5&&!lite)feedHands()}}
+  }
+  ctx.clearRect(0,0,ov.width,ov.height);
+  if(playing&&!zmode){
+    const fresh=lm&&now-lmAt<600;
+    if(frame%2===0){const W=WEAPONS[weapon];locked=!!aimTest(W.rad);if(!locked&&enemyColor&&frame%6===0){const n=unmap({x:ov.width/2,y:ov.height/2}),c=colorAtN(n.x,n.y,2);locked=!!(c&&(strictMatch(c,enemyColor)||(enemyPants&&strictMatch(c,enemyPants))))}$("dot").classList.toggle("lock",locked)}
+    if(showSkel&&(fresh||(!poseHasBody()&&smOk&&now-smAt<700&&anyHumanRecent())))drawSilhouette();
+    if(!poseHasBody()&&faces.length&&now-faceAt<700&&showSkel){const m=mapper(),d=dpr();ctx.strokeStyle="rgba(255,197,49,.9)";ctx.lineWidth=3*d;for(const b of faces){const p1=m({x:b.xCenter-b.width/2,y:b.yCenter-b.height/2}),p2=m({x:b.xCenter+b.width/2,y:b.yCenter+b.height/2});const w=p2.x-p1.x,h=p2.y-p1.y,l=Math.min(w,h)*.25;ctx.beginPath();[[p1.x,p1.y,1,1],[p2.x,p1.y,-1,1],[p1.x,p2.y,1,-1],[p2.x,p2.y,-1,-1]].forEach(([x,y,sx,sy])=>{ctx.moveTo(x,y+sy*l);ctx.lineTo(x,y);ctx.lineTo(x+sx*l,y)});ctx.stroke()}}
+    drawEnemyTag();
+  }
+  if(playing&&zmode){zombieDraw();if(frame%2===0){locked=!!zombieHitAt({x:ov.width/2,y:ov.height/2},WEAPONS[weapon].rad*dpr());$("dot").classList.toggle("lock",locked)}}
+  drawFx();
+  if(playing){vmUpdate(dt);if(!fireHeld||!WEAPONS[weapon].auto)spreadNow=Math.max(0,spreadNow-dt*60);
+    if(reloading){$("rlBar").style.width=Math.min(100,(now-reloadStart)/reloadDur*100)+"%"}
+    $("shieldfx").classList.toggle("on",shieldUntil>now);
+    if(!zmode){const left=shieldReady-now;$("abilCd").style.width=left>0?(left/20000*100)+"%":"0%";$("abilBtn").disabled=left>0||me.hp<=0}
+    $("lowhp").classList.toggle("on",me.hp>0&&me.hp<=3)}
+  if(scanning)drawScanAim();
+  if(recorder&&recCtx)drawRec();
+  requestAnimationFrame(loop);
+}
+function drawScanAim(){}
+
+// ---------- HUD ----------
 function updateHud(){
-  $("meHp").textContent=`${Math.ceil(me.hp)} / ${MAXHP}`;$("meBar").style.width=me.hp/MAXHP*100+"%";
-  $("ammo").innerHTML=`${ammo}<small> / ${WEAPONS[weapon].mag}</small>`;
+  $("meHp").textContent=`${Math.ceil(me.hp)} / ${MAXHP}`;$("meBar").style.width=Math.max(0,me.hp)/MAXHP*100+"%";
+  const a=ammo(),m=WEAPONS[weapon].mag;$("ammo").innerHTML=`${a}<small> / ${m}</small>`;$("ammo").className="ammo"+(a===0?" empty":a<=Math.ceil(m*.25)?" low":"");
   $("fireBtn").disabled=me.hp<=0;
 }
-let tt=0;
+let tt=0,toastText="",toastUntil=0,toastCol="#fff";
 function toast(t,col="var(--hit)",ms=900){const el=$("toast");el.textContent=t;el.style.color=col;el.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("show"),ms);
   toastText=t;toastUntil=performance.now()+ms;toastCol=col.startsWith("var")?getComputedStyle(document.documentElement).getPropertyValue(col.slice(4,-1)).trim()||"#fff":col}
-function hitFx(part,dmg){toast(`${part}! −${dmg}`);beep(880,.06,"square");setTimeout(()=>beep(1320,.08,"square"),60);navigator.vibrate&&navigator.vibrate([30,30,60])}
-function hurtFx(n,part){const f=$("flash");f.classList.add("show");setTimeout(()=>f.classList.remove("show"),60);toast(`ZÁSAH ${part?"– "+part:""} −${n}`);beep(110,.25,"sawtooth");navigator.vibrate&&navigator.vibrate([200,60,200])}
-function shotFx(){if(weapon==="shotgun"||weapon==="sniper")$("app").animate([{transform:"translate(0,0)"},{transform:"translate(0,6px)"},{transform:"translate(0,0)"}],{duration:180});beep(weapon==="sniper"?260:weapon==="shotgun"?140:weapon==="crossbow"?900:420,weapon==="crossbow"?.03:.07,weapon==="crossbow"?"sine":"sawtooth");navigator.vibrate&&navigator.vibrate(15)}
+function hurtFx(n,part){const f=$("flash");f.classList.add("show");setTimeout(()=>f.classList.remove("show"),70);toast(`ZÁSAH ${part?"– "+part:""} −${n}`);SND.hurt();vmS.kv+=6;vmS.rzv+=(Math.random()-.5)*60;navigator.vibrate&&navigator.vibrate([180,60,180]);updateHud()}
+function shotFx(W){(SND[weapon]||SND.pistol)();muzzle();vmS.kv+=W.kick*9;vmS.rzv+=(Math.random()-.5)*W.kick*40;vmS.flash=.06;
+  if(zoom>1){vid.animate([{transform:`scale(${zoom}) translateY(0)`},{transform:`scale(${zoom}) translateY(-${8*W.kick}px)`},{transform:`scale(${zoom}) translateY(0)`}],{duration:260})}
+  navigator.vibrate&&navigator.vibrate(W.kick>1?35:12)}
 function setStatus(h){$("status").innerHTML=h}
-function status(){}
-function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-let ac=null;function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}
-function beep(f,d,type="sine"){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=.12;g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+setMode(false);
+if("serviceWorker" in navigator&&location.protocol==="https:"){navigator.serviceWorker.register("sw.js").catch(()=>{})}
+
 </script>
 </body>
 </html>
