@@ -488,7 +488,7 @@ body.inplay .lwtop{display:flex}
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 49</p>
+        <p class="ver">verze 50</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
@@ -3907,15 +3907,15 @@ function vm3Load(){if(VM3.ready||VM3.loading||VM3.failed)return;VM3.loading=true
   const go=()=>{try{vm3Init();VM3.ready=true;VM3.on=true;document.body.classList.add("vm3d");vm3Set(weapon);VM3.dirty=true}catch(e){console.warn("3D zbraň",e);VM3.failed=true}};
   if(window.THREE)return go();const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js";s.crossOrigin="anonymous";s.onload=go;s.onerror=()=>{VM3.failed=true};document.head.append(s)}
 function vm3Init(){const T=THREE;const cv=document.createElement("canvas");cv.id="vm3";$("vmWrap").after(cv);VM3.cv=cv;
-  const r=new T.WebGLRenderer({canvas:cv,alpha:true,antialias:true,powerPreference:"high-performance"});r.setClearColor(0,0);r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.3;VM3.r=r;
+  const r=new T.WebGLRenderer({canvas:cv,alpha:true,antialias:true,powerPreference:"high-performance"});r.setClearColor(0,0);r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.3;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;VM3.r=r;
   const sc=new T.Scene();VM3.sc=sc;const cam=new T.PerspectiveCamera(46,1,.01,10);VM3.cam=cam;
   // prostředí pro odlesky kovu (měkké „studio“)
   const es=new T.Scene();const room=new T.Mesh(new T.BoxGeometry(6,6,6),new T.MeshBasicMaterial({color:0x34322f,side:T.BackSide}));es.add(room);
   const pan=(c,x,y,z,w,h,ry,rx)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:c,side:T.DoubleSide}));m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,0);es.add(m)};
   pan(0xffffff,0,2.9,0,4,2,0,Math.PI/2);pan(0xe8ecf0,-2.9,.6,0,2.6,1.4,Math.PI/2);pan(0xffe6cc,2.9,.3,-.5,1.6,2.2,-Math.PI/2);pan(0xa8a49c,0,0,-2.9,5,1.2,0);
-  const pm=new T.PMREMGenerator(r);sc.environment=pm.fromScene(es,.04).texture;pm.dispose();
+  const pm=new T.PMREMGenerator(r);sc.environment=pm.fromScene(es,.04).texture;pm.dispose();if('environmentIntensity' in sc)sc.environmentIntensity=1.5;
   VM3.hemi=new T.HemisphereLight(0xf2f0ea,0x3a3328,.6);sc.add(VM3.hemi);
-  const key=new T.DirectionalLight(0xffffff,2.2);key.position.set(-.6,1,.5);sc.add(key);const rim=new T.DirectionalLight(0xdfe9ff,.8);rim.position.set(1,.3,-1);sc.add(rim);
+  const key=new T.DirectionalLight(0xffffff,2.4);key.position.set(-.5,1,.35);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-.5;key.shadow.camera.right=.5;key.shadow.camera.top=.5;key.shadow.camera.bottom=-.5;key.shadow.camera.near=.05;key.shadow.camera.far=3;key.shadow.bias=-.0006;key.shadow.normalBias=.002;sc.add(key);sc.add(key.target);VM3.key=key;const rim=new T.DirectionalLight(0xdfe9ff,.8);rim.position.set(1,.3,-1);sc.add(rim);
   VM3.flashL=new T.PointLight(0xffb060,0,1.2,2);sc.add(VM3.flashL);
   VM3.rig=new T.Group();sc.add(VM3.rig);
   addEventListener("resize",vm3Size);vm3Size()}
@@ -3929,15 +3929,43 @@ function woodTex(dark){const T=THREE,S=512,c=document.createElement("canvas");c.
   for(let j=0;j<S;j++)for(let i=0;i<S;i++){const w=_fbm(n1,i/140,j/30,4)*7,g=.5+.5*Math.sin(j/3.2+w*2.6),k=_fbm(n2,i/40,j/8,3);let t=Math.pow(g,2.2)*.55+k*.45;const o=(j*S+i)*4;
     d[o]=A[0]+(B[0]-A[0])*t;d[o+1]=A[1]+(B[1]-A[1])*t;d[o+2]=A[2]+(B[2]-A[2])*t;d[o+3]=255}
   x.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(3.2,3.2);t.anisotropy=4;return t}
+// výšková mapa → normálová mapa (pro jemný reliéf: zrno oceli, kresba dřeva, tkanina)
+function hToNormal(h,S,str){const c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d"),im=x.createImageData(S,S),d=im.data;
+  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const l=h[j*S+((i-1+S)%S)],r=h[j*S+((i+1)%S)],u=h[((j-1+S)%S)*S+i],dn=h[((j+1)%S)*S+i];let nx=(l-r)*str,ny=(u-dn)*str,nz=1;const L=Math.hypot(nx,ny,nz);const o=(j*S+i)*4;d[o]=(nx/L*.5+.5)*255;d[o+1]=(ny/L*.5+.5)*255;d[o+2]=(nz/L*.5+.5)*255;d[o+3]=255}
+  x.putImageData(im,0,0);return c}
+function toCanvas(S,f){const c=document.createElement("canvas");c.width=c.height=S;const x=c.getContext("2d"),im=x.createImageData(S,S),d=im.data;for(let j=0;j<S;j++)for(let i=0;i<S;i++){const v=f(i,j),o=(j*S+i)*4;d[o]=v[0];d[o+1]=v[1];d[o+2]=v[2];d[o+3]=255}x.putImageData(im,0,0);return c}
+function ptex(kind){const S=512,T=THREE,n1=_vnoise(32,11),n2=_vnoise(32,29),n3=_vnoise(32,47),h=new Float32Array(S*S),col=new Float32Array(S*S),rgh=new Float32Array(S*S);
+  if(kind==="steel"){// opalovaná ocel: jemné zrno, šmouhy, škrábance a odřená místa
+    for(let j=0;j<S;j++)for(let i=0;i<S;i++){const k=j*S+i,g=_fbm(n1,i/6,j/6,3),w=_fbm(n2,i/70,j/70,4);h[k]=g*.6;col[k]=w;rgh[k]=.32+w*.22+g*.06}
+    const r=_rng(5);for(let s=0;s<90;s++){let x=r()*S,y=r()*S;const a=r()*6.28,L=6+r()*30,lt=r();for(let t=0;t<L;t++){x+=Math.cos(a);y+=Math.sin(a)*.3;const k=((y|0+S)%S)*S+((x|0+S)%S);h[k]-=.25;col[k]=Math.min(1.2,col[k]+.18+lt*.2);rgh[k]=.24}}
+    for(let s=0;s<40;s++){const cx=r()*S,cy=r()*S,R=4+r()*18;for(let y=-R;y<R;y++)for(let x=-R;x<R;x++){if(x*x+y*y>R*R||_fbm(n3,(cx+x)/5,(cy+y)/5,2)<.5)continue;const k=(((cy+y)|0+S)%S)*S+(((cx+x)|0+S)%S);col[k]+=.3;rgh[k]=.24}}
+    return{map:toCanvas(S,(i,j)=>{const v=col[j*S+i];return[52+v*26,54+v*27,58+v*28]}),rough:toCanvas(S,(i,j)=>{const v=Math.min(1,rgh[j*S+i])*255;return[v,v,v]}),normal:hToNormal(h,S,1.4)}}
+  if(kind==="wood"){// lakovaný ořech/bříza AK: vlákna podél délky
+    for(let j=0;j<S;j++)for(let i=0;i<S;i++){const k=j*S+i,w=_fbm(n1,i/160,j/26,4)*7,g=.5+.5*Math.sin(j/3+w*2.4),pore=_fbm(n2,i/3,j/14,2);h[k]=g*.35+pore*.25;col[k]=Math.pow(g,2)*.6+_fbm(n3,i/50,j/9,3)*.4;rgh[k]=.38+pore*.2}
+    return{map:toCanvas(S,(i,j)=>{const v=col[j*S+i];return[62+v*58,32+v*32,17+v*17]}),rough:toCanvas(S,(i,j)=>{const v=rgh[j*S+i]*255;return[v,v,v]}),normal:hToNormal(h,S,1.6)}}
+  // tkanina (rukavice/rukáv): kepr
+  for(let j=0;j<S;j++)for(let i=0;i<S;i++){const k=j*S+i,tw=((i+j)%8<4)?1:0,f=_fbm(n1,i/4,j/4,2);h[k]=tw*.5+f*.5;col[k]=f*.7+_fbm(n2,i/40,j/40,3)*.6;rgh[k]=.8+f*.15}
+  return{map:toCanvas(S,(i,j)=>{const v=col[j*S+i];return[200+v*40,200+v*40,200+v*40]}),rough:toCanvas(S,(i,j)=>{const v=Math.min(1,rgh[j*S+i])*255;return[v,v,v]}),normal:hToNormal(h,S,1.3)}}
+function texSet(kind,rep){const T=THREE,P=ptex(kind),mk=(c,srgb)=>{const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=4;if(srgb)t.colorSpace=T.SRGBColorSpace;return t};return{map:mk(P.map,true),roughnessMap:mk(P.rough),normalMap:mk(P.normal)}}
 function vm3Mats(){if(VM3.M)return VM3.M;const T=THREE;const S=(c,m,r,o)=>new T.MeshStandardMaterial(Object.assign({color:c,metalness:m,roughness:r},o||{}));
+  const st=texSet("steel",9),wd=texSet("wood",4),fb=texSet("fabric",22),fb2=texSet("fabric",10);
   VM3.M={body:S(0x2c3035,.6,.4),anod:S(0x3a3e44,.62,.42),dark:S(0x18191c,.4,.55),metal:S(0x26282b,.92,.26),poly:S(0x1d1f22,.08,.72),
-    steel:S(0x3b3f45,.82,.34),park:S(0x3a3b3a,.55,.58),blk:S(0x141518,.5,.5),
-    wood:S(0xffffff,0,.42,{map:woodTex(false)}),woodD:S(0xffffff,0,.4,{map:woodTex(true)}),bakel:S(0x6a2d16,.05,.36),
+    steel:new T.MeshStandardMaterial({color:0xffffff,metalness:.85,roughness:1,map:st.map,roughnessMap:st.roughnessMap,normalMap:st.normalMap,normalScale:new T.Vector2(.6,.6)}),
+    park:S(0x3a3b3a,.55,.58),blk:new T.MeshStandardMaterial({color:0x8a8a8a,metalness:.7,roughness:1,map:st.map,roughnessMap:st.roughnessMap,normalMap:st.normalMap,normalScale:new T.Vector2(.4,.4)}),
+    wood:new T.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:1,map:wd.map,roughnessMap:wd.roughnessMap,normalMap:wd.normalMap,normalScale:new T.Vector2(.5,.5),clearcoat:.55,clearcoatRoughness:.35}),
+    woodD:new T.MeshPhysicalMaterial({color:0x9a8a80,metalness:0,roughness:1,map:wd.map,roughnessMap:wd.roughnessMap,normalMap:wd.normalMap,clearcoat:.4,clearcoatRoughness:.4}),
+    bakel:new T.MeshPhysicalMaterial({color:0x6b2c18,metalness:0,roughness:.42,clearcoat:.5,clearcoatRoughness:.3,normalMap:st.normalMap,normalScale:new T.Vector2(.15,.15)}),
     glow:S(0x0a2a12,0,.4,{emissive:0x3bff6a,emissiveIntensity:2.2}),
     glass:new T.MeshPhysicalMaterial({color:0x9fd0ff,metalness:0,roughness:.04,transparent:true,opacity:.12,depthWrite:false}),
     lens:S(0x0a1a24,.9,.08,{emissive:0x1a70a0,emissiveIntensity:.35}),
-    brass:S(0xc9a04a,.95,.3),glove:S(0x1e1f1f,.05,.82),pad:S(0x55554e,.1,.65),knuck:S(0x8a7a5e,.3,.5),
-    sleeve:S(0x5e5b3c,0,.96),sleeveD:S(0x4c4a31,0,.97),patch:S(0xa88a56,.08,.8),skin:S(0xc4906e,0,.6),nail:S(0xd9b3a0,0,.35)};
+    brass:S(0xc9a04a,.95,.3),
+    glove:new T.MeshStandardMaterial({color:0x2a2b28,metalness:0,roughness:1,map:fb.map,roughnessMap:fb.roughnessMap,normalMap:fb.normalMap,normalScale:new T.Vector2(.7,.7)}),
+    gpalm:new T.MeshStandardMaterial({color:0x4a4436,metalness:0,roughness:.75,normalMap:fb.normalMap,normalScale:new T.Vector2(.4,.4)}),
+    pad:new T.MeshStandardMaterial({color:0x2c2d2a,metalness:.05,roughness:.7,normalMap:st.normalMap,normalScale:new T.Vector2(.3,.3)}),
+    knuck:S(0x8a7a5e,.3,.5),
+    sleeve:new T.MeshStandardMaterial({color:0x6d6b48,metalness:0,roughness:1,map:fb2.map,roughnessMap:fb2.roughnessMap,normalMap:fb2.normalMap,normalScale:new T.Vector2(.9,.9),side:T.DoubleSide}),
+    sleeveD:new T.MeshStandardMaterial({color:0x56553a,metalness:0,roughness:1,map:fb2.map,normalMap:fb2.normalMap,side:T.DoubleSide}),
+    patch:S(0xa88a56,.08,.8),skin:S(0xc4906e,0,.6),nail:S(0xd9b3a0,0,.35)};
   return VM3.M}
 // cesta tvaru: [x,y] = úsečka, [x,y,cx,cy] = oblouk přes řídicí bod
 function vpath(sh,pts){pts.forEach((p,i)=>{if(!i)sh.moveTo(p[0],p[1]);else if(p.length>2)sh.quadraticCurveTo(p[2],p[3],p[0],p[1]);else sh.lineTo(p[0],p[1])});return sh}
@@ -3986,24 +4014,28 @@ function vholo(M,y0,zr,mini){const T=THREE,g=new T.Group(),L=mini?.06:.095,W=min
 // kapsle mezi dvěma body (články prstů)
 function vseg(a,b,r,mat){const T=THREE;const A=new T.Vector3(a[0],a[1],a[2]),B=new T.Vector3(b[0],b[1],b[2]);const d=B.clone().sub(A),L=d.length();const m=new T.Mesh(new T.CapsuleGeometry(r,Math.max(.0001,L),6,14),mat);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return m}
 function vell(r,sx,sy,sz,mat){const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),mat);m.scale.set(sx,sy,sz);return m}
-// ruka (holá, realistická) + rukáv uniformy; počátek = střed úchopu, osa úchopu = y, prsty obepínají zepředu (-z)
-function vhand(M,left){const T=THREE,g=new T.Group(),sx=left?-1:1,S=M.skin;g.userData.hand=1;
-  const F=[[.019,.0082,1],[.0025,.0086,1.06],[-.0138,.0082,1],[-.029,.0072,.84]];
-  for(const [y,r,k] of F){const k0=[sx*.026,y,.006],p1=[sx*.021,y-.001,-.022*k],p2=[-sx*.003,y-.002,-.03*k],p3=[-sx*.019,y-.003,-.016*k];
-    g.add(vseg(k0,p1,r,S));g.add(vseg(p1,p2,r*.94,S));g.add(vseg(p2,p3,r*.86,S));
-    const nail=vell(r*.62,.55,.35,1,M.nail);nail.position.set(-sx*.022,y-.003,-.012*k);nail.lookAt(new T.Vector3(-sx*.06,y,-.0));g.add(nail)}
-  const palm=vell(.03,.62,1.22,1.05,S);palm.position.set(sx*.021,-.005,.019);palm.rotation.z=sx*.08;g.add(palm);
-  const back=vell(.028,.38,1.12,1.05,S);back.position.set(sx*.031,.0,.01);g.add(back);
-  const thenar=vell(.017,.85,1.1,.95,S);thenar.position.set(sx*.004,.012,.03);g.add(thenar);
-  const t0=[sx*.01,.02,.032],t1=[-sx*.008,.036,.018],t2=[-sx*.022,.034,-.004];g.add(vseg(t0,t1,.0105,S));g.add(vseg(t1,t2,.0094,S));
-  const tn=vell(.006,.55,.35,1,M.nail);tn.position.set(-sx*.024,.039,-.006);tn.rotation.x=-.4;g.add(tn);
-  // zápěstí, předloktí a rukáv
-  g.add(vseg([sx*.02,-.026,.034],[sx*.02,-.05,.08],.022,S));
+// ruka v taktické rukavici + rukáv uniformy; počátek = střed úchopu, osa úchopu = y, prsty obepínají zepředu (-z)
+function vhand(M,left){const T=THREE,g=new T.Group(),sx=left?-1:1,G=M.glove;g.userData.hand=1;
+  const F=[[.019,.0092,1],[.0025,.0096,1.06],[-.0138,.0092,1],[-.029,.0082,.84]];
+  for(const [y,r,k] of F){const k0=[sx*.027,y,.006],p1=[sx*.021,y-.001,-.022*k],p2=[-sx*.003,y-.002,-.03*k],p3=[-sx*.019,y-.003,-.016*k];
+    g.add(vseg(k0,p1,r,G));g.add(vseg(p1,p2,r*.95,G));g.add(vseg(p2,p3,r*.88,G));
+    // tvrzené chrániče kloubů a švy na článcích
+    const kp=vell(r*1.05,.6,.75,.9,M.pad);kp.position.set(sx*.026,y,-.004*k);g.add(kp);
+    const sm=vell(r*.75,.5,.6,.7,M.pad);sm.position.set(sx*.016,y-.001,-.027*k);g.add(sm)}
+  const palm=vell(.031,.64,1.24,1.06,M.gpalm);palm.position.set(sx*.02,-.005,.019);palm.rotation.z=sx*.08;g.add(palm);
+  const back=vell(.03,.42,1.14,1.06,G);back.position.set(sx*.031,.0,.01);g.add(back);
+  const plate=vell(.022,.22,.9,.95,M.pad);plate.position.set(sx*.041,.004,.004);g.add(plate);
+  const thenar=vell(.018,.85,1.1,.95,M.gpalm);thenar.position.set(sx*.004,.012,.03);g.add(thenar);
+  const t0=[sx*.01,.02,.032],t1=[-sx*.008,.036,.018],t2=[-sx*.022,.034,-.004];g.add(vseg(t0,t1,.0112,G));g.add(vseg(t1,t2,.0102,G));
+  // manžeta rukavice se suchým zipem
+  g.add(vseg([sx*.02,-.026,.034],[sx*.02,-.05,.08],.025,G));
+  const strap=new T.Mesh(new T.CylinderGeometry(.0278,.0278,.016,20),M.pad);strap.position.set(sx*.02,-.04,.058);strap.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(0,-.024,.046).normalize());g.add(strap);
   const arm=new T.Group();arm.userData.arm=1;arm.position.set(sx*.02,-.05,.08);arm.lookAt(new T.Vector3(sx*.02,-.05-.42,.08+1));
-  const sl=new T.Mesh(new T.CylinderGeometry(.04,.055,.42,20,1,true),M.sleeve);sl.rotation.x=Math.PI/2;sl.position.z=.24;sl.userData.sleeve=1;arm.add(sl);
-  const cuff=new T.Mesh(new T.TorusGeometry(.039,.009,10,24),M.sleeve);cuff.position.z=.035;arm.add(cuff);
-  const fold=new T.Mesh(new T.CylinderGeometry(.043,.041,.05,20,1,true),M.sleeveD);fold.rotation.x=Math.PI/2;fold.position.z=.06;arm.add(fold);
-  const fa=vseg([0,0,-.01],[0,0,.06],.024,S);arm.add(fa);
+  const SL=left?.6:.42;const sl=new T.Mesh(new T.CylinderGeometry(.042,.042+SL*.03,SL,24,10,true),M.sleeve);sl.rotation.x=Math.PI/2;sl.position.z=.03+SL/2;sl.userData.sleeve=1;
+  {const P=sl.geometry.attributes.position;for(let i=0;i<P.count;i++){const yy=P.getY(i),xx=P.getX(i),zz=P.getZ(i),a=Math.atan2(zz,xx),w=1+.025*Math.sin(yy*38+a*2)+.015*Math.sin(a*3+yy*15);P.setX(i,xx*w);P.setZ(i,zz*w)}sl.geometry.computeVertexNormals()}
+  arm.add(sl);
+  {const f=new T.Mesh(new T.TorusGeometry(.0425,.006,10,28),M.sleeveD);f.position.z=.03;arm.add(f)}
+  const fold=new T.Mesh(new T.CylinderGeometry(.044,.042,.06,24,1,true),M.sleeve);fold.rotation.x=Math.PI/2;fold.position.z=.06;arm.add(fold);
   g.add(arm);
   return g}
 // železná mířidla: zadní hledí s V-zářezem (deska v rovině xy)
@@ -4013,30 +4045,58 @@ let VM3_LH=[1.8,-.4,-1.3];
 // každá zbraň: g, sightY (osa míření), sightZ (zadní konec zaměřovače), muzzle, laser, mag, pump, lh, adsZ
 function vm3Build(k){const T=THREE,M=vm3Mats(),g=new T.Group(),o={g,k};const A=m=>{g.add(m);return m};
   const tguard=(z,y,l)=>{A(at(vbox(.012,.004,l,M.steel),0,y-.024,z-l/2));A(at(vbox(.012,.024,.004,M.steel),0,y-.012,z-l));A(vp([[z-.012,y],[z-.018,y],[z-.02,y-.016],[z-.015,y-.02],[z-.012,y-.012]],.006,M.steel,0))};
-  if(k==="rifle"){// ---- AK-47 ----
-    A(vp([[0,-.028],[-.25,-.028],[-.25,.018],[-.24,.024],[-.02,.024],[0,.02]],.03,M.steel,.002));
-    A(vp([[.008,.014],[-.228,.014],[-.228,.024],[-.22,.031,-.228,.03],[-.01,.031],[.008,.026,.008,.031]],.034,M.steel,.002));
-    for(let i=0;i<3;i++)A(at(vbox(.036,.002,.006,M.steel),0,.031,-.04-i*.07));
-    A(at(vbox(.003,.016,.11,M.blk),.016,.0,-.12));A(at(vbox(.022,.008,.012,M.steel),.022,.012,-.07));
-    A(at(vbox(.004,.009,.17,M.steel),-.016,-.005,-.11,0,0,.04));
-    A(vp([[-.235,.018],[-.292,.018],[-.292,.034],[-.24,.036]],.03,M.steel,.002));{const n=vnotch(.022,.011,.006,.0055,M.steel,.003);n.position.set(0,.035,-.282);A(n)}
-    A(vp([[-.27,-.03],[-.45,-.028],[-.456,-.02],[-.456,.004],[-.45,.009],[-.27,.009]],.046,M.wood,.007));
-    for(let i=0;i<3;i++)A(at(vbox(.047,.003,.012,M.woodD),0,-.012,-.31-i*.04));
-    A(vp([[-.29,.012],[-.432,.012],[-.432,.024],[-.42,.034,-.432,.034],[-.3,.034],[-.29,.026,-.29,.034]],.032,M.wood,.006));
-    A(at(vcyl(.0085,.075,M.steel,16),0,.022,-.47));A(at(vcyl(.0088,.39,M.steel,20),0,0,-.45));
-    A(at(vbox(.022,.038,.028,M.steel),0,.01,-.515));
-    A(vp([[-.588,.004],[-.616,.004],[-.611,.03],[-.594,.03]],.02,M.steel,.002));A(at(vbox(.005,.013,.003,M.steel),0,.0355,-.603));for(const x of [-.011,.011])A(at(vbox(.0032,.026,.012,M.steel),x,.041,-.603));
-    A(at(vcyl(.011,.035,M.steel,16),0,0,-.66));A(at(vbox(.024,.008,.012,M.steel),0,.01,-.67));
-    // zakřivený zásobník
-    const mg=new T.Group();mg.add(vp([[0,0],[-.052,0],[-.106,-.164,-.07,-.09],[-.1,-.178],[-.052,-.174],[-.004,-.012,-.018,-.09]],.026,M.steel,.003));
-    for(let i=0;i<4;i++)mg.add(at(vbox(.028,.004,.03,M.blk),0,-.03-i*.034,-.03-i*.016));
-    mg.position.set(0,-.028,-.1);A(mg);o.mag=mg;o.mag0=mg.position.clone();
-    tguard(-.035,-.028,.058);
-    A(vp([[-.02,-.028],[-.05,-.028],[-.04,-.122],[-.008,-.126],[.008,-.114],[-.004,-.034]],.03,M.bakel,.006));
-    A(vp([[.0,.016],[.255,-.03],[.26,-.04],[.26,-.13],[.25,-.135],[.13,-.085,.18,-.105],[.06,-.055],[.0,-.04]],.036,M.wood,.007));
-    A(vp([[.258,-.028],[.268,-.03],[.268,-.137],[.258,-.135]],.037,M.steel,.002));
-    o.sightY=.042;o.sightZ=-.282;o.muzzle=new T.Vector3(0,0,-.68);
-    const rh=vhand(M,false);rh.position.set(0,-.075,-.024);rh.rotation.set(-.29,0,0);A(rh);o.rh=rh;
+  if(k==="rifle"){// ---- AK-47 (AKM): 880 mm, hlaveň 415 mm, záměrná 378 mm ----
+    const ST=M.steel,BK=M.blk,WD=M.wood;
+    // pouzdro závěru (lisovaný plech) – boky s prolisy nad šachtou zásobníku
+    A(vp([[0,-.034],[-.24,-.034],[-.24,.016],[-.232,.02],[-.012,.02],[0,.014]],.029,ST,.0018));
+    for(const sxx of [-1,1]){A(at(vbox(.002,.012,.046,BK),sxx*.0146,-.022,-.137));A(at(vbox(.0016,.006,.03,ST),sxx*.0148,.004,-.2))}
+    // nýty předního a zadního čepu
+    for(const [z,y] of [[-.228,-.02],[-.212,-.02],[-.228,.004],[-.012,-.022],[-.012,.002],[-.03,-.024]])for(const sxx of [-1,1]){const r=new T.Mesh(new T.SphereGeometry(.0022,8,6),ST);r.position.set(sxx*.0148,y,z);r.scale.set(.5,1,1);A(r)}
+    // víko závěru s výztužnými žebry (AKM) a zadní západkou
+    A(vp([[.004,.014],[-.226,.014],[-.226,.022],[-.218,.03,-.226,.029],[-.01,.03],[.004,.025,.004,.03]],.033,ST,.0022));
+    for(let i=0;i<8;i++)A(at(vbox(.0335,.0014,.004,ST),0,.0302,-.035-i*.022));
+    A(at(vbox(.01,.007,.012,ST),0,.026,.006));
+    // výhozné okénko, napínací páka (vpravo) a páka pojistky
+    A(at(vbox(.002,.014,.07,M.dark),.0152,.009,-.115));A(at(vbox(.004,.01,.09,ST),.0158,.013,-.11));
+    {const ch=new T.Mesh(new T.CylinderGeometry(.0038,.005,.024,12),ST);ch.rotation.z=Math.PI/2;ch.position.set(.028,.014,-.07);A(ch);const kn=new T.Mesh(new T.SphereGeometry(.0058,12,8),ST);kn.position.set(.04,.014,-.07);A(kn)}
+    {const sel=vp([[0,0],[-.15,.004],[-.155,.01],[-.15,.016],[-.02,.012],[.006,.016],[.008,.006]],.003,ST,.0006);sel.position.set(.0165,-.008,-.03);A(sel)}
+    // blok hledí s listovým hledím (zářez V vzadu) – záměrná osa y=.041
+    A(vp([[-.222,.016],[-.292,.016],[-.292,.03],[-.27,.036],[-.222,.034]],.026,ST,.002));
+    {const leaf=vp([[-.226,.032],[-.29,.034],[-.29,.037],[-.226,.035]],.019,ST,.0008);A(leaf);const n=vnotch(.022,.012,.006,.0055,ST,.003);n.position.set(0,.032,-.231);A(n);A(at(vbox(.024,.006,.008,ST),0,.034,-.252))}
+    // spodní předpažbí (ořech) s prohlubněmi pro prsty a ocelovou objímkou
+    A(vp([[-.29,-.03],[-.33,-.034],[-.39,-.034,-.36,-.04],[-.432,-.03],[-.44,-.024],[-.44,.006],[-.432,.01],[-.29,.01]],.046,WD,.008));
+    for(const z of [-.336,-.38,-.418]){const gr=new T.Mesh(new T.CylinderGeometry(.0242,.0242,.006,16,1,true,0,Math.PI),M.woodD);gr.rotation.set(0,0,Math.PI/2);gr.position.set(0,-.012,z);A(gr)}
+    A(at(vcyl(.026,.012,ST,24),0,-.01,-.445));A(at(vcyl(.026,.01,ST,24),0,-.01,-.287));
+    // plynová trubice s horním předpažbím (žebrované)
+    A(at(vcyl(.0095,.17,ST,18),0,.024,-.39));
+    A(vp([[-.3,.014],[-.44,.014],[-.44,.026],[-.432,.035,-.44,.035],[-.308,.035],[-.3,.027,-.3,.035]],.03,WD,.006));
+    for(let i=0;i<4;i++)A(at(vbox(.031,.002,.006,M.woodD),0,.033,-.33-i*.028));
+    // hlaveň, plynový blok (45°), čisticí tyč, objímka hledí a muška s ušima
+    A(at(vcyl(.0085,.38,ST,20),0,0,-.43));
+    A(vp([[-.47,-.012],[-.51,-.012],[-.51,.016],[-.495,.032],[-.47,.032]],.022,ST,.002));
+    A(at(vcyl(.0028,.33,ST,8),0,-.015,-.44));
+    A(vp([[-.595,-.006],[-.628,-.006],[-.622,.03],[-.6,.03]],.019,ST,.002));
+    A(at(vbox(.005,.012,.003,ST),0,.035,-.61));for(const x of [-.011,.011])A(at(vbox(.0032,.026,.012,ST),x,.041,-.61));
+    // šikmá úsťová brzda AKM
+    A(vp([[-.628,-.011],[-.66,-.009],[-.66,.006],[-.628,.011]],.022,ST,.003));
+    A(at(vcyl(.0042,.004,M.dark,10),0,0,-.6625));
+    // zakřivený zásobník (ocel) s výztužnými žebry
+    const mg=new T.Group();mg.add(vp([[0,0],[-.05,0],[-.098,-.16,-.064,-.085],[-.093,-.175],[-.05,-.171],[-.004,-.012,-.017,-.088]],.026,ST,.0025));
+    for(let i=0;i<5;i++){const t=i/4,zf=-.004-t*.08,yy=-.02-t*.13;mg.add(at(vbox(.0275,.0034,.026,ST),0,yy,zf-.012-t*.006,-.35*t))}
+    mg.add(at(vbox(.03,.008,.054,ST),0,-.172,-.074,-.32));
+    mg.position.set(0,-.034,-.118);A(mg);o.mag=mg;o.mag0=mg.position.clone();
+    A(at(vbox(.03,.008,.012,ST),0,-.036,-.11));
+    // lučík a spoušť
+    A(vp([[-.04,-.034],[-.042,-.06],[-.05,-.062],[-.11,-.062],[-.118,-.05],[-.118,-.034],[-.112,-.034],[-.11,-.055],[-.05,-.056],[-.046,-.034]],.012,ST,.001));
+    A(vp([[-.07,-.034],[-.076,-.034],[-.078,-.046],[-.073,-.052],[-.07,-.044]],.006,ST,0));
+    // pažbička (bakelit) a dřevěná pažba se šroubovanou botkou
+    A(vp([[-.022,-.034],[-.052,-.034],[-.044,-.124,-.05,-.08],[-.01,-.13],[.008,-.118],[-.006,-.04,.004,-.08]],.031,M.bakel,.006));
+    for(let i=0;i<5;i++)A(at(vbox(.032,.002,.018,M.bakel),0,-.06-i*.013,-.02+i*.004,-.25));
+    A(vp([[.0,.016],[.24,-.03],[.244,-.04],[.244,-.13],[.234,-.136],[.13,-.088,.18,-.11],[.06,-.058],[.02,-.046],[.0,-.042]],.036,WD,.008));
+    A(vp([[.242,-.028],[.252,-.03],[.252,-.138],[.242,-.136]],.037,ST,.002));
+    {const sw=new T.Mesh(new T.TorusGeometry(.008,.0018,6,14),ST);sw.position.set(-.012,-.05,.1);sw.rotation.y=Math.PI/2;A(sw)}
+    o.sightY=.041;o.sightZ=-.231;o.frontZ=-.61;o.muzzle=new T.Vector3(0,0,-.665);
+    const rh=vhand(M,false);rh.position.set(0,-.078,-.026);rh.rotation.set(-.29,0,0);A(rh);o.rh=rh;
     const lh=vhand(M,true);lh.position.set(0,-.012,-.37);lh.rotation.set(...VM3_LH);A(lh);o.lh=lh;
   }else if(k==="smg"){// ---- PPŠ-41 s bubnovým zásobníkem ----
     A(vp([[0,-.02],[-.2,-.02],[-.2,.024],[-.19,.03,-.2,.03],[-.01,.03],[0,.026,0,.03]],.036,M.steel,.003));
@@ -4050,7 +4110,7 @@ function vm3Build(k){const T=THREE,M=vm3Mats(),g=new T.Group(),o={g,k};const A=m
     const mg=new T.Group();const drum=new T.Mesh(new T.CylinderGeometry(.062,.062,.034,40),M.steel);drum.rotation.z=Math.PI/2;drum.position.set(0,-.085,0);mg.add(drum);
     const cap=new T.Mesh(new T.CylinderGeometry(.05,.05,.004,40),M.blk);cap.rotation.z=Math.PI/2;cap.position.set(.018,-.085,0);mg.add(cap);mg.add(at(vbox(.024,.04,.032,M.steel),0,-.02,0));
     mg.position.set(0,-.022,-.12);A(mg);o.mag=mg;o.mag0=mg.position.clone();
-    {const n=vnotch(.02,.014,.006,.005,M.steel,.003);n.position.set(0,.03,-.035);A(n);A(at(vbox(.024,.004,.03,M.steel),0,.031,-.03))}o.sightY=.038;o.sightZ=-.035;o.muzzle=new T.Vector3(0,.006,-.44);
+    {const n=vnotch(.02,.014,.006,.005,M.steel,.003);n.position.set(0,.03,-.035);A(n);A(at(vbox(.024,.004,.03,M.steel),0,.031,-.03))}o.sightY=.038;o.sightZ=-.035;o.frontZ=-.418;o.muzzle=new T.Vector3(0,.006,-.44);
     const rh=vhand(M,false);rh.position.set(0,-.058,.03);rh.rotation.set(-.9,0,0);A(rh);o.rh=rh;
     const lh=vhand(M,true);lh.position.set(0,-.004,-.3);lh.rotation.set(...VM3_LH);A(lh);o.lh=lh;
   }else if(k==="pistol"){// ---- Colt 1911 s mini kolimátorem ----
@@ -4063,7 +4123,7 @@ function vm3Build(k){const T=THREE,M=vm3Mats(),g=new T.Group(),o={g,k};const A=m
     A(vp([[-.012,-.026],[-.05,-.026],[-.042,-.108],[-.012,-.112],[.004,-.1],[.004,-.034]],.029,M.woodD,.003));
     A(vp([[.012,-.012],[.032,-.014],[.032,-.006],[.01,-.002]],.02,M.steel,.002));A(at(vbox(.008,.012,.008,M.steel),0,.022,.01,.4));
     const mg=new T.Group();mg.add(at(vbox(.026,.008,.042,M.steel),0,-.126,-.026));A(mg);o.mag=mg;o.mag0=mg.position.clone();
-    o.sightY=.036;o.sightZ=-.012;o.muzzle=new T.Vector3(0,.013,-.205);
+    o.sightY=.036;o.sightZ=-.012;o.frontZ=-.185;o.muzzle=new T.Vector3(0,.013,-.205);
     const rh=vhand(M,false);rh.position.set(0,-.068,-.024);rh.rotation.set(-.2,0,0);A(rh);o.rh=rh;
     const lh=vhand(M,true);lh.position.set(-.02,-.08,-.03);lh.rotation.set(-.2,-.5,.3);A(lh);o.lh=lh;
   }else if(k==="shotgun"){// ---- Winchester 1897 „trench“ ----
@@ -4078,7 +4138,7 @@ function vm3Build(k){const T=THREE,M=vm3Mats(),g=new T.Group(),o={g,k};const A=m
     tguard(-.04,-.032,.05);
     A(vp([[.0,.012],[.27,-.03],[.275,-.04],[.275,-.125],[.26,-.13],[.13,-.08,.2,-.1],[.0,-.032]],.038,M.wood,.007));
     A(vp([[.272,-.028],[.282,-.03],[.282,-.132],[.272,-.13]],.039,M.steel,.002));
-    o.sightY=.033;o.sightZ=-.002;o.muzzle=new T.Vector3(0,.014,-.675);
+    o.sightY=.033;o.sightZ=-.002;o.frontZ=-.665;o.muzzle=new T.Vector3(0,.014,-.675);
     const rh=vhand(M,false);rh.position.set(0,-.052,.035);rh.rotation.set(-1.0,0,0);A(rh);o.rh=rh;
     const lh=vhand(M,true);lh.rotation.set(...VM3_LH);pump.add(at(lh,0,-.014,-.075));o.lh=lh;
   }else{// ---- Kar98k s puškohledem ----
@@ -4094,7 +4154,7 @@ function vm3Build(k){const T=THREE,M=vm3Mats(),g=new T.Group(),o={g,k};const A=m
     A(at(vcyl(.009,.02,M.blk,16).rotateX(Math.PI/2)||new T.Group(),0,SY+.02,-.1));A(at(vcyl(.009,.02,M.blk,16).rotateZ(Math.PI/2)||new T.Group(),.02,SY,-.1));
     A(at(vbox(.018,.042,.016,M.steel),0,.036,-.02));A(at(vbox(.018,.042,.016,M.steel),0,.036,-.19));
     const lens=new T.Mesh(new T.CircleGeometry(.023,28),M.lens);lens.position.set(0,SY,-.286);lens.rotation.y=Math.PI;A(lens);
-    o.sightY=SY;o.sightZ=.07;o.muzzle=new T.Vector3(0,.006,-.775);
+    o.sightY=SY;o.sightZ=.07;o.frontZ=-.28;o.muzzle=new T.Vector3(0,.006,-.775);
     const rh=vhand(M,false);rh.position.set(0,-.05,.075);rh.rotation.set(-1.0,0,0);A(rh);o.rh=rh;
     const lh=vhand(M,true);lh.position.set(0,-.012,-.3);lh.rotation.set(...VM3_LH);A(lh);o.lh=lh;
   }
@@ -4105,11 +4165,11 @@ function vm3Build(k){const T=THREE,M=vm3Mats(),g=new T.Group(),o={g,k};const A=m
   const fl=new T.Group();fl.add(new T.Mesh(new T.PlaneGeometry(.15,.15),fm));const p2=new T.Mesh(new T.PlaneGeometry(.2,.07),fm);p2.rotation.y=Math.PI/2;p2.position.z=-.04;fl.add(p2);const p3=p2.clone();p3.rotation.set(Math.PI/2,Math.PI/2,0);fl.add(p3);
   fl.position.copy(o.muzzle);fl.visible=false;g.add(fl);o.flash=fl;
   // předloktí vždy vede dozadu dolů k hráči (nikdy přes zaměřovač)
-  g.updateMatrixWorld(true);for(const [h,dir] of [[o.rh,[.22,-.6,1]],[o.lh,[-.4,-.8,.55]]]){if(!h)continue;h.traverse(m=>{if(m.userData.arm){const p=new T.Vector3();m.getWorldPosition(p);m.lookAt(p.add(new T.Vector3(...dir).normalize()))}})}
+  g.updateMatrixWorld(true);for(const [h,dir] of [[o.rh,[.22,-.6,1]],[o.lh,[-.75,-.75,.35]]]){if(!h)continue;h.traverse(m=>{if(m.userData.arm){const p=new T.Vector3();m.getWorldPosition(p);m.lookAt(p.add(new T.Vector3(...dir).normalize()))}})}
   if(o.lh){o.lh0=o.lh.position.clone();o.lr0=o.lh.rotation.clone()}
-  g.traverse(m=>{if(m.isMesh)m.frustumCulled=false});return o}
+  g.traverse(m=>{if(m.isMesh){m.frustumCulled=false;if(!m.material.transparent){m.castShadow=true;m.receiveShadow=true}}});return o}
 // póza: kde je zbraň „od boku“ a při míření
-const VM3_POSE={rifle:{hip:[.095,-.085,-.17],roll:-.05,s:1},smg:{hip:[.095,-.08,-.17],roll:-.05,s:1},pistol:{hip:[.07,-.06,-.21],roll:-.04,s:1},shotgun:{hip:[.095,-.08,-.17],roll:-.05,s:1},sniper:{hip:[.105,-.09,-.26],roll:-.05,s:1}};
+const VM3_POSE={rifle:{hip:[.14,-.11,-.2],roll:-.16,s:1},smg:{hip:[.095,-.08,-.17],roll:-.05,s:1},pistol:{hip:[.07,-.06,-.21],roll:-.04,s:1},shotgun:{hip:[.095,-.08,-.17],roll:-.05,s:1},sniper:{hip:[.105,-.09,-.26],roll:-.05,s:1}};
 function vm3Set(k){if(!VM3.ready)return;if(!VM3.models[k])VM3.models[k]=vm3Build(k);if(VM3.cur)VM3.rig.remove(VM3.cur.g);VM3.cur=VM3.models[k];VM3.k=k;VM3.rig.add(VM3.cur.g);VM3.port=null;VM3.sk="";vm3Skin();VM3.dirty=true}
 // kamufláž / skin na tělo zbraně
 function vm3Skin(){const M=vm3Mats(),T=THREE;const id=((prof.equip||{}).weapon||{})[weapon]||"std";const tex=typeof skinTex==="function"?skinTex(id):null;const key=id+"|"+tex;if(key===VM3.sk)return;VM3.sk=key;
@@ -4133,9 +4193,10 @@ function vm3Update(dt){if(!VM3.on||!VM3.cur)return;const vis=typeof playing==='u
   const o=VM3.cur,P=VM3_POSE[VM3.k]||VM3_POSE.rifle,a=ease(VM3.ads);
   // cíl při míření: osa mířidel přesně ve středu obrazovky
   const ax=0,ay=-o.sightY,az=o.adsZ;
-  let x=P.hip[0]+(ax-P.hip[0])*a,y=P.hip[1]+(ay-P.hip[1])*a,z=P.hip[2]+(az-P.hip[2])*a;
-  // od boku hlaveň míří přesně do středu obrazovky (cíl ~8 m)
-  const CD=1.3;let rx=(-P.hip[1]/CD)*(1-a),ry=(P.hip[0]/CD)*(1-a),rz=P.roll*(1-a);
+  // zbraň je vždy srovnaná: muška leží na ose pohledu → přesně ve středu obrazovky (tam, kam letí rána). MIŘ ji jen přitáhne blíž.
+  const hz=az-(VM3.k==="pistol"?.05:.05),dy=(VM3.k==="pistol"?.03:.055)*(1-a),fz=Math.abs(o.frontZ||-.5);let x=0,y=ay-dy,z=hz+(az-hz)*a;
+  // zbraň níž a natočená tak, aby špička mušky ležela přesně ve středu obrazovky
+  let rx=Math.atan2(dy,fz+(z<0?0:0)),ry=0,rz=0;void P;
   z+=VM3.kick*.06;y+=VM3.kick*.004;rx+=VM3.kr*.02;ry+=VM3.kx*VM3.kr*.006;
   // přebíjení
   let busy=moving||Math.abs(VM3.ads-prev)>1e-4||VM3.flashT>0||VM3.casings.length>0;
@@ -4154,7 +4215,7 @@ function vm3Update(dt){if(!VM3.on||!VM3.cur)return;const vis=typeof playing==='u
   else{if(o.mag){o.mag.visible=true;o.mag.rotation.x=0}if(o.slide)o.slide.position.z=(now-lastShot<70)?.018:0;if(o.slide&&now-lastShot<120)busy=true}
   if(o.pump&&now-lastShot<WEAPONS.shotgun.cd*.8&&VM3.k==="shotgun"){const p=(now-lastShot)/(WEAPONS.shotgun.cd*.8);const d=p>.25?Math.sin((p-.25)/.75*Math.PI):0;o.pump.position.z+=d*.07;busy=true}
   if(vmS.sw>0){const e=vmS.sw*vmS.sw;y-=e*.25;rx-=e*.6;busy=true}
-  if(innerHeight>innerWidth){const pa=1-a;z-=.11*pa;x*=1-.4*pa;y-=.004*pa}
+  if(innerHeight>innerWidth){const pa=1-a;z-=.06*pa}
   {const port=innerHeight>innerWidth;if(VM3.port!==port){VM3.port=port;for(const k in VM3.models)VM3.models[k].g.traverse(m=>{if(m.userData.sleeve){m.scale.y=1;m.position.z=.26}})}}
   {const hs=a>.55;if(o.slHid!==hs){o.slHid=hs;if(o.lh)o.lh.traverse(m=>{if(m.userData.sleeve||m.parent&&m.parent.type==='Group'&&m.parent!==o.lh&&m.parent.parent===o.lh)m.visible=!hs})}}
   const s=P.s;VM3.rig.position.set(x,y,z);VM3.rig.rotation.set(rx,ry,rz);VM3.rig.scale.setScalar(s*(1-a*.0));
