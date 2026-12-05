@@ -29,7 +29,7 @@ video,#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}body
 #vid{transform-origin:50% 50%}
 /* zbraň v ruce */
 #vmWrap{position:absolute;inset:0;pointer-events:none;will-change:transform}
-#vm{position:absolute;pointer-events:none;will-change:transform,filter;-webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent 99%);mask-image:linear-gradient(to bottom,#000 78%,transparent 99%);filter:drop-shadow(0 -2px 10px rgba(0,0,0,.35))}
+#vm{position:absolute;pointer-events:none;will-change:transform;-webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent 99%);mask-image:linear-gradient(to bottom,#000 78%,transparent 99%)}
 #vmWrap.hide{opacity:0}
 #tapLayer{position:absolute;inset:0;touch-action:none}
 .dot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:var(--dotc,#c8b878);box-shadow:0 0 4px rgba(0,0,0,.9);pointer-events:none;transition:background .1s}
@@ -373,7 +373,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 40</p>
+        <p class="ver">verze 41</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
@@ -508,7 +508,7 @@ const TRAIN_M=["train","hs","gun","time","balloon"];function isTrain(){return TR
 const PARTS={head:{n:"HLAVA",d:3},torso:{n:"TRUP",d:2},limb:{n:"RUKA/NOHA",d:1}};
 const $=id=>document.getElementById(id);
 let vid=$("vid");const ov=$("ov"),ctx=ov.getContext("2d"),vm=$("vm"),vmWrap=$("vmWrap");
-const dpr=()=>Math.min(2,devicePixelRatio||1);
+let perfLow=false;const dpr=()=>Math.min(perfLow?1.25:2,devicePixelRatio||1);
 let me={name:"",round:0,hp:MAXHP,wins:0};
 let weapon="rifle",ammoBy={},reloading=false,reloadStart=0,reloadDur=0,lastShot=0,zoom=1,spreadNow=0,stats={shots:0,hits:0,heads:0,kills:0};
 for(const k in WEAPONS)ammoBy[k]=magOf(k);
@@ -753,21 +753,17 @@ function layoutVM(){const Vd=vmOf(weapon);const iw=Vd.w,ih=Vd.h;const W=innerWid
   const portrait=H>W;let h=(H/2)/(1-Vd.ay)*(Vd.scale||1)*(portrait?vmScale:Math.min(1,vmScale+.12));const w=h*iw/ih;
   vm.style.width=w+"px";vm.style.height=h+"px";vm.style.left=(W/2-Vd.ax*w)+"px";vm.style.top=(H/2-Vd.ay*h)+"px";vmWrap.style.transformOrigin=`50% 50%`}
 function vmUpdate(dt){
-  const k=260,c=22;vmS.kv+=(-k*vmS.kick-c*vmS.kv)*dt;vmS.kick+=vmS.kv*dt;vmS.rzv+=(-k*vmS.rz-c*vmS.rzv)*dt;vmS.rz+=vmS.rzv*dt;
-  if(gyro.ok){const a=Math.min(1,dt*14);vmS.fy=vmS.fy==null?gyro.yaw:(vmS.fy+angDiff(gyro.yaw,vmS.fy)*a+360)%360;vmS.fp=vmS.fp==null?gyro.pitch:vmS.fp+(gyro.pitch-vmS.fp)*a; // vyhlazení – zbraň se neškube, když pohyb chodí po dávkách
-    if(vmS.ly!=null){const dy=angDiff(vmS.fy,vmS.ly),dp=vmS.fp-vmS.lp;if(Math.abs(dy)<20&&Math.abs(dp)<20){vmS.swx-=dy*5;vmS.swy+=dp*5}}vmS.ly=vmS.fy;vmS.lp=vmS.fp}
-  const damp=Math.pow(.002,dt);vmS.swx=Math.max(-36,Math.min(36,vmS.swx*damp));vmS.swy=Math.max(-30,Math.min(30,vmS.swy*damp));
-  vmS.sw=Math.max(0,vmS.sw-dt*3.2);
-  const t=performance.now()/1000,H=innerHeight;
-  let x=vmS.swx+Math.sin(t*1.1)*1.6,y=vmS.swy+Math.sin(t*2.2)*1.8-vmS.kick*10,r=vmS.rz+vmS.swx*.04,s=1+vmS.kick*.05;
+  // zbraň je pevně „přišpendlená“ – žádné houpání, náklon ani přibližování; pohne se jen při přebíjení a výměně zbraně
+  vmS.sw=Math.max(0,vmS.sw-dt*3.2);const H=innerHeight;let x=0,y=0,r=0;
   if(reloading){const W=WEAPONS[weapon];const p=Math.min(1,(performance.now()-reloadStart)/reloadDur);const dip=W.shell?Math.sin(p*Math.PI)*.35:Math.sin(p*Math.PI);y+=dip*H*(W.shell?.12:.42);r+=dip*(W.shell?-6:-22);x+=dip*30}
-  if(vmS.cyc>0){const k=(performance.now()-vmS.cycT)/vmS.cyc;if(k>=1)vmS.cyc=0;else{const e=Math.sin(k*Math.PI);y+=e*H*(weapon==="sniper"?.05:.035);r+=e*(weapon==="sniper"?6:-4);x+=e*(weapon==="sniper"?18:-8)}}
   if(vmS.sw>0){const e=vmS.sw*vmS.sw;y+=e*H*.6;r+=e*-14}
-  vmWrap.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${r.toFixed(2)}deg) scale(${s.toFixed(3)})`;
-  vmS.flash=Math.max(0,vmS.flash-dt);const sf=skinFilter(weapon);vm.style.filter=(sf+" "+(vmS.flash>0?"brightness(1.55) ":"")+"drop-shadow(0 -2px 10px rgba(0,0,0,.35))").trim();
+  const tf=(x||y||r)?`translate(${x.toFixed(0)}px,${y.toFixed(0)}px) rotate(${r.toFixed(1)}deg)`:"none";if(tf!==vmS.tf){vmWrap.style.transform=tf;vmS.tf=tf}
+  vmS.flash=Math.max(0,vmS.flash-dt);const sf=skinFilter(weapon),fl=(sf+" "+(vmS.flash>0?"brightness(1.55)":"")).trim()||"none";if(fl!==vmS.fl){vm.style.filter=fl;vmS.fl=fl}
 }
+const VM_PRE={};function preloadVMs(){for(const k in WEAPONS){const src=vmOf(k).src;if(VM_PRE[src])continue;const im=new Image();im.decoding="async";im.src=src;VM_PRE[src]=im;if(im.decode)im.decode().catch(()=>{})}}
+setTimeout(preloadVMs,300);
 function setWeapon(k,instant){if(modOn("pistol")&&k!=="pistol"&&playing){toast("Výzva: jen pistole","var(--warn)",700);return}if(reloading)cancelReload();weapon=k;if(!instant){vmS.sw=1;SND.reloadOut()}vm.src=vmOf(k).src;{const dt=$("dot");if(dt)dt.style.opacity=(VMS_RD[k]&&vmOf(k)===VMS[k])?"0":"1"}if(vm.complete)layoutVM();vm.onload=layoutVM;{const sid=(prof.equip.weapon||{})[k];if(CAMOS[skinTex(sid)])camoSrc(k,skinTex(sid)).then(u=>{if(weapon===k)vm.src=u}).catch(()=>{})}setZoom(WEAPONS[k].zoom?4:1);renderWeapons();updateHud();if(!instant)toast(WEAPONS[k].n.toUpperCase()+" · "+WEAPONS[k].info,"var(--acc)",1500)}
-function renderWeapons(){const box=$("weapons");box.innerHTML="";
+function renderWeapons(force){const box=$("weapons");if(!force&&box.children.length===Object.keys(WEAPONS).length&&box.dataset.sk===JSON.stringify(prof.equip.weapon||{})){[...box.children].forEach((b,i)=>b.classList.toggle("on",Object.keys(WEAPONS)[i]===weapon));return}box.dataset.sk=JSON.stringify(prof.equip.weapon||{});box.innerHTML="";
   for(const k in WEAPONS){const b=document.createElement("button");b.className="btn wpn"+(k===weapon?" on":"");const pv=document.createElement("div");pv.className="wpv";const sp=document.createElement("span");sp.textContent=WEAPONS[k].s;b.append(pv,sp);requestAnimationFrame(()=>vmPreview(k,pv,skinFilter(k),{scale:3}));b.onclick=()=>{if(k!==weapon)setWeapon(k)};box.appendChild(b)}}
 addEventListener("resize",()=>{resize();layoutVM()});
 const VMSZ=[[.92,"velká"],[.8,"střední"],[.68,"malá"]];
@@ -3553,14 +3549,16 @@ function drawEnemyTag(){if(gmode!=="pvp"||!lm||performance.now()-lmAt>600)return
 let hmT=0;function hitMarker(head,kill,block){const h=$("hm");h.className="hm"+(head?" head":"")+(kill?" kill":"")+(block?" block":"");void h.offsetWidth;h.classList.add("show")}
 
 // ---------- hlavní smyčka ----------
-let frame=0,loopOn=false,lastT=performance.now(),beatT=0;
+let perfDt=1/60,perfT0=0,frame=0,loopOn=false,lastT=performance.now(),beatT=0;
 function loop(){
   frame++;const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now;
+  // hlídač plynulosti: když telefon nestíhá (pod ~24 fps), sám ubere zátěž – hra pak běží čistě i na starších telefonech
+  if(playing&&!perfLow){perfDt=perfDt*.97+dt*.03;if(now-perfT0>4000&&perfDt>.042){perfLow=true;lite=true;try{pose&&pose.setOptions({modelComplexity:0})}catch(e){}resize();toast("⚡ Plynulý režim zapnut","var(--acc)",1400)}}else if(!playing){perfT0=now;perfDt=1/60}
   if(playing){
     if(zmode){if(!grab)zombieUpdate(dt);minesUpdate()}
     else if(gmode==="tac"){tacUpdate(dt)}
     else if(isTrain()){trainUpdate(dt)}
-    else{if(!SLAM.on||frame%3===0)feed();if(objOk&&(SLAM.on?frame%6===3:(poseHasBody()?frame%6===1:frame%3===1)))feedObj();if(!SLAM.on&&!poseHasBody()){const f=frame%6;if(!lite&&(f===1||f===4))feedSelf();else if(f===2)feedFace();else if(f===5&&!lite)feedHands()}}
+    else{if(!(SLAM.on||perfLow)||frame%(SLAM.on?3:2)===0)feed();if(objOk&&(SLAM.on?frame%6===3:perfLow?(!poseHasBody()&&frame%6===1):(poseHasBody()?frame%6===1:frame%3===1)))feedObj();if(!SLAM.on&&!perfLow&&!poseHasBody()){const f=frame%6;if(!lite&&(f===1||f===4))feedSelf();else if(f===2)feedFace();else if(f===5&&!lite)feedHands()}}
   }
   ctx.clearRect(0,0,ov.width,ov.height);
   if(playing&&isPvp()){
