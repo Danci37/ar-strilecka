@@ -293,7 +293,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
   <div class="bottom hidden" id="controls">
     <div class="left">
       <div class="settings" id="settings">
-        <button class="btn" id="scanBtn">🎯 Naskenovat barvu soupeře</button>
+        <button class="btn" id="scanBtn">🎯 Naskenovat soupeře</button>
         <button class="btn" id="skelBtn">👤 Obrys těla</button>
         <button class="btn" id="perfBtn">⚡ Výkon: auto</button>
         <button class="btn" id="wideBtn">🔭 Široký záběr: zap</button>
@@ -373,7 +373,7 @@ input.nick{font:600 16px Inter;padding:10px 12px;border-radius:10px;border:1px s
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 41</p>
+        <p class="ver">verze 42</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
@@ -743,6 +743,47 @@ function torsoColor(){
   return colorAtN(x,y,3)}
 function hue(c){const[r,g,b]=c.map(v=>v/255),mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4}return{h:h*60,s:mx?d/mx:0,v:mx}}
 function strictMatch(a,b){const A=hue(a),B=hue(b);if(A.s<.25||B.s<.25)return false;let dh=Math.abs(A.h-B.h);dh=Math.min(dh,360-dh);return dh<16&&Math.abs(A.s-B.s)<.25&&Math.abs(A.v-B.v)<.3}
+// ================= PROFIL SOUPEŘE: tvar těla + barvy (oblečení, kůže, vlasy, boty) =================
+// Sken vezme ~12 snímků a z každé části těla uloží barvu (medián). Zásah se počítá jen na skutečném člověku
+// a jen když jeho barvy sedí s profilem – předmět stejné barvy (třeba bong v barvě kraťasů) se nepočítá.
+let enemyProfile=null;const snapC=document.createElement("canvas"),snapX=snapC.getContext("2d",{willReadFrequently:true});let snapD=null,snapAt=0;
+function snap(){const now=performance.now();if(snapD&&now-snapAt<60)return;const vw=vid.videoWidth||16,vh=vid.videoHeight||9,W=240,H=Math.round(240*vh/vw);if(snapC.width!==W||snapC.height!==H){snapC.width=W;snapC.height=H}
+  try{snapX.drawImage(vid,0,0,W,H);snapD=snapX.getImageData(0,0,W,H).data;snapAt=now}catch(e){snapD=null}}
+function snapCol(x,y,r=2){if(!snapD||x<0||x>1||y<0||y>1)return null;const W=snapC.width,H=snapC.height,cx=Math.round(x*(W-1)),cy=Math.round(y*(H-1)),R=[],G=[],B=[];
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const px=Math.min(W-1,Math.max(0,cx+dx*r)),py=Math.min(H-1,Math.max(0,cy+dy*r)),i=(py*W+px)*4;R.push(snapD[i]);G.push(snapD[i+1]);B.push(snapD[i+2])}
+  const m=a=>a.sort((p,q)=>p-q)[4];return[m(R),m(G),m(B)]}
+function lab(c){const f=v=>{v/=255;return v>.04045?Math.pow((v+.055)/1.055,2.4):v/12.92},r=f(c[0]),g=f(c[1]),b=f(c[2]);let X=(r*.4124+g*.3576+b*.1805)/.95047,Y=r*.2126+g*.7152+b*.0722,Z=(r*.0193+g*.1192+b*.9505)/1.08883;
+  const t=v=>v>.008856?Math.cbrt(v):7.787*v+16/116;X=t(X);Y=t(Y);Z=t(Z);return[116*Y-16,500*(X-Y),200*(Y-Z)]}
+// rozdíl barev; jas váží jen napůl (jiné světlo v místnosti), odstín a sytost plně
+function dE(a,b){const A=lab(a),B=lab(b);return Math.hypot((A[0]-B[0])*.5,A[1]-B[1],A[2]-B[2])}
+const PR_TH=20;
+function bodyRegions(){const P=i=>lm&&lm[i]&&(lm[i].visibility??1)>.5?lm[i]:null,M=(a,b,t=.5)=>a&&b?{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}:null;
+  const ls=P(11),rs=P(12),lh=P(23),rh=P(24),sh=M(ls,rs),hp=M(lh,rh),nose=P(0),eye=M(P(2),P(5))||P(2)||P(5),out=[];
+  const sw=ls&&rs?Math.hypot(ls.x-rs.x,ls.y-rs.y):.05,r=Math.max(1,Math.min(4,Math.round(sw*240/14)));
+  const add=(n,p,w,rr=r)=>{if(!p)return;const c=snapCol(p.x,p.y,rr);if(c)out.push({n,c,w})};
+  if(sh&&hp){add("hrudník",M(sh,hp,.3),3);add("břicho",M(sh,hp,.72),2)}else if(sh)add("hrudník",{x:sh.x,y:sh.y+sw*.55},3);
+  add("rameno L",M(ls,P(13),.4),1);add("rameno P",M(rs,P(14),.4),1);
+  add("ruka L",M(P(13),P(15),.7),1.5,Math.max(1,r-1));add("ruka P",M(P(14),P(16),.7),1.5,Math.max(1,r-1));
+  add("stehno L",M(lh,P(25)),2);add("stehno P",M(rh,P(26)),2);add("lýtko L",M(P(25),P(27)),1);add("lýtko P",M(P(26),P(28)),1);
+  add("boty",M(P(27),P(31),.6)||M(P(28),P(32),.6),1,Math.max(1,r-1));
+  if(nose&&eye){const d=Math.max(.008,nose.y-eye.y);add("obličej",{x:nose.x,y:nose.y+d*.6},1.5,Math.max(1,r-1));add("vlasy",{x:nose.x,y:eye.y-d*2.6},1.5,Math.max(1,r-1))}
+  return out}
+// shoda současné postavy s profilem: 0–1 (null = málo vidět)
+function profileScore(){if(!enemyProfile||!lm||performance.now()-lmAt>600)return null;snap();const cur=bodyRegions();let tot=0,ok=0;
+  for(const p of enemyProfile){const c=cur.find(x=>x.n===p.n);if(!c)continue;tot+=p.w;if(dE(c.c,p.c)<PR_TH)ok+=p.w}return tot>=3?ok/tot:null}
+// je bod na skutečném člověku? (kostra, rámeček člověka, maska těla)
+function nearHuman(c){const now=performance.now();
+  if(persons.length&&now-objAt<700){const m=mapper();for(const b of persons){const p1=m({x:b.x1,y:b.y1}),p2=m({x:b.x2,y:b.y2}),w=p2.x-p1.x,h=p2.y-p1.y;if(c.x>p1.x-w*.08&&c.x<p2.x+w*.08&&c.y>p1.y-h*.05&&c.y<p2.y+h*.05)return true}}
+  if(lastBody&&now-lastBody.t<600){const w=lastBody.x2-lastBody.x1,h=lastBody.y2-lastBody.y1;if(c.x>lastBody.x1-w*.15&&c.x<lastBody.x2+w*.15&&c.y>lastBody.y1-h*.1&&c.y<lastBody.y2+h*.05)return true}
+  const n=unmap(c);return maskHas(n.x,n.y)}
+// barva v místě zásahu (a kolem) sedí s některou barvou profilu?
+function localProfileMatch(c){if(!enemyProfile)return true;snap();const n=unmap(c),d=.012;for(const [dx,dy] of [[0,0],[d,0],[-d,0],[0,d],[0,-d],[d,d],[-d,-d]]){const col=snapCol(n.x+dx,n.y+dy,1);if(col&&enemyProfile.some(p=>dE(col,p.c)<PR_TH))return true}return false}
+// výsledek ověření zásahu: true = je to on, false = někdo/něco jiného
+function isEnemyAt(c){if(!enemyProfile)return true;const sc=profileScore();if(sc!=null)return sc>=.45;return localProfileMatch(c)}
+async function scanProfile(){const frames=[];for(let i=0;i<14;i++){if(lm&&performance.now()-lmAt<500&&V(11)&&V(12)){snapAt=0;snap();frames.push(bodyRegions())}await new Promise(r=>setTimeout(r,80))}
+  if(frames.length<4)return null;const names=[...new Set(frames.flat().map(x=>x.n))],out=[];
+  for(const n of names){const cs=frames.map(f=>f.find(x=>x.n===n)).filter(Boolean);if(cs.length<Math.max(3,frames.length*.4))continue;const med=k=>cs.map(x=>x.c[k]).sort((a,b)=>a-b)[cs.length>>1];out.push({n,c:[med(0),med(1),med(2)],w:cs[0].w})}
+  return out.length>=3?out:null}
 function colorMatch(a,b){const A=hue(a),B=hue(b);if(A.s<.22&&B.s<.22)return Math.abs(A.v-B.v)<.28;let dh=Math.abs(A.h-B.h);dh=Math.min(dh,360-dh);return dh<35&&Math.abs(A.s-B.s)<.45}
 
 // ---------- zbraň v ruce (view-model) ----------
@@ -794,9 +835,9 @@ function resolvePellets(W,c){const d=dpr(),hits={};let n=0,any=null;
 function resolveHit(W,c){
   if(zmode){const zh=zombieHitAt(c,W.rad*dpr());if(zh){const cv=bfBlocks(c,zh.z.dist);if(cv){bfCoverHit(cv,c);return}}addImpact(c,!!zh,null);if(!zh){missFx();return}damageZombie(zh.z,zh.head,W.mult,false);return}
   let h=aimTest(W.rad,c);
-  if(!h&&enemyColor){const n=unmap(c),col=colorAtN(n.x,n.y,2);if(col){if(strictMatch(col,enemyColor))h={part:"torso",pt:c};else if(enemyPants&&strictMatch(col,enemyPants))h={part:"limb",pt:c}}}
+  if(!h&&enemyProfile&&nearHuman(c)&&localProfileMatch(c))h={part:"torso",pt:c};
   if(!h){addImpact(c,false);missFx();return}
-  if(enemyColor&&lm&&performance.now()-lmAt<600){const tc=torsoColor();if(tc&&!colorMatch(tc,enemyColor)){toast("CIVILISTA! nepočítá se","var(--warn)");addImpact(h.pt,false);return}}
+  if(enemyProfile&&!isEnemyAt(h.pt)){toast("Tohle není naskenovaný soupeř – nepočítá se","var(--warn)",900);addImpact(h.pt,false);return}
   const dmg=Math.round(PARTS[h.part].d*W.mult*10)/10;
   applyHit(h.part,dmg,h.pt,weapon==="sniper"&&h.part==="head"?" HEADSHOT":"")}
 function applyHit(part,dmg,pt,note){
@@ -843,13 +884,14 @@ $("leftyBtn").onclick=()=>{document.body.classList.toggle("lefty");$("leftyBtn")
 function perfLabel(){$("perfBtn").textContent="⚡ Výkon: "+({auto:"auto",eco:"úsporný",max:"maximum"}[perfMode])}perfLabel();
 $("wideBtn").textContent="🔭 Široký záběr: "+(WIDE?"zap":"vyp");$("wideBtn").onclick=()=>{WIDE=!WIDE;try{localStorage.setItem("ars_wide",WIDE?"1":"0")}catch(e){}document.body.classList.toggle("wide",WIDE);$("wideBtn").textContent="🔭 Široký záběr: "+(WIDE?"zap":"vyp");if(!SLAM.on)restartCam();else toast("Projeví se při příštím skenu","var(--muted)",1200)};
 $("perfBtn").onclick=()=>{perfMode=perfMode==="auto"?"eco":perfMode==="eco"?"max":"auto";lite=perfMode==="eco";inferN=0;if(pose)pose.setOptions({modelComplexity:lite?0:1});perfLabel();saveSet()};
-$("scanBtn").onclick=()=>{
-  if(enemyColor){enemyColor=null;enemyPants=null;$("scanBtn").innerHTML="🎯 Naskenovat barvu soupeře";toast("Barva soupeře zrušena","var(--muted)");return}
-  const c=torsoColor();if(!c){toast("Dostaň soupeře celého do záběru","var(--warn)");return}
-  enemyColor=c;const lh=V(23),rh=V(24),lk=V(25),rk=V(26);enemyPants=null;
-  if(lh&&lk)enemyPants=colorAtN((lh.x+lk.x)/2,(lh.y+lk.y)/2);else if(rh&&rk)enemyPants=colorAtN((rh.x+rk.x)/2,(rh.y+rk.y)/2);
-  $("scanBtn").innerHTML=`🎯 Soupeř<span class="swatch" style="background:rgb(${c.map(Math.round).join(",")})"></span>`+(enemyPants?`<span class="swatch" style="background:rgb(${enemyPants.map(Math.round).join(",")})"></span>`:"");
-  toast("SOUPEŘ NASKENOVÁN","var(--acc)",1200)};
+$("scanBtn").onclick=async()=>{
+  if(enemyProfile){enemyProfile=null;enemyColor=null;enemyPants=null;$("scanBtn").innerHTML="🎯 Naskenovat soupeře";toast("Profil soupeře zrušen","var(--muted)");return}
+  if(!(lm&&V(11)&&V(12))){toast("Dostaň soupeře celého do záběru (hlava až boty)","var(--warn)",1600);return}
+  $("scanBtn").innerHTML="⏳ Skenuji… drž ho v záběru";const pr=await scanProfile();
+  if(!pr){$("scanBtn").innerHTML="🎯 Naskenovat soupeře";toast("Nepovedlo se – soupeř musí stát celý v záběru","var(--warn)",1600);return}
+  enemyProfile=pr;const t=pr.find(x=>x.n==="hrudník");enemyColor=t?t.c:pr[0].c;const pa=pr.find(x=>x.n.startsWith("stehno"));enemyPants=pa?pa.c:null;
+  $("scanBtn").innerHTML="🎯 Soupeř "+pr.filter((x,i,a)=>a.findIndex(y=>dE(y.c,x.c)<12)===i).slice(0,6).map(x=>`<span class="swatch" title="${x.n}" style="background:rgb(${x.c.map(Math.round).join(",")})"></span>`).join("");
+  toast(`SOUPEŘ NASKENOVÁN · ${pr.length} částí těla`,"var(--acc)",1400)};
 $("abilBtn").onclick=()=>{const now=performance.now();if(zmode||now<shieldReady||me.hp<=0)return;shieldUntil=now+3000;shieldReady=now+20000;send({t:"sh",ms:3000});SND.shield();toast("🛡 ŠTÍT AKTIVNÍ","var(--shield)",900)};
 $("barBtn").onclick=()=>placeBarricade();
 
@@ -3563,7 +3605,7 @@ function loop(){
   ctx.clearRect(0,0,ov.width,ov.height);
   if(playing&&isPvp()){
     const fresh=lm&&now-lmAt<600;
-    if(frame%2===0){const W=WEAPONS[weapon];locked=!!aimTest(W.rad);if(locked&&BF.on&&bfBlocks({x:ov.width/2,y:ov.height/2},personDist()))locked=false;if(!locked&&enemyColor&&frame%6===0){const n=unmap({x:ov.width/2,y:ov.height/2}),c=colorAtN(n.x,n.y,2);locked=!!(c&&(strictMatch(c,enemyColor)||(enemyPants&&strictMatch(c,enemyPants))))}$("dot").classList.toggle("lock",locked)}
+    if(frame%2===0){const W=WEAPONS[weapon];locked=!!aimTest(W.rad);if(locked&&BF.on&&bfBlocks({x:ov.width/2,y:ov.height/2},personDist()))locked=false;if(enemyProfile&&frame%6===0){const C={x:ov.width/2,y:ov.height/2};if(locked)locked=isEnemyAt(C);else locked=nearHuman(C)&&localProfileMatch(C)}$("dot").classList.toggle("lock",locked)}
     if(showSkel&&(fresh||(!poseHasBody()&&smOk&&now-smAt<700&&anyHumanRecent())))drawSilhouette();
     if(showSkel&&persons.length&&now-objAt<700){const m=mapper(),d=dpr();ctx.save();ctx.strokeStyle="rgba(123,196,227,.85)";ctx.lineWidth=2*d;ctx.setLineDash([6*d,5*d]);for(const b of persons){const p1=m({x:b.x1,y:b.y1}),p2=m({x:b.x2,y:b.y2});ctx.strokeRect(p1.x,p1.y,p2.x-p1.x,p2.y-p1.y)}ctx.strokeStyle="rgba(255,197,49,.85)";for(const b of phones){const p1=m({x:b.x1,y:b.y1}),p2=m({x:b.x2,y:b.y2});ctx.strokeRect(p1.x,p1.y,p2.x-p1.x,p2.y-p1.y)}ctx.restore()}
     if(!poseHasBody()&&faces.length&&now-faceAt<700&&showSkel){const m=mapper(),d=dpr();ctx.strokeStyle="rgba(255,197,49,.9)";ctx.lineWidth=3*d;for(const b of faces){const p1=m({x:b.xCenter-b.width/2,y:b.yCenter-b.height/2}),p2=m({x:b.xCenter+b.width/2,y:b.yCenter+b.height/2});const w=p2.x-p1.x,h=p2.y-p1.y,l=Math.min(w,h)*.25;ctx.beginPath();[[p1.x,p1.y,1,1],[p2.x,p1.y,-1,1],[p1.x,p2.y,1,-1],[p2.x,p2.y,-1,-1]].forEach(([x,y,sx,sy])=>{ctx.moveTo(x,y+sy*l);ctx.lineTo(x,y);ctx.lineTo(x+sx*l,y)});ctx.stroke()}}
