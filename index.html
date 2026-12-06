@@ -653,7 +653,7 @@ body.ingame #settings{min-width:240px}
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 61</p>
+        <p class="ver">verze 62</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
@@ -4661,7 +4661,7 @@ window.bspGltfInit=function(){(()=>{var Me=Object.create;var G=Object.defineProp
 
 // ================= ZAKOUPENÉ ZBRANĚ (BSP, Unity Asset Store) – šifrované glTF modely s rukama a animacemi =================
 // Soubory jsou zašifrované (AES-GCM) a leží mimo repozitář hry. Načtou se až za běhu; když se nepovede, zůstanou vlastní 3D zbraně.
-const BSP={on:false,base:"https://danci37.github.io/ar-strilecka-zbrane/",ver:"2",SC:.1,m:{},cur:null,k:null,loading:{},failed:false,tipBuf:null};
+const BSP={on:false,base:"https://danci37.github.io/ar-strilecka-zbrane/",ver:"3",SC:.1,m:{},cur:null,k:null,loading:{},failed:false,tipBuf:null};
 const BSP_P=["5a1c","e93f","07b2","c4d8","61aa","f02e","9b37","d455","2c8e","a0f1","73b9","4e06","b8c2","15d7","fe63","8a49"];
 async function bspKey(){if(BSP.key)return BSP.key;const h=BSP_P.map((s,i)=>i%2?s.split("").reverse().join(""):s).join("");const b=new Uint8Array(32);for(let i=0;i<32;i++)b[i]=parseInt(h.substr(i*2,2),16);
   BSP.key=await crypto.subtle.importKey("raw",b,"AES-GCM",false,["decrypt"]);return BSP.key}
@@ -4688,12 +4688,13 @@ function bspLoadAll(){try{if(window.THREE&&!window.THREE_GLTFLoader&&window.bspG
   (async()=>{for(const k of order){try{BSP.m[k]=bspSetup(k,await bspFetch(k));if(k===VM3.k)bspUse(k)}catch(e){console.warn("BSP "+k,e);if(k===order[0]){BSP.failed=true;return}}}})();
   (async()=>{for(const k of order){try{await bspSndFetch(k);bspSndPrep(k)}catch(e){console.warn("BSP snd "+k,e)}}})()}
 // název těla zbraně a částí, které nepatří k mířidlům
-const BSP_SKIP=/hands|magazine|bullet|trigger|brass|grenade|safety|knife|clip/i;
+const BSP_SKIP=/sleeveExt|hands|magazine|bullet|trigger|brass|grenade|safety|knife|clip/i;
 function bspSetup(k,g){const T=THREE;const root=new T.Group();const s=g.scene;s.scale.setScalar(BSP.SC);root.add(s);
   const mx=new T.AnimationMixer(s);const A={};for(const c of g.animations)A[c.name]=mx.clipAction(c);
   s.traverse(m=>{if(m.isMesh){m.frustumCulled=false;const ms=Array.isArray(m.material)?m.material:[m.material];for(const mt of ms){if(mt.map)mt.map.anisotropy=4;mt.envMapIntensity=1.1}}});
   // kolimátory (optika) pryč – kromě odstřelovačky – jen klasická muška
   const OPT=/^(Sight|Red_Dot_Sight|Collimator|Mount)/;const noOpt=m=>k!=="sniper"&&(OPT.test(m.name)||(m.parent&&OPT.test(m.parent.name)));s.traverse(m=>{if(m.isMesh&&noOpt(m))m.visible=false});
+  bspSleeves(s);
   const o={k,root,s,mx,A,fire:s.getObjectByName("FIRESPOT"),base:null,over:null,mode:"",tip:null};
   // muška: nejvyšší bod na přední části zbraně (blízko osy) v póze míření → ten pak držíme přesně ve středu obrazovky
   const aimName=k==="sniper"?"idle":"aim";bspPlay(o,aimName,0,true);mx.setTime(.4);s.updateMatrixWorld(true);
@@ -4705,8 +4706,23 @@ function bspSetup(k,g){const T=THREE;const root=new T.Group();const s=g.scene;s.
       let rb=null,rs=-1e9;for(const p of pts){if(p[3]===best[3]&&p[4]===best[4])continue;const dz=p[2]-best[2];if(dz<L*.12||Math.abs(p[0]-best[0])>Math.max(w*.12,.0015))continue;const sl=(p[1]-best[1])/dz;if(sl>rs){rs=sl;rb=p}}
       if(rb)o.rear={m:rb[3],i:rb[4]}}}
   mx.stopAllAction();o.mode="";bspPlay(o,"idle",0,true);return o}
+
+// prodloužení rukávů: originální ruce končí u lokte (dál by zakrývaly obraz) → rukáv dokreslíme válcem podél předloktí až mimo obrazovku
+function bspSleeves(s){const T=THREE;s.updateMatrixWorld(true);let hm=null;s.traverse(m=>{if(m.isSkinnedMesh&&/hands/i.test(m.name+(m.parent?m.parent.name:"")))hm=m});if(!hm)return;
+  const hmat=Array.isArray(hm.material)?hm.material[0]:hm.material;const v=new T.Vector3();const p=hm.geometry.attributes.position,uv=hm.geometry.attributes.uv;
+  let ctx=null;try{const im=hmat.map&&hmat.map.image;if(im){const c=document.createElement("canvas");c.width=c.height=256;ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(im,0,0,256,256)}}catch(e){ctx=null}
+  for(const bn of ["BSP_rig_L_ForeArm","BSP_rig_RightForeArm"]){const b=s.getObjectByName(bn);if(!b)continue;const hand=b.children.find(c=>/Hand/.test(c.name));if(!hand)continue;
+    const len=hand.position.length();if(!len)continue;const ax=hand.position.clone().normalize();
+    // nejbližší konec rukávu k lokti (tam je řez)
+    const pts=[];for(let i=0;i<p.count;i++){hm.getVertexPosition(i,v);hm.localToWorld(v);b.worldToLocal(v);const t=v.dot(ax);const rr=v.clone().sub(ax.clone().multiplyScalar(t)).length();if(t>-len*.1&&t<len*.8&&rr<len*.25)pts.push([t,rr,i])}
+    if(pts.length<10)continue;const t0=Math.min(...pts.map(q=>q[0]));const ring=pts.filter(q=>q[0]<t0+len*.12);if(ring.length<4)continue;
+    const rs=ring.map(q=>q[1]).sort((a,b)=>a-b);const r=rs[Math.floor(rs.length*.7)]*1.06;
+    let col=new T.Color(0x7d7c77);if(ctx&&uv){let R=0,G=0,B=0,n=0;for(const q of ring){const u=uv.getX(q[2]),w=uv.getY(q[2]);const d=ctx.getImageData(Math.max(0,Math.min(255,Math.floor(u*256))),Math.max(0,Math.min(255,Math.floor((1-w)*256))),1,1).data;R+=d[0];G+=d[1];B+=d[2];n++}if(n)col=new T.Color().setRGB(R/n/255,G/n/255,B/n/255,T.SRGBColorSpace)}
+    const mat=new T.MeshStandardMaterial({color:col,roughness:.92,metalness:0,normalMap:hmat.normalMap||null});
+    const L=len*2.2,top=t0+len*.08,g=new T.CylinderGeometry(r,r*1.22,L,22,1,true);g.translate(0,top-L/2,0);
+    const m=new T.Mesh(g,mat);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),ax);m.frustumCulled=false;m.name="sleeveExt";b.add(m)}}
 function bspPlay(o,name,fade,loop,speed){const a=o.A[name];if(!a)return null;a.reset();a.enabled=true;a.setEffectiveWeight(1);a.setEffectiveTimeScale(speed||1);
-  a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);a.clampWhenFinished=!loop;if(fade&&o.cur&&o.cur!==a)a.crossFadeFrom(o.cur,fade,false);else if(o.cur&&o.cur!==a)o.cur.stop();a.play();o.cur=a;o.curName=name;o.curT=performance.now();o.evL=null;return a}
+  a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);a.clampWhenFinished=!loop;if(fade&&o.cur&&o.cur!==a)a.crossFadeFrom(o.cur,fade,false);else if(o.cur&&o.cur!==a)o.cur.stop();a.play();if(loop&&(name==='aim'||name==='idle'))a.time=Math.min(.4,a.getClip().duration*.3);o.cur=a;o.curName=name;o.curT=performance.now();o.evL=null;return a}
 function bspUse(k){for(const q in BSP.snd)bspSndBuf(q,"fire");const o=BSP.m[k];if(!o||!VM3.sc)return;if(BSP.cur&&BSP.cur!==o)VM3.sc.remove(BSP.cur.root);BSP.cur=o;BSP.k=k;VM3.sc.add(o.root);BSP.on=true;o.mode="";bspPlay(o,o.A.select?"select":"idle",0,!o.A.select);o.oneShot=!!o.A.select;VM3.dirty=true}
 function bspPt(o,t){if(!t)return null;const v=new THREE.Vector3();t.m.getVertexPosition(t.i,v);t.m.localToWorld(v);o.root.worldToLocal(v);return v}
 function bspTipNow(o){return bspPt(o,o.tip)}
@@ -4716,7 +4732,7 @@ function bspAnim(o,dt){const ads=VM3.adsT>.5&&o.k!=="sniper";const base=ads?"aim
     if(c){const sp=c.getClip().duration/Math.max(.2,reloadDur/1000);bspPlay(o,nm,.12,!!W.shell,sp);o.mode="reload";o.oneShot=!W.shell}}
   else if(!reloading&&o.mode==="reload"){o.mode="";if(o.A.reloadEnd&&o.curName==="reloadLoop"){bspPlay(o,"reloadEnd",.1,false,1.3);o.oneShot=true}else{bspPlay(o,base,.15,true);o.oneShot=false}}
   else if(o.oneShot&&o.cur&&!o.cur.isRunning()&&o.mode!=="reload"){o.oneShot=false;o.mode="";bspPlay(o,base,.12,true)}
-  else if(!o.oneShot&&o.curName!==base&&o.mode!=="reload"){bspPlay(o,base,.18,true)}
+  else if(!o.oneShot&&o.curName!==base&&o.mode!=="reload"){bspPlay(o,base,.26,true)}
   o.mx.update(dt);bspEvents(o)}
 // zvuky podle událostí v animaci (přebíjení, závěr, pumpa) – časy z originálních animací
 function bspEvents(o){const sb=BSP.snd[o.k],a=o.cur;if(!sb||!a)return;const L=sb.ev[o.curName];if(!L){o.evL=a.time;return}const d=a.getClip().duration||1;const t=a.time/d,l=o.evL==null?-1:o.evL/d;
@@ -4724,13 +4740,13 @@ function bspEvents(o){const sb=BSP.snd[o.k],a=o.cur;if(!sb||!a)return;const L=sb
 function bspShot(){const o=BSP.cur;if(!o||o.mode==="reload")return;const ads=VM3.adsT>.5&&o.k!=="sniper";const nm=ads&&o.A.aimFire?"aimFire":"fire";if(o.A[nm]){bspPlay(o,nm,.03,false,o.k==="sniper"?1.4:1);o.oneShot=true}}
 // póza od boku (Light Wars: menší zbraň dole vpravo); při míření muška přesně ve středu
 // korekce mířidel (posun v rovině obrazu): f = špička mušky, r = střed zářezu / dioptru
-const BSP_SD={rifle:{f:[-.00024,0],r:[-.0025,-.00088]},smg:{f:[0,-.0045],r:[.0032,0]},pistol:{f:[-.00024,0],r:[-.0011,0]},shotgun:{f:[-.00057,0],r:[0,.003]}};
-const BSP_ADSZ={rifle:0,smg:0,pistol:-.04,shotgun:0};
+const BSP_SD={rifle:{f:[-.00024,0],r:[-.0025,.0001]},smg:{f:[0,-.0045],r:[.0032,.0007]},pistol:{f:[-.00024,0],r:[-.0011,0]},shotgun:{f:[-.00057,0],r:[0,.003]}};
+const BSP_ADSZ={rifle:-.1,smg:-.08,pistol:-.04,shotgun:0};
 // přiblížení při míření (jen 3D zbraň, kamera se nemění) – aby byla mířidla dobře vidět
-const BSP_ZOOM={rifle:1.5,smg:1.5,pistol:1.4,shotgun:1.4,sniper:1};
-const BSP_HIP={rifle:[.05,-.03,-.07],smg:[.05,-.03,-.06],pistol:[.03,-.02,-.05],shotgun:[.05,-.03,-.07],sniper:[.05,-.035,-.08]};
+const BSP_ZOOM={rifle:2,smg:1.9,pistol:1.4,shotgun:1.6,sniper:1};
+const BSP_HIP={rifle:[.03,-.045,-.03],smg:[.03,-.045,-.03],pistol:[.02,-.035,-.02],shotgun:[.03,-.045,-.03],sniper:[.03,-.045,-.035]};
 function bspUpdate(dt){const o=BSP.cur;if(!o||!BSP.on)return false;if(VM3.cur&&VM3.cur.g.visible)VM3.cur.g.visible=false;
-  bspAnim(o,dt);o.s.updateMatrixWorld(true);const a=ease(VM3.ads),port=innerHeight>innerWidth;const H=BSP_HIP[o.k]||BSP_HIP.rifle;
+  bspAnim(o,dt);o.s.updateMatrixWorld(true);o.ap=o.ap==null?VM3.adsT:o.ap;{const st=Math.min(.1,dt||.016)/.24;o.ap+=Math.max(-st,Math.min(st,VM3.adsT-o.ap))}const a=o.ap*o.ap*(3-2*o.ap),port=innerHeight>innerWidth;const HH=window.BSP_HIPX||BSP_HIP,H=HH[o.k]||HH.rifle;
   let hx=H[0]*(port?.55:1),hy=H[1]*(port?1.6:1),hz=H[2]*(port?1.4:1);
   // při míření: hledí i muška přesně na ose pohledu (střed obrazovky = místo zásahu)
   const qh=new THREE.Quaternion().setFromEuler(new THREE.Euler(VM3.kr*.012,(VM3.sx||0)*.01,0));let qa=qh,pa=new THREE.Vector3(hx,hy,hz);
