@@ -1,5 +1,5 @@
 // jednoduchý service worker: vždy nejdřív síť (aby byla vidět nejnovější verze), offline záloha z cache
-const C="ars-v58";
+const C="ars-v59";
 self.addEventListener("install",e=>self.skipWaiting());
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin)return;
