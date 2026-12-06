@@ -653,7 +653,7 @@ body.ingame #settings{min-width:240px}
           <b>Mince a XP</b> dostáváš za každou hru. V obchodě za ně kupuješ skiny.<br>
           <b>Tip:</b> přidej si hru na plochu (Sdílet → Přidat na plochu) – poběží přes celou obrazovku.
         </div>
-        <p class="ver">verze 62</p>
+        <p class="ver">verze 63</p>
       </section>
       <!-- OBCHOD -->
       <section class="tab hidden" id="tabShop">
@@ -4205,7 +4205,7 @@ function vm3Load(){if(VM3.ready||VM3.loading||VM3.failed)return;VM3.loading=true
   const go=()=>{try{vm3Init();VM3.ready=true;VM3.on=true;document.body.classList.add("vm3d");vm3Set(weapon);VM3.dirty=true}catch(e){console.warn("3D zbraň",e);VM3.failed=true}};
   if(window.THREE)return go();const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js";s.crossOrigin="anonymous";s.onload=go;s.onerror=()=>{VM3.failed=true};document.head.append(s)}
 function vm3Init(){const T=THREE;const cv=document.createElement("canvas");cv.id="vm3";$("vmWrap").after(cv);VM3.cv=cv;
-  const r=new T.WebGLRenderer({canvas:cv,alpha:true,antialias:true,powerPreference:"high-performance"});r.setClearColor(0,0);r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.3;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;VM3.r=r;
+  const r=new T.WebGLRenderer({canvas:cv,alpha:true,antialias:true,powerPreference:"high-performance"});r.setClearColor(0,0);r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.3;r.shadowMap.enabled=false;r.shadowMap.type=T.PCFSoftShadowMap;VM3.r=r;
   const sc=new T.Scene();VM3.sc=sc;const cam=new T.PerspectiveCamera(46,1,.004,6);VM3.cam=cam;
   // prostředí pro odlesky kovu (měkké „studio“)
   const es=new T.Scene();const room=new T.Mesh(new T.BoxGeometry(6,6,6),new T.MeshBasicMaterial({color:0x34322f,side:T.BackSide}));es.add(room);
@@ -4213,11 +4213,11 @@ function vm3Init(){const T=THREE;const cv=document.createElement("canvas");cv.id
   pan(0xffffff,0,2.9,0,4,2,0,Math.PI/2);pan(0xe8ecf0,-2.9,.6,0,2.6,1.4,Math.PI/2);pan(0xffe6cc,2.9,.3,-.5,1.6,2.2,-Math.PI/2);pan(0xa8a49c,0,0,-2.9,5,1.2,0);
   const pm=new T.PMREMGenerator(r);sc.environment=pm.fromScene(es,.04).texture;pm.dispose();if('environmentIntensity' in sc)sc.environmentIntensity=1.5;
   VM3.hemi=new T.HemisphereLight(0xf2f0ea,0x3a3328,.6);sc.add(VM3.hemi);
-  const key=new T.DirectionalLight(0xffffff,2.4);key.position.set(-.5,1,.35);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-.5;key.shadow.camera.right=.5;key.shadow.camera.top=.5;key.shadow.camera.bottom=-.5;key.shadow.camera.near=.05;key.shadow.camera.far=3;key.shadow.bias=-.0006;key.shadow.normalBias=.002;sc.add(key);sc.add(key.target);VM3.key=key;const rim=new T.DirectionalLight(0xdfe9ff,.8);rim.position.set(1,.3,-1);sc.add(rim);
+  const key=new T.DirectionalLight(0xffffff,2.4);key.position.set(-.5,1,.35);key.castShadow=false;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-.5;key.shadow.camera.right=.5;key.shadow.camera.top=.5;key.shadow.camera.bottom=-.5;key.shadow.camera.near=.05;key.shadow.camera.far=3;key.shadow.bias=-.0006;key.shadow.normalBias=.002;sc.add(key);sc.add(key.target);VM3.key=key;const rim=new T.DirectionalLight(0xdfe9ff,.8);rim.position.set(1,.3,-1);sc.add(rim);
   VM3.flashL=new T.PointLight(0xffb060,0,1.2,2);sc.add(VM3.flashL);
   VM3.rig=new T.Group();sc.add(VM3.rig);
   addEventListener("resize",vm3Size);vm3Size()}
-function vm3Size(){if(!VM3.r)return;const W=innerWidth,H=innerHeight,d=Math.min(devicePixelRatio||1,(typeof perfLow!=="undefined"&&perfLow)?1.25:2);VM3.r.setPixelRatio(d);VM3.r.setSize(W,H,false);VM3.cv.style.width=W+"px";VM3.cv.style.height=H+"px";VM3.cam.aspect=W/H;
+function vm3Size(){if(!VM3.r)return;const W=innerWidth,H=innerHeight,d=Math.min(devicePixelRatio||1,(typeof perfLow!=="undefined"&&perfLow)?1:1.5);VM3.r.setPixelRatio(d);VM3.r.setSize(W,H,false);VM3.cv.style.width=W+"px";VM3.cv.style.height=H+"px";VM3.cam.aspect=W/H;
   // na výšku širší záběr, aby zbraň nebyla useknutá
   VM3.cam.fov=W>H?50:72;VM3.cam.updateProjectionMatrix();VM3.dirty=true}
 
@@ -4690,7 +4690,7 @@ function bspLoadAll(){try{if(window.THREE&&!window.THREE_GLTFLoader&&window.bspG
 // název těla zbraně a částí, které nepatří k mířidlům
 const BSP_SKIP=/sleeveExt|hands|magazine|bullet|trigger|brass|grenade|safety|knife|clip/i;
 function bspSetup(k,g){const T=THREE;const root=new T.Group();const s=g.scene;s.scale.setScalar(BSP.SC);root.add(s);
-  const mx=new T.AnimationMixer(s);const A={};for(const c of g.animations)A[c.name]=mx.clipAction(c);
+  if(k==="shotgun"&&!window.NOFIX)bspFixLever(g.animations);const mx=new T.AnimationMixer(s);const A={};for(const c of g.animations)A[c.name]=mx.clipAction(c);
   s.traverse(m=>{if(m.isMesh){m.frustumCulled=false;const ms=Array.isArray(m.material)?m.material:[m.material];for(const mt of ms){if(mt.map)mt.map.anisotropy=4;mt.envMapIntensity=1.1}}});
   // kolimátory (optika) pryč – kromě odstřelovačky – jen klasická muška
   const OPT=/^(Sight|Red_Dot_Sight|Collimator|Mount)/;const noOpt=m=>k!=="sniper"&&(OPT.test(m.name)||(m.parent&&OPT.test(m.parent.name)));s.traverse(m=>{if(m.isMesh&&noOpt(m))m.visible=false});
@@ -4721,6 +4721,9 @@ function bspSleeves(s){const T=THREE;s.updateMatrixWorld(true);let hm=null;s.tra
     const mat=new T.MeshStandardMaterial({color:col,roughness:.92,metalness:0,normalMap:hmat.normalMap||null});
     const L=len*2.2,top=t0+len*.08,g=new T.CylinderGeometry(r,r*1.22,L,22,1,true);g.translate(0,top-L/2,0);
     const m=new T.Mesh(g,mat);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),ax);m.frustumCulled=false;m.name="sleeveExt";b.add(m)}}
+// brokovnice: páčka (Element01) se při přechodu na míření zbytečně zvedala – drží se trvale v poloze pro míření
+function bspFixLever(an){const aim=an.find(c=>c.name==="aim");if(!aim)return;const src={};for(const t of aim.tracks)if(/Element01/.test(t.name))src[t.name]=t;
+  for(const c of an){if(c===aim)continue;c.tracks=c.tracks.map(t=>{const a=src[t.name];if(!a)return t;const sz=a.getValueSize();return new a.constructor(t.name,[0],Array.from(a.values.slice(0,sz)))})}}
 function bspPlay(o,name,fade,loop,speed){const a=o.A[name];if(!a)return null;a.reset();a.enabled=true;a.setEffectiveWeight(1);a.setEffectiveTimeScale(speed||1);
   a.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);a.clampWhenFinished=!loop;if(fade&&o.cur&&o.cur!==a)a.crossFadeFrom(o.cur,fade,false);else if(o.cur&&o.cur!==a)o.cur.stop();a.play();if(loop&&(name==='aim'||name==='idle'))a.time=Math.min(.4,a.getClip().duration*.3);o.cur=a;o.curName=name;o.curT=performance.now();o.evL=null;return a}
 function bspUse(k){for(const q in BSP.snd)bspSndBuf(q,"fire");const o=BSP.m[k];if(!o||!VM3.sc)return;if(BSP.cur&&BSP.cur!==o)VM3.sc.remove(BSP.cur.root);BSP.cur=o;BSP.k=k;VM3.sc.add(o.root);BSP.on=true;o.mode="";bspPlay(o,o.A.select?"select":"idle",0,!o.A.select);o.oneShot=!!o.A.select;VM3.dirty=true}
@@ -4740,7 +4743,7 @@ function bspEvents(o){const sb=BSP.snd[o.k],a=o.cur;if(!sb||!a)return;const L=sb
 function bspShot(){const o=BSP.cur;if(!o||o.mode==="reload")return;const ads=VM3.adsT>.5&&o.k!=="sniper";const nm=ads&&o.A.aimFire?"aimFire":"fire";if(o.A[nm]){bspPlay(o,nm,.03,false,o.k==="sniper"?1.4:1);o.oneShot=true}}
 // póza od boku (Light Wars: menší zbraň dole vpravo); při míření muška přesně ve středu
 // korekce mířidel (posun v rovině obrazu): f = špička mušky, r = střed zářezu / dioptru
-const BSP_SD={rifle:{f:[-.00024,0],r:[-.0025,.0001]},smg:{f:[0,-.0045],r:[.0032,.0007]},pistol:{f:[-.00024,0],r:[-.0011,0]},shotgun:{f:[-.00057,0],r:[0,.003]}};
+const BSP_SD={rifle:{f:[-.00024,0],r:[-.0025,.001]},smg:{f:[0,-.0045],r:[.0032,.0007]},pistol:{f:[-.00024,0],r:[-.0011,0]},shotgun:{f:[-.00057,0],r:[0,.003]}};
 const BSP_ADSZ={rifle:-.1,smg:-.08,pistol:-.04,shotgun:0};
 // přiblížení při míření (jen 3D zbraň, kamera se nemění) – aby byla mířidla dobře vidět
 const BSP_ZOOM={rifle:2,smg:1.9,pistol:1.4,shotgun:1.6,sniper:1};
@@ -4855,12 +4858,12 @@ let loopErrs=0;function loop(){try{loopBody()}catch(e){loopErrs++;if(loopErrs<5)
 function loopBody(){
   frame++;const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now;
   // hlídač plynulosti: když telefon nestíhá (pod ~24 fps), sám ubere zátěž – hra pak běží čistě i na starších telefonech
-  if(playing&&!perfLow){perfDt=perfDt*.97+dt*.03;if(now-perfT0>4000&&perfDt>.042){perfLow=true;lite=true;try{pose&&pose.setOptions({modelComplexity:0})}catch(e){}resize();toast("⚡ Plynulý režim zapnut","var(--acc)",1400)}}else if(!playing){perfT0=now;perfDt=1/60}
+  if(playing&&!perfLow){perfDt=perfDt*.97+dt*.03;if(now-perfT0>4000&&perfDt>.036){perfLow=true;lite=true;try{pose&&pose.setOptions({modelComplexity:0})}catch(e){}resize();toast("⚡ Plynulý režim zapnut","var(--acc)",1400)}}else if(!playing){perfT0=now;perfDt=1/60}
   if(playing){
     if(zmode){if(!grab)zombieUpdate(dt);minesUpdate()}
     else if(gmode==="tac"){tacUpdate(dt)}
     else if(isTrain()){trainUpdate(dt)}
-    else{if(!(SLAM.on||perfLow)||frame%(SLAM.on?3:2)===0)feed();if(objOk&&(SLAM.on?frame%6===3:perfLow?(!poseHasBody()&&frame%6===1):(poseHasBody()?frame%6===1:frame%3===1)))feedObj();if(!SLAM.on&&!perfLow&&!poseHasBody()){const f=frame%6;if(!lite&&(f===1||f===4))feedSelf();else if(f===2)feedFace();else if(f===5&&!lite)feedHands()}}
+    else{if(frame%(SLAM.on||perfLow?3:2)===0)feed();if(objOk&&(SLAM.on?frame%6===3:perfLow?(!poseHasBody()&&frame%6===1):(poseHasBody()?frame%6===1:frame%3===1)))feedObj();if(!SLAM.on&&!perfLow&&!poseHasBody()){const f=frame%6;if(!lite&&(f===1||f===4))feedSelf();else if(f===2)feedFace();else if(f===5&&!lite)feedHands()}}
   }
   ctx.clearRect(0,0,ov.width,ov.height);
   if(playing&&isPvp()){
