@@ -1,0 +1,4 @@
+Zdrojové modely (CC0 – volné dílo, lze prodávat a upravovat bez uvedení autora):
+- cc0_ak47_lamoot.obj – High-poly AK-47, autor Lamoot, CC0, https://opengameart.org/content/high-poly-ak-47
+- cc0_fps_arms_para.7z – fps arms (rigged only), autor para, CC0, https://opengameart.org/content/fps-arms-rigged-only
+- ruka v index.html – WebXR Input Profiles generic-hand, MIT (c) 2019 Amazon
